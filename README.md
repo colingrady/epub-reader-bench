@@ -10,7 +10,7 @@ One test firmware holds both the old and the new code. You open one book, and th
 |---|---|---|
 | Test firmware builds | X4 Pro, X3/X4 | X4 Pro, X3/X4 |
 | Run on a real reader | An earlier version of this test, on an X4 Pro and an X3 | **Not yet** |
-| Installs over USB and guides the test | Not yet tried on a real reader | **Not yet** |
+| Installs over USB and guides the test | Installing and switching back work on an X4 Pro. The rest is not yet tried | **Not yet** |
 | Times opening a book | yes | yes |
 | Times layout and drawing | readers with PSRAM | readers with PSRAM |
 | Computer benchmark: SD card work | yes | yes, opening only |

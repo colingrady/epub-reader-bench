@@ -58,7 +58,7 @@ Your normal firmware stays on the reader the whole time. The test goes in the sp
 - **It can't connect:** some readers are sold with USB locked. Install the firmware yourself, then add `--installed`.
 - **It can't copy the books:** the reader must be on its Home screen. This uses CrossInk's USB file commands, which CrossPoint doesn't have. Otherwise, choose USB Drive on an X4 Pro, or put the card in your computer. The X3 and X4 have no USB Drive.
 
-**This has not been tried on a real reader yet.** It passes its checks against a pretend one.
+**Partly tried on a real reader.** Installing the test firmware and switching back worked on an X4 Pro, and took about three minutes. Copying books, following the test and collecting results have only passed checks against a pretend reader. Nothing has been tried on an X3 or X4.
 
 ### By hand
 

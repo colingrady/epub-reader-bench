@@ -37,6 +37,7 @@ CHIPS = {5: "esp32c3", 9: "esp32s3"}
 BOARD = re.compile(rb"CROSSPOINT-BOARD-V1:([A-Za-z0-9_-]{1,32});")
 RESTART = re.compile(r"Guru Meditation|abort\(\) was called|Reset diagnostic: reset=\d+\(\w+\)")
 SECTOR = 0x1000
+PIECE = 0x40000
 QUIET_MINUTES = 10  # with nothing left for the person to do, this much silence means it is stuck
 
 
@@ -159,19 +160,33 @@ class Loader:
 
     def run(self, *args, after="no-reset"):
         done = subprocess.run(
-            [*self.command, "--chip", self.chip, "--port", self.port, "--baud", "921600", "--after", after, *map(str, args)],
+            [*self.command, "--chip", self.chip, "--port", self.port, "--after", after, *map(str, args)],
             capture_output=True, text=True,
         )
         if done.returncode:
             lines = [line.strip() for line in (done.stdout + done.stderr).splitlines() if line.strip()]
             errors = [line for line in lines if "error" in line.lower()] or lines[-1:]
             hint = re.sub(r"(?i)([0-9a-f]{2}:){5,}[0-9a-f]{2}", "(address hidden)", " ".join(errors))
-            raise Problem(f"esptool could not {args[0]}: {hint}")
+            raise Problem(f"esptool could not {' '.join(map(str, args[:2]))}: {hint}")
 
     def read(self, address, size):
+        """Reads in pieces, so that a dropped connection costs little."""
+        return b"".join(self.read_piece(at, min(PIECE, address + size - at)) for at in range(address, address + size, PIECE))
+
+    def read_piece(self, address, size, tries=3):
+        try:
+            return self.read_once(address, size)
+        except Problem:
+            if tries == 1:
+                raise
+        time.sleep(1)
+        return self.read_piece(address, size, tries - 1)
+
+    def read_once(self, address, size):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "read.bin"
-            self.run("read-flash", hex(address), hex(size), path)
+            # Over USB, esptool's faster helper program stalls on some parts of an X4 Pro's flash, every time.
+            self.run("--no-stub", "read-flash", hex(address), hex(size), path)
             data = path.read_bytes()
         if len(data) != size:
             raise Problem("The reader sent less than was asked for.")
@@ -201,7 +216,7 @@ def loader(port, chip):
 
 def install(port, image, folder, any_board=False):
     chip, board = check_image(image)
-    say("Reading the reader's firmware, to keep a copy. This can take a few minutes.")
+    say("Reading the reader's firmware, to keep a copy. This takes about two minutes.")
     with loader(port, chip) as tool:
         selector_at, slots = read_layout(tool.read(0x8000, 0xC00))
         selector = tool.read(selector_at, 2 * SECTOR)

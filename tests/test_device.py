@@ -42,6 +42,10 @@ if "write-flash" in args:
     with open(flash, "r+b") as f:
         f.seek(int(at, 16)); f.write(open(path, "rb").read())
 elif "read-flash" in args:
+    drops = flash + ".drops"
+    if os.path.exists(drops):
+        os.remove(drops)
+        sys.exit("A fatal error occurred: No more data to read from the serial port.")
     at, size, path = args[args.index("read-flash") + 1:]
     with open(flash, "rb") as f:
         f.seek(int(at, 16)); open(path, "wb").write(f.read(int(size, 16)))
@@ -213,6 +217,14 @@ class X4Pro(unittest.TestCase):
         self.use(reader)
         self.quietly(device.install, "port", self.test, self.folder)
         self.assertEqual(reader.running(), 1)
+
+    def test_a_dropped_read_is_tried_again(self):
+        reader = self.reader()
+        self.use(reader)
+        reader.path.with_name("flash.bin.drops").touch()
+        with mock.patch.object(device.time, "sleep", lambda _: None):
+            self.quietly(device.install, "port", self.test, self.folder)
+        self.assertEqual((self.folder / "normal-slot.bin").read_bytes(), reader.flash(SLOTS[0], SLOT_SIZE))
 
     def test_a_failed_write_leaves_the_normal_firmware_selected(self):
         reader = self.reader()

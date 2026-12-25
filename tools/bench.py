@@ -93,7 +93,7 @@ EDITS = {
             "HalScalableFont::~HalScalableFont() {\n",
             "void benchClearFontCaches() {\n"
             "  ScalableFontAccess access;\n"
-            "  if (liveRuntime) liveRuntime->clearCaches();\n"
+            "  runtime().clearCaches();\n"
             "}\n"
             "HalScalableFont::~HalScalableFont() {\n",
         ),

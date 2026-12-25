@@ -8,6 +8,7 @@ itself is chance, so a gain no bigger than that means nothing.
 """
 import argparse
 import collections
+import pathlib
 import re
 import statistics
 import subprocess
@@ -38,8 +39,8 @@ def report(runs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("old")
-    parser.add_argument("new")
+    parser.add_argument("old", type=pathlib.Path)
+    parser.add_argument("new", type=pathlib.Path)
     parser.add_argument("--rounds", type=int, default=25)
     parser.add_argument("--repeat", type=int, default=5)
     options = parser.parse_args()
@@ -47,7 +48,7 @@ def main():
     runs = {name: [] for name, _ in order}
     for turn in range(max(1, options.repeat)):
         for name, program in order[turn % 3:] + order[: turn % 3]:
-            done = subprocess.run([program, str(options.rounds)], capture_output=True, text=True)
+            done = subprocess.run([program.resolve(), str(options.rounds)], capture_output=True, text=True)
             if done.returncode:
                 sys.exit(f"{program} failed\n{done.stderr.strip()}")
             runs[name].append(done.stdout)

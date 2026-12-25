@@ -45,7 +45,7 @@ To compare two builds, keep a copy of each `reader_benchmark` and let `compare.p
 python3 tools/compare.py path/to/old/reader_benchmark path/to/new/reader_benchmark
 ```
 
-It also runs the old one against itself, which shows how much the times move by chance.
+It also runs the old one against itself, which shows how much the times move by chance. Don't build anything else at the same time: that made these times swing by 50%.
 
 ## Read the results
 

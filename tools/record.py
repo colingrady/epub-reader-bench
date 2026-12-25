@@ -4,6 +4,7 @@
 Optional: the reader writes the same lines to its SD card. Needs pyserial.
 Only result lines are saved, never book titles, paths or network names.
 """
+import contextlib
 import datetime
 import pathlib
 import re
@@ -31,43 +32,57 @@ def connect(device):
     return port
 
 
-def record(output):
+def lines():
+    """Every line the reader logs, reconnecting when needed. Gives None while there is nothing new."""
     import serial
 
-    print("Waiting for the reader. Press Ctrl+C to stop.")
     port, tail, complained = None, b"", False
-    while True:
-        if port is None:
-            device = find_port()
-            if device is None:
-                time.sleep(0.3)
-                continue
+    try:
+        while True:
+            if port is None:
+                device = find_port()
+                if device is None:
+                    time.sleep(0.3)
+                    yield None
+                    continue
+                try:
+                    port, tail, complained = connect(device), b"", False
+                    print(f"Connected to {device}.", flush=True)
+                except (serial.SerialException, OSError) as error:
+                    if not complained:
+                        print(f"Can't open {device} yet ({error}). Close any other program using it.", flush=True)
+                        complained = True
+                    time.sleep(1)
+                    yield None
+                    continue
             try:
-                port, tail, complained = connect(device), b"", False
-                print(f"Connected to {device}.")
-            except (serial.SerialException, OSError) as error:
-                if not complained:
-                    print(f"Can't open {device} yet ({error}). Close any other program using it.")
-                    complained = True
-                time.sleep(1)
+                tail += port.read(4096)
+            except (serial.SerialException, OSError):
+                print("Reader disconnected. That is normal while it sleeps or restarts.", flush=True)
+                port.close()
+                port = None
                 continue
-        try:
-            tail += port.read(4096)
-        except (serial.SerialException, OSError):
-            print("Reader disconnected. That is normal while it sleeps or restarts.")
+            *whole, tail = tail.split(b"\n")
+            for raw in whole:
+                yield raw.decode("utf-8", "replace").rstrip("\r")
+            if not whole:
+                yield None
+    finally:
+        if port:
             port.close()
-            port = None
-            continue
-        *lines, tail = tail.split(b"\n")
-        for raw in lines:
-            match = LINE.search(raw.decode("utf-8", "replace").rstrip("\r"))
+
+
+def record(output):
+    print("Waiting for the reader. Press Ctrl+C to stop.")
+    with contextlib.closing(lines()) as source:
+        for line in source:
+            match = LINE.search(line or "")
             if not match:
                 continue
             output.write(match[1] + "\n")
             output.flush()
             print("  " + match[1])
             if match[1].startswith("finished"):
-                port.close()
                 return
 
 

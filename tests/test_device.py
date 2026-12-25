@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""Checks tools/device.py against a pretend reader:   python3 tests/test_device.py
+
+The pretend reader has a flash file that a stand-in esptool reads and writes, and
+answers CrossInk's USB file commands. It can't show that a real reader agrees.
+"""
+import argparse
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import struct
+import sys
+import tempfile
+import threading
+import unittest
+import zlib
+from unittest import mock
+
+sys.dont_write_bytecode = True
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import device  # noqa: E402
+import record  # noqa: E402
+
+SLOTS = (0x10000, 0x650000)
+SLOT_SIZE = 0x640000
+SELECTOR = 0xE000
+ESPTOOL = '''#!%s
+import os, sys
+args = sys.argv[1:]
+if args[args.index("--chip") + 1] != os.environ["FAKE_CHIP"]:
+    sys.exit("A fatal error occurred: This chip is not " + args[args.index("--chip") + 1])
+flash = os.environ["FAKE_FLASH"]
+if "write-flash" in args:
+    at, path = args[args.index("write-flash") + 1:]
+    if os.environ.get("FAKE_FAIL") == at:
+        sys.exit("A fatal error occurred: lost 11:22:33:44:55:66")
+    with open(flash, "r+b") as f:
+        f.seek(int(at, 16)); f.write(open(path, "rb").read())
+elif "read-flash" in args:
+    drops = flash + ".drops"
+    if os.path.exists(drops):
+        os.remove(drops)
+        sys.exit("A fatal error occurred: No more data to read from the serial port.")
+    at, size, path = args[args.index("read-flash") + 1:]
+    with open(flash, "rb") as f:
+        f.seek(int(at, 16)); open(path, "wb").write(f.read(int(size, 16)))
+''' % sys.executable
+
+
+def image(board, marker=b"", chip=9):
+    body = bytearray(b"\xe9\x01\x02\x4f" + bytes(28) + b"\x32\x54\xcd\xab" + bytes(0x10000))
+    body[12], body[23] = chip, 1
+    body += marker + (f"CROSSPOINT-BOARD-V1:{board};".encode() if board else b"")
+    body += bytes(-len(body) % 4)
+    struct.pack_into("<I", body, 28, len(body) - 32)  # one segment, then a checksum that ends on 16 bytes
+    body += bytes(16 - len(body) % 16)
+    return bytes(body) + hashlib.sha256(body).digest()
+
+
+def entry(sequence, state=0xFFFFFFFF):
+    raw = struct.pack("<I20sII", sequence, b"\xff" * 20, state, device.sequence_crc(sequence))
+    return raw.ljust(0x1000, b"\xff")
+
+
+BLANK = b"\xff" * 0x1000
+
+
+class Reader:
+    """Flash, plus the USB file commands, on a pseudo-terminal."""
+
+    def __init__(self, folder, installed, chip, selector=entry(1) + BLANK):
+        self.path = pathlib.Path(folder) / "flash.bin"
+        table = b"".join(
+            struct.pack("<HBBII16sI", 0x50AA, kind, subtype, at, size, b"", 0)
+            for kind, subtype, at, size in (
+                (1, 2, 0x9000, 0x5000), (1, 0, SELECTOR, 0x2000), (0, 0x10, SLOTS[0], SLOT_SIZE), (0, 0x11, SLOTS[1], SLOT_SIZE),
+            )
+        )
+        with self.path.open("wb") as flash:
+            for at, data in ((0x8000, table.ljust(0xC00, b"\xff")), (SELECTOR, selector), (SLOTS[0], installed)):
+                flash.seek(at)
+                flash.write(data)
+            flash.truncate(0x1000000)
+        tool = pathlib.Path(folder) / "esptool"
+        tool.write_text(ESPTOOL)
+        tool.chmod(0o755)
+        self.environment = {"PATH": f"{folder}:{os.environ['PATH']}", "FAKE_FLASH": str(self.path), "FAKE_CHIP": chip}
+        self.card = {"/timing-results.txt": b"earlier\n"}
+        self.home = False
+
+    def flash(self, at, size):
+        with self.path.open("rb") as flash:
+            flash.seek(at)
+            return flash.read(size)
+
+    def running(self):
+        """What a loader would start."""
+        return device.read_selector(self.flash(SELECTOR, 0x2000))[2]
+
+    def answer(self, main):
+        def exactly(size):
+            data = b""
+            while len(data) < size:
+                data += os.read(main, size - len(data))
+            return data
+
+        def number():
+            return struct.unpack("<I", exactly(4))[0]
+
+        while True:
+            while exactly(1) != b"C":
+                pass
+            if exactly(3) != b"MND":
+                continue
+            command = exactly(1)
+            path = exactly(struct.unpack("<H", exactly(2))[0]).decode()
+            size = number() if command == b"W" else 0
+            os.write(main, b"[12] [INF] [MEM] a log line\n")
+            if not self.home:
+                self.home = True  # the person goes to Home after the first try
+                os.write(main, b"ERR:not_on_home\n")
+            elif command == b"T" and path not in self.card:
+                os.write(main, b"ERR:fopen\n")
+            elif command == b"T":
+                data = self.card[path]
+                os.write(main, b"READY\n" + struct.pack("<I", len(data)) + data + struct.pack("<I", zlib.crc32(data)))
+            elif command == b"R":
+                del self.card[path]
+                os.write(main, b"OK\n")
+            elif command == b"W":
+                os.write(main, b"READY\n")
+                data = b""
+                while len(data) < size:
+                    data += exactly(min(256, size - len(data)))
+                    os.write(main, b"BUSY:write:%d\n\x06" % len(data))
+                good = number() == zlib.crc32(data)
+                self.card[path] = data
+                os.write(main, b"OK\n" if good else b"ERR:crc:\n")
+
+
+class X4Pro(unittest.TestCase):
+    board, chip, number, answer, name = "x4pro", "esp32s3", 9, None, "x4-pro"
+
+    def setUp(self):
+        self.test = image(self.board, b"/timing-results.txt timing-auto.epub timing-small.epub", self.number)
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.folder = pathlib.Path(scratch.name)
+
+    def reader(self, board="", **more):
+        return Reader(self.folder, image(self.board if board == "" else board, chip=self.number), self.chip, **more)
+
+    def use(self, reader, **more):
+        patch = mock.patch.dict(os.environ, reader.environment | more)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def quietly(self, function, *args, **kwargs):
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            function(*args, **kwargs)
+        return said.getvalue()
+
+    def test_selector_matches_the_bytes_espressif_writes(self):
+        self.assertEqual(device.sequence_crc(1), 0x4743989A)
+
+    def test_the_other_slot_is_always_chosen(self):
+        for raw in (BLANK * 2, entry(1) + BLANK, entry(1) + entry(2), entry(7) + entry(6), entry(5) + entry(6, 4)):
+            with self.subTest(raw=raw[:4]):
+                before = device.read_selector(raw)
+                half, new = device.select_other(raw)
+                after = raw[: half * 0x1000] + new + raw[(half + 1) * 0x1000 :]
+                self.assertEqual(device.read_selector(after)[2], 1 - before[2])
+                self.assertNotEqual(half, before[0], "the entry in use must survive")
+
+    def test_install_and_restore(self):
+        for selector, slot in ((entry(1) + BLANK, 0), (BLANK * 2, 0)):
+            with self.subTest(slot=slot):
+                reader = self.reader(selector=selector)
+                self.use(reader)
+                before = reader.flash(0, 0x1000000)
+                self.quietly(device.install, "port", self.test, self.folder)
+                self.assertEqual(reader.running(), 1)
+                self.assertEqual(reader.flash(SLOTS[1], len(self.test)), self.test)
+                self.assertEqual(reader.flash(0, SELECTOR), before[:SELECTOR])
+                self.assertEqual(reader.flash(SLOTS[0], SLOT_SIZE), before[SLOTS[0] : SLOTS[1]])
+                self.quietly(device.restore, "port", self.folder)
+                self.assertEqual(reader.running(), 0)
+                self.assertEqual(reader.flash(SELECTOR, 0x2000), selector)
+
+    def test_nothing_is_written_for_the_wrong_or_unknown_reader(self):
+        for board in ("sticky", None):
+            reader = self.reader(board)
+            self.use(reader)
+            before = reader.flash(0, 0x1000000)
+            with self.assertRaisesRegex(device.Problem, "(N|n)othing was written"):
+                self.quietly(device.install, "port", self.test, self.folder)
+            self.assertEqual(reader.flash(0, 0x1000000), before)
+
+    def test_test_firmware_is_not_taken_for_normal_firmware(self):
+        other = image(self.board, b"/timing-results.txt another build", self.number)
+        for running in (self.test, other):
+            reader = Reader(self.folder, running, self.chip)
+            self.use(reader)
+            before = reader.flash(0, 0x1000000)
+            with self.assertRaisesRegex(device.Problem, "already on the reader"):
+                self.quietly(device.install, "port", self.test, self.folder)
+            self.assertEqual(reader.flash(0, 0x1000000), before)
+            self.assertFalse((self.folder / "saved.json").exists(), "nothing to restore")
+
+    def test_leftovers_of_longer_test_firmware_do_not_matter(self):
+        reader = Reader(self.folder, image(self.board, chip=self.number) + b"/timing-results.txt", self.chip)
+        self.use(reader)
+        self.quietly(device.install, "port", self.test, self.folder)
+        self.assertEqual(reader.running(), 1)
+
+    def test_a_dropped_read_is_tried_again(self):
+        reader = self.reader()
+        self.use(reader)
+        reader.path.with_name("flash.bin.drops").touch()
+        with mock.patch.object(device.time, "sleep", lambda _: None):
+            self.quietly(device.install, "port", self.test, self.folder)
+        self.assertEqual((self.folder / "normal-slot.bin").read_bytes(), reader.flash(SLOTS[0], SLOT_SIZE))
+
+    def test_a_failed_write_leaves_the_normal_firmware_selected(self):
+        reader = self.reader()
+        self.use(reader, FAKE_FAIL=hex(SLOTS[1]))
+        with self.assertRaises(device.Problem) as caught:
+            self.quietly(device.install, "port", self.test, self.folder)
+        self.assertNotIn("11:22", str(caught.exception), "hides the reader's address")
+        self.assertEqual(reader.running(), 0)
+
+    def test_restore_stops_if_the_normal_firmware_was_replaced(self):
+        reader = self.reader()
+        self.use(reader)
+        self.quietly(device.install, "port", self.test, self.folder)
+        with reader.path.open("r+b") as flash:
+            flash.seek(SLOTS[0] + 100)
+            flash.write(b"other")
+        with self.assertRaisesRegex(device.Problem, "Nothing was written"):
+            self.quietly(device.restore, "port", self.folder)
+        self.assertEqual(reader.running(), 1)
+
+    def test_damaged_firmware_is_refused(self):
+        for data in (self.test[:-1], b"\xe9" + bytes(100), self.test[:5000] + b"x" + self.test[5001:]):
+            with self.assertRaises(device.Problem):
+                device.check_image(data)
+
+    def test_steps_come_from_the_experiment(self):
+        plan = {"before": ["Choose a built-in font."], "steps": [{"do": "Open it.", "until": "ready"}, {"until": "end"}]}
+        (self.folder / "test.json").write_text(json.dumps(plan))
+        _, before, steps = device.read_plan(self.test, self.folder)
+        saved = io.StringIO()
+        log = iter([None, "[1] [INF] [TEST] ready", "[2] [INF] [OPEN] Private title", "[3] [INF] [TEST] end"])
+        said = self.quietly(device.follow, steps, before, saved, log)
+        self.assertIn("YOUR TURN: Choose a built-in font. Open it.", said)
+        self.assertEqual(saved.getvalue(), "ready\nend\n")
+        self.assertNotIn("Private", said)
+
+    def test_a_crash_stops_the_test(self):
+        log = iter(["[1] [INF] [TEST] start", "[2] [INF] [BOOT] Reset diagnostic: reset=4(PANIC) sleepWake=0"])
+        with self.assertRaisesRegex(device.Problem, "PANIC"):
+            self.quietly(device.follow, [{"do": "x", "until": "start"}, {"until": "finished"}], [], io.StringIO(), log)
+
+    @unittest.skipUnless(importlib.util.find_spec("serial") and os.name == "posix", "needs pyserial")
+    def test_a_whole_run(self):
+        import pty
+
+        reader = self.reader()
+        self.use(reader)
+        main, other = pty.openpty()
+        port = os.ttyname(other)
+        threading.Thread(target=reader.answer, args=(main,), daemon=True).start()
+        results = b"start device=x4-pro\nfinished uptime_ms=9\n"
+        real_say = device.say
+        ran = []
+
+        def person(text):
+            real_say(text)
+            if "Home screen" in text:
+                self.assertEqual("USB Drive" in text, self.board == "x4pro")
+            if "Open the book" in text:
+                ran.append((reader.running(), set(reader.card)))
+                reader.card["/timing-results.txt"] = results
+                threading.Timer(1, os.write, (main, b"[1] [INF] [TEST] start device=x4-pro\n[2] [INF] [TEST] finished x\n")).start()
+
+        (self.folder / "test.bin").write_bytes(self.test)
+        options = argparse.Namespace(
+            firmware=self.folder / "test.bin", experiment=None, yes=True, installed=False, keep=False, any_board=False, port=port,
+            reader=self.answer,
+        )
+        small = {"timing-auto.epub": b"a" * 700, "timing-small.epub": b"b" * 512}
+        plan = device.read_plan(self.test, None)
+        with mock.patch.multiple(device, RUNS=self.folder / "runs", say=person, find_cards=lambda: []), mock.patch.object(
+            device, "read_plan", lambda *_: (small, *plan[1:])
+        ), mock.patch.object(record, "find_port", record.find_port), mock.patch.object(device.time, "sleep", lambda _: None):
+            said = self.quietly(device.run, options)
+        run = next((self.folder / "runs").iterdir())
+        self.assertEqual(ran, [(1, {"/timing-auto.epub", "/timing-small.epub"})])
+        self.assertEqual({reader.card[f"/{name}"] for name in small}, set(small.values()))
+        self.assertEqual((run / "earlier-timing-results.txt").read_bytes(), b"earlier\n")
+        self.assertEqual((run / f"timing-results-{self.name}.txt").read_bytes(), results)
+        self.assertIn("The test finished.", (run / "summary.txt").read_text())
+        self.assertIn(f"Reader: {self.name}\n", (run / "summary.txt").read_text())
+        self.assertIn('"Timing auto"', said)
+        self.assertEqual(reader.running(), 0, "the normal firmware is back")
+
+
+class X3(X4Pro):
+    """The X3 and X4 share one firmware, chip and slot layout."""
+
+    board, chip, number, answer, name = "x4", "esp32c3", 5, "x3", "x3"
+
+    def test_the_person_must_say_which_reader_it_is(self):
+        with mock.patch.object(sys.stdin, "isatty", lambda: False, create=True):
+            with self.assertRaisesRegex(device.Problem, "--reader x3"):
+                device.which_reader("esp32c3", "x4", None)
+        self.assertEqual(device.which_reader("esp32c3", "x4", "x4"), "x4")
+        with self.assertRaises(device.Problem):
+            device.which_reader("esp32s3", "x4pro", "x3")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -21,6 +21,8 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 12. **Save only timings.** A reader's normal log includes book titles and file names. `record.py` keeps only the test's own lines.
 13. **Connecting over USB can restart the reader.** Clear the DTR and RTS lines before opening the port, as `record.py` does.
 
+- **Read flash with esptool's `--no-stub`.** On an X4 Pro, esptool 5.3.1's faster way stalled on some parts of the flash every time. `--no-stub` read the same parts correctly.
+
 ## When reporting
 
 14. **Give times, not only percentages,** and say what they leave out. Ours leave out the screen refresh.

@@ -72,6 +72,14 @@ class Summary(unittest.TestCase):
         self.assertIn("FAILED: layout", text)
         self.assertIn("did NOT finish", text)
 
+    def test_output_is_compared_within_a_round(self):
+        def line(variant, number, crc):
+            return f"layout chapter=1 variant={variant} round={number} us=5000 ok=1 crc={crc}"
+
+        alike = [line("old", 0, "a"), line("new", 0, "a"), line("old", 1, "b"), line("new", 1, "b")]
+        self.assertIn("output: identical", summary.report(alike))
+        self.assertIn("DIFFERENT", summary.report([*alike[:3], line("new", 1, "c")]))
+
     def test_a_cut_off_line_does_not_stop_the_summary(self):
         self.assertIn("FAILED: reopen", summary.report(self.lines([1000], [900]) + ["reopen book=400 vari"]))
 
@@ -108,6 +116,10 @@ class Profile(unittest.TestCase):
         self.assertRegex(text, r"30\.0% +Cache::find\n")  # it covers most of the 16 bytes that begin in tiny()
         self.assertRegex(text, r"5\.0% +unknown\n")
         self.assertRegex(text, r"15\.0% +in places too rarely seen")
+
+    def test_time_with_interrupts_off_is_named(self):
+        lines = ["profile part=layout chapter=1 variant=old samples=10 lost=0", "hot part=layout chapter=1 variant=old at=400559e0:4"]
+        self.assertIn("40.0%  interrupts off", profile.report(lines, self.NM, 10))
 
     def test_results_without_a_profile_say_so(self):
         self.assertIn("No profile", profile.report(["finished uptime_ms=1"], self.NM, 10))

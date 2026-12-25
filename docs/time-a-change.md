@@ -70,7 +70,7 @@ Your normal firmware stays on the reader the whole time. The test goes in the sp
 - **It can't connect:** some readers are sold with USB locked. Install the firmware yourself, then add `--installed`.
 - **It can't copy the books:** the reader must be on its Home screen. This uses CrossInk's USB file commands, which CrossPoint doesn't have. Otherwise, choose USB Drive on an X4 Pro, or put the card in your computer. The X3 and X4 have no USB Drive.
 
-**Partly tried on a real reader.** Installing the test firmware and switching back worked on an X4 Pro, and took about three minutes. Copying books, following the test and collecting results have only passed checks against a pretend reader. Nothing has been tried on an X3 or X4.
+**Tried on an X4 Pro.** A whole run worked: installing, copying the book, following the test, collecting the results and switching back. Nothing has been tried on an X3 or X4.
 
 ### By hand
 
@@ -120,7 +120,7 @@ python3 tools/profile.py path/to/checkout/.pio/build/x4-pro/firmware.elf timing-
 
 Use the `firmware.elf` from the same build. The profile covers only the processor core that runs the test.
 
-**These have not been tried on a reader.** The firmware builds for the X4 Pro and for the X3 and X4.
+**Tried on an X4 Pro only.** The code and PSRAM counts look right. The flash data count stayed at 0, so don't use it.
 
 ## 7. Take the test out again
 

@@ -16,6 +16,9 @@ import subprocess
 import sys
 
 NM = "xtensa-esp32s3-elf-nm"
+# In the chip's own ROM, so not in the .elf file. A sample due while interrupts were off is
+# taken here, as they come back on. So this is the time spent with interrupts off.
+ROM = (0x400559CC, 0x400559E8 - 0x400559CC, "interrupts off, mostly for locks")
 
 
 def find_nm(given):
@@ -86,7 +89,7 @@ def read(lines):
 
 
 def report(lines, nm_text, top):
-    table = symbols(nm_text)
+    table = sorted([*symbols(nm_text), ROM])
     starts = [start for start, _, _ in table]
     out = []
     for (part, chapter, variant), found in read(lines).items():

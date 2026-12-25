@@ -21,6 +21,8 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 12. **Save only timings.** A reader's normal log includes book titles and file names. `record.py` keeps only the test's own lines.
 13. **Connecting over USB can restart the reader.** The chip restarts while RTS is on and DTR is off. Opening the port turns both on, and pyserial then turns DTR off first. Use `record.py`'s `connect`, which turns RTS off first, and don't reopen the port to try again. On an X4 Pro, a tool that reopened it every few seconds looked like firmware stuck in a restart loop.
 
+- **A saved chapter also records how much memory was free.** So the same pages can give a different checksum when something else uses memory, such as the profile. `summary.py` compares versions within a round for this reason.
+- **A computer hides the cost of locks.** One change saved 7% of layout on a Mac and 16% on an X4 Pro.
 - **Read flash with esptool's `--no-stub`.** On an X4 Pro, esptool 5.3.1's faster way stalled on some parts of the flash every time. `--no-stub` read the same parts correctly.
 
 ## When reporting

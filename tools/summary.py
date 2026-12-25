@@ -37,8 +37,8 @@ def verdict(base, samples):
 
 
 def read(lines):
-    """Times in ms by label and variant, output checksums by label, notes, failures, whether it finished."""
-    times, digests = collections.OrderedDict(), collections.defaultdict(set)
+    """Times in ms by label and variant, output checksums by label and round, notes, failures, whether it finished."""
+    times, digests = collections.OrderedDict(), collections.defaultdict(lambda: collections.defaultdict(set))
     notes, failures, finished = [], [], False
     for line in lines:
         line = re.sub(r"^.*\[TEST\] ", "", line.strip())  # also accepts a serial log
@@ -65,7 +65,7 @@ def read(lines):
                 continue
             times.setdefault(label, collections.OrderedDict()).setdefault(variant, []).append(total)
             if "crc" in values:
-                digests[label].add(values["crc"])
+                digests[label][values.get("round")].add(values["crc"])
     return times, digests, notes, failures, finished
 
 
@@ -73,7 +73,12 @@ def report(lines):
     times, digests, notes, failures, finished = read(lines)
     out = list(notes)
     for label, variants in times.items():
-        same = {0: "", 1: "   output: identical"}.get(len(digests[label]), "   output: DIFFERENT, so do not compare the times")
+        # Compare versions within a round. A saved chapter also records how much memory was free,
+        # which changes for every version alike in the round that records the profile.
+        rounds = digests[label].values()
+        same = "" if not rounds else "   output: identical"
+        if any(len(found) > 1 for found in rounds):
+            same = "   output: DIFFERENT, so do not compare the times"
         out.append(f"\n{label}{same}")
         base = next(iter(variants.values()))  # the first variant is the baseline
         for name, samples in variants.items():

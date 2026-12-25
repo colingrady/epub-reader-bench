@@ -1,6 +1,6 @@
 # Is it faster to look up each letter once?
 
-25 December 2026. Based on CrossInk `c4d230cf`. **Not run on a reader yet, and the test firmware has not been built yet.**
+25 December 2026. Based on CrossInk `c4d230cf`. **Not run on a reader yet.** The X4 Pro test firmware builds.
 
 To lay out a letter in a built-in, TTF or OTF font, CrossInk looks up its details three times. To draw one, it does so four times. The answers are the same each time. This change looks once and passes the answer on.
 

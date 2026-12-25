@@ -120,7 +120,7 @@ python3 tools/profile.py path/to/checkout/.pio/build/x4-pro/firmware.elf timing-
 
 Use the `firmware.elf` from the same build. The profile covers only the processor core that runs the test.
 
-**These have not been tried on a reader, and the firmware part has not been compiled yet.**
+**These have not been tried on a reader.** The firmware builds for the X4 Pro and for the X3 and X4.
 
 ## 7. Take the test out again
 

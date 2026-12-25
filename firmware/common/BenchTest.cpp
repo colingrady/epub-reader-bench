@@ -39,6 +39,28 @@
 #endif
 
 namespace bench {
+#if CONFIG_IDF_TARGET_ESP32S3
+void IRAM_ATTR hardware::Profiler::onTimer(void* self) {
+  auto& profiler = *static_cast<Profiler*>(self);
+  if (!profiler.active) return;
+  // The interrupt has just saved the running task's registers on that task's stack, and FreeRTOS
+  // keeps the address of that copy as the first word of the task's record.
+  const auto* task = reinterpret_cast<const uint32_t*>(xTaskGetCurrentTaskHandle());
+  if (!task) return;
+  const uint32_t address = static_cast<uint32_t>(reinterpret_cast<const XtExcFrame*>(*task)->pc) & ~uint32_t(15);
+  profiler.taken = profiler.taken + 1;
+  uint32_t slot = (address >> 4) * 0x9E3779B1u >> 21;
+  for (int tries = 0; tries < 16; ++tries, slot = (slot + 1) & (SLOTS - 1)) {
+    auto& entry = profiler.entries[slot];
+    if (entry.count && entry.address != address) continue;
+    entry.address = address;
+    ++entry.count;
+    return;
+  }
+  profiler.missed = profiler.missed + 1;
+}
+#endif
+
 volatile bool running = false;
 uint32_t cardStartUs = 0, cardReadyUs = 0;
 
@@ -65,6 +87,13 @@ __attribute__((format(printf, 1, 2))) void record(const char* format, ...) {
   file.write("\n", 1);
   file.close();
 }
+
+class Timer {
+  int64_t begun = esp_timer_get_time();
+
+ public:
+  unsigned long us() const { return static_cast<unsigned long>(esp_timer_get_time() - begun); }
+};
 
 // How fast this reader's memory is. The flash mode decides how long code that is not cached takes to fetch.
 void hardwareRounds() {
@@ -123,13 +152,6 @@ class CountingSink final : public Print {
     bytes += size;
     return size;
   }
-};
-
-class Timer {
-  int64_t begun = esp_timer_get_time();
-
- public:
-  unsigned long us() const { return static_cast<unsigned long>(esp_timer_get_time() - begun); }
 };
 
 #if BENCH_PAGES

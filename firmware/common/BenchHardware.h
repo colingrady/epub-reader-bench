@@ -99,24 +99,7 @@ class Profiler {
   volatile bool active = false;
   volatile uint32_t taken = 0, missed = 0;
 
-  void IRAM_ATTR look() {
-    if (!active) return;
-    // The interrupt has just saved the running task's registers on that task's stack, and FreeRTOS
-    // keeps the address of that copy as the first word of the task's record.
-    const auto* task = reinterpret_cast<const uint32_t*>(xTaskGetCurrentTaskHandle());
-    if (!task) return;
-    const uint32_t address = static_cast<uint32_t>(reinterpret_cast<const XtExcFrame*>(*task)->pc) & ~uint32_t(15);
-    taken = taken + 1;
-    uint32_t slot = (address >> 4) * 0x9E3779B1u >> 21;
-    for (int tries = 0; tries < 16; ++tries, slot = (slot + 1) & (SLOTS - 1)) {
-      if (entries[slot].count && entries[slot].address != address) continue;
-      entries[slot].address = address;
-      ++entries[slot].count;
-      return;
-    }
-    missed = missed + 1;
-  }
-  static void IRAM_ATTR onTimer(void* self) { static_cast<Profiler*>(self)->look(); }
+  static void onTimer(void* self);  // in BenchTest.cpp: the linker rejects interrupt code written in a class
 
  public:
   explicit Profiler(const bool wanted, const bool startNow = true) {

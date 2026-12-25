@@ -4,7 +4,8 @@
 |---|---|
 | `timing-auto.epub` | 400 chapters and 800 placeholder images. The first two chapters hold real text |
 | `timing-small.epub` | 40 chapters and 60 placeholder images |
+| `timing-text.epub` | Three chapters for layout and drawing: no bold or italic, constantly mixed, and ordinary text with a few italic words |
 
 Keep the names: the test looks for them. Use these files rather than making your own, so that results stay comparable.
 
-`text.txt` is taken from CrossInk's documentation, which is under the MIT License. `make_books.py` builds both books from it, and can make books of other sizes.
+`text.txt` is taken from CrossInk's documentation, which is under the MIT License. `make_books.py` builds all three books from it, and can make books of other sizes.

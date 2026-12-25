@@ -1,6 +1,6 @@
 #pragma once
-// Test firmware only. Times every variant in BenchVariants.h in one run, when a
-// book named timing-auto.epub is opened, and writes /timing-results.txt.
+// Test firmware only. Times every variant in BenchVariants.h in one run, when the
+// test book (BENCH_BOOK in BenchTest.cpp) is opened, and writes /timing-results.txt.
 #include <Epub.h>
 #include <Epub/ReaderRenderSpec.h>
 #include <GfxRenderer.h>

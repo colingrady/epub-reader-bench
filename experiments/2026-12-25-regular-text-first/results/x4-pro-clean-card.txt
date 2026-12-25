@@ -1,0 +1,94 @@
+start project=crossink commit=c4d230cf36 device=x4-pro uptime_ms=19413 font=981149517 indexing=0 psram_free=7567088 heap_free=174576
+opening_done uptime_ms=45095
+pages font=1946102955 sd_font=0 viewport=466x765
+layout chapter=1 variant=old round=0 us=11858423 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=posted round=0 us=15059360 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=regular round=0 us=12541201 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=regular round=1 us=11905147 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=posted round=1 us=11902145 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=old round=1 us=11919093 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=regular round=2 us=11893749 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=old round=2 us=11912888 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=posted round=2 us=14360082 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=posted round=3 us=11868849 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=old round=3 us=11896296 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=regular round=3 us=11911110 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=posted round=4 us=11865483 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=regular round=4 us=11897156 ok=1 pages=101 crc=bf6929da
+layout chapter=1 variant=old round=4 us=11919122 ok=1 pages=101 crc=bf6929da
+draw chapter=1 variant=old round=0 pages=20 prepare_us=203530 bw_us=1826032 gray_us=1842533 crc=55b7c16f
+draw chapter=1 variant=posted round=0 pages=20 prepare_us=213831 bw_us=1833735 gray_us=1839540 crc=55b7c16f
+draw chapter=1 variant=regular round=0 pages=20 prepare_us=211903 bw_us=1831648 gray_us=1856955 crc=55b7c16f
+draw chapter=1 variant=regular round=1 pages=20 prepare_us=214924 bw_us=1854713 gray_us=1839407 crc=55b7c16f
+draw chapter=1 variant=posted round=1 pages=20 prepare_us=214102 bw_us=1816053 gray_us=1861359 crc=55b7c16f
+draw chapter=1 variant=old round=1 pages=20 prepare_us=207399 bw_us=1807639 gray_us=1861342 crc=55b7c16f
+draw chapter=1 variant=regular round=2 pages=20 prepare_us=211549 bw_us=1856268 gray_us=1843122 crc=55b7c16f
+draw chapter=1 variant=old round=2 pages=20 prepare_us=209874 bw_us=1809618 gray_us=1849814 crc=55b7c16f
+draw chapter=1 variant=posted round=2 pages=20 prepare_us=203271 bw_us=1819915 gray_us=1871374 crc=55b7c16f
+draw chapter=1 variant=posted round=3 pages=20 prepare_us=212293 bw_us=1831873 gray_us=1855261 crc=55b7c16f
+draw chapter=1 variant=old round=3 pages=20 prepare_us=203716 bw_us=1835030 gray_us=1828140 crc=55b7c16f
+draw chapter=1 variant=regular round=3 pages=20 prepare_us=222556 bw_us=1824874 gray_us=1875229 crc=55b7c16f
+draw chapter=1 variant=posted round=4 pages=20 prepare_us=200319 bw_us=1852556 gray_us=1841638 crc=55b7c16f
+draw chapter=1 variant=regular round=4 pages=20 prepare_us=214507 bw_us=1843466 gray_us=1867558 crc=55b7c16f
+draw chapter=1 variant=old round=4 pages=20 prepare_us=217616 bw_us=1830274 gray_us=1833387 crc=55b7c16f
+layout chapter=2 variant=old round=0 us=24641115 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=posted round=0 us=18328880 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=regular round=0 us=18376347 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=regular round=1 us=18300737 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=posted round=1 us=18369502 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=old round=1 us=24362909 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=regular round=2 us=19550240 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=old round=2 us=25585620 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=posted round=2 us=18356639 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=posted round=3 us=18326685 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=old round=3 us=24389604 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=regular round=3 us=18319777 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=posted round=4 us=18393951 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=regular round=4 us=18318072 ok=1 pages=104 crc=78f021ca
+layout chapter=2 variant=old round=4 us=26886875 ok=1 pages=104 crc=78f021ca
+draw chapter=2 variant=old round=0 pages=20 prepare_us=2786029 bw_us=6929737 gray_us=6627745 crc=f07825d8
+draw chapter=2 variant=posted round=0 pages=20 prepare_us=693325 bw_us=2423219 gray_us=2264737 crc=f07825d8
+draw chapter=2 variant=regular round=0 pages=20 prepare_us=696497 bw_us=2381872 gray_us=2293084 crc=f07825d8
+draw chapter=2 variant=regular round=1 pages=20 prepare_us=682040 bw_us=2405396 gray_us=2290638 crc=f07825d8
+draw chapter=2 variant=posted round=1 pages=20 prepare_us=701216 bw_us=2349413 gray_us=2281403 crc=f07825d8
+draw chapter=2 variant=old round=1 pages=20 prepare_us=2787687 bw_us=6913454 gray_us=6609154 crc=f07825d8
+draw chapter=2 variant=regular round=2 pages=20 prepare_us=694096 bw_us=2381194 gray_us=2281979 crc=f07825d8
+draw chapter=2 variant=old round=2 pages=20 prepare_us=2799409 bw_us=6871624 gray_us=6601533 crc=f07825d8
+draw chapter=2 variant=posted round=2 pages=20 prepare_us=706916 bw_us=2355141 gray_us=2274458 crc=f07825d8
+draw chapter=2 variant=posted round=3 pages=20 prepare_us=703086 bw_us=2366830 gray_us=2280646 crc=f07825d8
+draw chapter=2 variant=old round=3 pages=20 prepare_us=2790518 bw_us=6909041 gray_us=6641646 crc=f07825d8
+draw chapter=2 variant=regular round=3 pages=20 prepare_us=715734 bw_us=2385478 gray_us=2284311 crc=f07825d8
+draw chapter=2 variant=posted round=4 pages=20 prepare_us=687159 bw_us=2377505 gray_us=2281122 crc=f07825d8
+draw chapter=2 variant=regular round=4 pages=20 prepare_us=699256 bw_us=2369960 gray_us=2272378 crc=f07825d8
+draw chapter=2 variant=old round=4 pages=20 prepare_us=2791757 bw_us=6920156 gray_us=6635526 crc=f07825d8
+layout chapter=3 variant=old round=0 us=13564790 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=posted round=0 us=12855242 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=regular round=0 us=12828744 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=regular round=1 us=12865345 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=posted round=1 us=12789450 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=old round=1 us=16395664 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=regular round=2 us=13118413 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=old round=2 us=13599180 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=posted round=2 us=12870385 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=posted round=3 us=12858795 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=old round=3 us=13551856 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=regular round=3 us=12817365 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=posted round=4 us=14970488 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=regular round=4 us=13182676 ok=1 pages=101 crc=83a85a11
+layout chapter=3 variant=old round=4 us=13593742 ok=1 pages=101 crc=83a85a11
+draw chapter=3 variant=old round=0 pages=20 prepare_us=729563 bw_us=2143957 gray_us=2174148 crc=02820cc2
+draw chapter=3 variant=posted round=0 pages=20 prepare_us=417596 bw_us=1878857 gray_us=1859787 crc=02820cc2
+draw chapter=3 variant=regular round=0 pages=20 prepare_us=429104 bw_us=1908869 gray_us=1874377 crc=02820cc2
+draw chapter=3 variant=regular round=1 pages=20 prepare_us=418250 bw_us=1894776 gray_us=1864521 crc=02820cc2
+draw chapter=3 variant=posted round=1 pages=20 prepare_us=422454 bw_us=1884165 gray_us=1866818 crc=02820cc2
+draw chapter=3 variant=old round=1 pages=20 prepare_us=725811 bw_us=2160729 gray_us=2174809 crc=02820cc2
+draw chapter=3 variant=regular round=2 pages=20 prepare_us=421498 bw_us=1891978 gray_us=1867843 crc=02820cc2
+draw chapter=3 variant=old round=2 pages=20 prepare_us=717175 bw_us=2148928 gray_us=2208275 crc=02820cc2
+draw chapter=3 variant=posted round=2 pages=20 prepare_us=417199 bw_us=1875974 gray_us=1877668 crc=02820cc2
+draw chapter=3 variant=posted round=3 pages=20 prepare_us=421048 bw_us=1880067 gray_us=1859927 crc=02820cc2
+draw chapter=3 variant=old round=3 pages=20 prepare_us=719510 bw_us=2142183 gray_us=2212339 crc=02820cc2
+draw chapter=3 variant=regular round=3 pages=20 prepare_us=414536 bw_us=1892026 gray_us=1870686 crc=02820cc2
+draw chapter=3 variant=posted round=4 pages=20 prepare_us=426402 bw_us=1886014 gray_us=1879363 crc=02820cc2
+draw chapter=3 variant=regular round=4 pages=20 prepare_us=419498 bw_us=1892089 gray_us=1889904 crc=02820cc2
+draw chapter=3 variant=old round=4 pages=20 prepare_us=729433 bw_us=2153126 gray_us=2204620 crc=02820cc2
+finished uptime_ms=1185108

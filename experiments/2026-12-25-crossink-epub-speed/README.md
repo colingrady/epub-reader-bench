@@ -35,7 +35,7 @@ For every number, run `python3 tools/summary.py` on a file in `results/`.
 
 ## Good to know
 
-- **These results came from an earlier version of the test.** It ran the same work in the same order, with the same books. The current version adds file lookup times and labels each run with its firmware. It builds for the X4 Pro and X3/X4 but hasn't been run on a reader yet.
+- **These results came from an earlier version of the test.** It ran the same work in the same order, with the same books. The current version adds file lookup times and labels each run with its firmware. Its layout and drawing part has since [run on an X4 Pro](../2026-12-25-regular-text-first/README.md). Its opening part hasn't been run on a reader yet.
 - **The "old" side of `buffer` is slightly too fast.** It makes 13,875 storage calls on a first open of the 400-chapter book, where untouched code makes 16,676. The real saving is probably a little larger than shown.
 - **One result is unexplained.** On the everyday card, all five changes together laid out chapter 1 more slowly (7.9 s against 6.0 s, in all three rounds). None of the changes showed this alone, chapter 2 didn't show it, and the clean card didn't either. We think it was the pauses described in the [lessons](../../docs/lessons.md), but haven't checked. Look for it in the next run.
 - **The X3 run skipped the 40-chapter book,** because the file wasn't next to the other one.

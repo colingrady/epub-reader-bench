@@ -37,6 +37,14 @@ class Summary(unittest.TestCase):
         self.assertRegex(chapter, r"glyphs +11850\.7 ms +\+0\.2% +same")
         self.assertIn("The test finished.", text)
 
+    def test_the_regular_text_results_give_the_reported_numbers(self):
+        folder = ROOT / "experiments/2026-12-25-regular-text-first"
+        text = summary.report((folder / "results/x4-pro-clean-card.txt").read_text().splitlines())
+        ordinary = text.split("Draw text per page, chapter 3")[1]
+        self.assertRegex(ordinary, r"old +253\.7 ms")
+        self.assertRegex(ordinary, r"regular +209\.1 ms +-17\.6% +faster")
+        self.assertNotIn("DIFFERENT", text)
+
     def lines(self, old, new, crc="1"):
         return [f"first_open book=400 variant=old round=0 us={t} ok=1 crc=1" for t in old] + [
             f"first_open book=400 variant=new round=0 us={t} ok=1 crc={crc}" for t in new
@@ -63,9 +71,8 @@ class Summary(unittest.TestCase):
 class Books(unittest.TestCase):
     def test_books_can_be_made_again(self):
         with tempfile.TemporaryDirectory() as folder:
-            books.write(f"{folder}/timing-auto.epub", "Timing auto", 400, 800, real_text=True)
-            books.write(f"{folder}/timing-small.epub", "Timing small", 40, 60)
-            for name in ("timing-auto.epub", "timing-small.epub"):
+            subprocess.run([sys.executable, ROOT / "books/make_books.py", folder], check=True)
+            for name in ("timing-auto.epub", "timing-small.epub", "timing-text.epub"):
                 made, kept = zipfile.ZipFile(f"{folder}/{name}"), zipfile.ZipFile(ROOT / "books" / name)
                 self.assertEqual(made.namelist(), kept.namelist())
                 for entry in kept.namelist():

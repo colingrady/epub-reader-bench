@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Make the two test books, or any book of the same shape.
+"""Make the test books, or any book of the same shape.
 
-  make_books.py FOLDER                        write timing-auto.epub and timing-small.epub
+  make_books.py FOLDER                        write the three timing books
   make_books.py OUT.epub CHAPTERS IMAGES      write one plain book, for the computer benchmark
 
 The ready-made books in this folder were made this way. Use those for timing, so
@@ -24,14 +24,25 @@ WORDS = (
 )
 
 
-def prose(mixed):
-    """About 60,000 characters of real English; mixed changes style every four words."""
-    paragraphs = []
-    for line in (HERE / "text.txt").read_text(encoding="utf-8").splitlines():
-        if not mixed:
+def prose(style):
+    """About 60,000 characters of real English.
+
+    plain: no bold or italic. mixed: changes style every four words, a worst case.
+    ordinary: two italic words in every 80, and a bold start to every 16th paragraph.
+    """
+    paragraphs, count = [], 0
+    for number, line in enumerate((HERE / "text.txt").read_text(encoding="utf-8").splitlines()):
+        if style == "plain":
             paragraphs.append(html.escape(line))
             continue
         words, parts = line.split(), []
+        if style == "ordinary":
+            for i, word in enumerate(words):
+                tag = "b" if number % 16 == 0 and i < 3 else "i" if count % 80 in (40, 41) else ""
+                parts.append(f"<{tag}>{html.escape(word)}</{tag}>" if tag else html.escape(word))
+                count += 1
+            paragraphs.append(" ".join(parts))
+            continue
         for i in range(0, len(words), 4):
             text = html.escape(" ".join(words[i : i + 4]))
             parts.append([text, f"<b>{text}</b>", f"<i>{text}</i>", f"<b><i>{text}</i></b>"][(i // 4) % 4])
@@ -39,7 +50,10 @@ def prose(mixed):
     return "\n".join(f"<p>{p}</p>" for p in paragraphs)
 
 
-def write(path, title, chapters, images, real_text=False):
+REAL = {"plain": "Plain text", "mixed": "Bold and italic", "ordinary": "Ordinary text"}
+
+
+def write(path, title, chapters, images, real_text=()):
     rng = random.Random(7)
     names = [f"text/chapter-{i:04}.xhtml" for i in range(chapters)]
     labels = [f"Chapter {i + 1}" for i in range(chapters)]
@@ -61,9 +75,9 @@ def write(path, title, chapters, images, real_text=False):
         for i, name in enumerate(names):
             body = "".join(f"<p>{' '.join(rng.choices(WORDS, k=60))}.</p>\n" for _ in range(40))
             page = PAGE.format(labels[i], body)
-            if real_text and i < 2:
-                page = PAGE.format(("Plain text", "Bold and italic")[i], prose(mixed=i == 1))
-                labels[i] = ("1 Plain text", "2 Bold and italic")[i]
+            if i < len(real_text):
+                page = PAGE.format(REAL[real_text[i]], prose(real_text[i]))
+                labels[i] = f"{i + 1} {REAL[real_text[i]]}"
             add(f"OEBPS/{name}", page)
         items = "".join(
             f'<item id="i{i}" href="images/illustration-{i:04}.jpg" media-type="image/jpeg"/>' for i in range(images)
@@ -98,8 +112,9 @@ def main():
     elif len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
         folder = pathlib.Path(sys.argv[1])
         folder.mkdir(parents=True, exist_ok=True)
-        write(folder / "timing-auto.epub", "Timing auto", 400, 800, real_text=True)
+        write(folder / "timing-auto.epub", "Timing auto", 400, 800, ("plain", "mixed"))
         write(folder / "timing-small.epub", "Timing small", 40, 60)
+        write(folder / "timing-text.epub", "Timing text", 3, 0, ("plain", "mixed", "ordinary"))
     else:
         sys.exit(__doc__)
 

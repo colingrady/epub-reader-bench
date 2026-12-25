@@ -6,6 +6,9 @@ import statistics
 import sys
 
 KINDS = {
+    "card_start": ("Start the SD card when the reader starts", ("us",)),
+    "font_load": ("Load the built-in font", ("us",)),
+    "memory": ("Read 256 KB, one word in every 32 bytes, from {from}", ("us",)),
     "lookup": ("Look for a missing file, {folder} folder ({entries} entries)", ("us",)),
     "first_open": ("First open, {book}-chapter book", ("us",)),
     "reopen": ("Reopen, {book}-chapter book", ("us",)),
@@ -42,7 +45,7 @@ def read(lines):
         kind = line.split(" ", 1)[0]
         values = dict(re.findall(r"(\w+)=(\S+)", line))
         finished |= kind == "finished"
-        if kind in ("start", "pages", "skipped"):
+        if kind in ("start", "machine", "pages", "skipped"):
             notes.append(line)
         if values.get("ok") == "0":
             failures.append(line)

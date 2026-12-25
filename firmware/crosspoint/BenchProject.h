@@ -44,6 +44,7 @@ inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, cons
 inline std::unique_ptr<Section> makeSection(const std::shared_ptr<Epub>& epub, const int spine, GfxRenderer& renderer) {
   return makeUniqueNoThrow<Section>(epub, spine, renderer);
 }
+inline uint32_t fontLoadUs() { return 0; }  // not measured in CrossPoint
 inline auto allocate(const size_t bytes) { return HalMemory::allocatePsram(bytes); }
 inline void clearFontCaches(GfxRenderer& renderer) {
   if (auto* fonts = renderer.getFontCacheManager()) fonts->releaseSdFontCaches();

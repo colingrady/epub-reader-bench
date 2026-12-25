@@ -12,7 +12,8 @@
 #define BENCH_PAGES CROSSINK_SCALABLE_FONTS  // set for the readers with PSRAM
 
 #if CROSSINK_SCALABLE_FONTS
-void benchClearFontCaches();  // added to HalScalableFont.cpp
+void benchClearFontCaches();       // added to HalScalableFont.cpp
+extern uint32_t benchFontLoadUs;  // added to ScalableBuiltins.cpp
 #endif
 
 namespace bench::project {
@@ -26,6 +27,7 @@ inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, cons
 inline std::unique_ptr<Section> makeSection(const std::shared_ptr<Epub>& epub, const int spine, GfxRenderer& renderer) {
   return makeUniqueNoThrow<Section>(epub, spine, renderer, "-timing");
 }
+inline uint32_t fontLoadUs() { return benchFontLoadUs; }
 inline auto allocate(const size_t bytes) { return makePsramByteBufferNoThrow(bytes); }
 // .cpfont text does not use these caches.
 inline void clearFontCaches(GfxRenderer&) { benchClearFontCaches(); }

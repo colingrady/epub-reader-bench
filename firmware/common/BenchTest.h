@@ -4,11 +4,15 @@
 #include <Epub.h>
 #include <Epub/ReaderRenderSpec.h>
 #include <GfxRenderer.h>
+#include <esp_timer.h>
 
 #include <memory>
 #include <string>
 
 namespace bench {
+// Set by the lines bench.py adds to main.cpp: when the SD card was started, and when it was ready.
+extern uint32_t cardStartUs, cardReadyUs;
+inline uint32_t now() { return static_cast<uint32_t>(esp_timer_get_time()); }
 extern volatile bool running;
 // True for the test book only, until the card has a results file.
 bool wanted(const std::string& path);

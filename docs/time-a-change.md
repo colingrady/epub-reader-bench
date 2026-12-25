@@ -38,6 +38,7 @@ To time only part of the test, add any of these to the same file:
 | `#define BENCH_OPENING 0` | 1 | Leaves out file lookups and opening books |
 | `#define BENCH_CHAPTERS 3` | 2 | How many chapters to lay out and draw. `timing-text.epub` has three |
 | `#define BENCH_PAGE_ROUNDS 5` | 3 | How many times to lay out and draw each one |
+| `#define BENCH_PROFILE 1` | 0 | Also records which code is running, in the first round. X4 Pro and other ESP32-S3 readers only |
 
 For a change to layout, drawing or fonts, use all four as shown. `timing-text.epub` adds a chapter of ordinary text, and the [regular-text experiment](../experiments/2026-12-25-regular-text-first/BenchVariants.h) does this. Don't use `BENCH_OPENING 0` on an X3 or X4, because opening is all they can time.
 
@@ -97,12 +98,29 @@ Look in this order:
 
 | Measurement | What it covers |
 |---|---|
+| Start the SD card | CrossInk only. One sample, from when the reader last started |
+| Load the built-in font | CrossInk only. One sample |
+| Read 256 KB | How quickly flash and PSRAM give up data that is not cached |
 | Look for a missing file | One failed file lookup, in the main folder and in the folder that holds book caches |
 | First open | Reading the book's structure with no cache |
 | Reopen | The same, with a cache |
 | Unpack a new chapter | Finding and unpacking one chapter |
 | Lay out chapter 1 / 2 / 3 | About 60,000 characters each. Chapter 1 has no bold or italic, chapter 2 changes style every four words, and chapter 3 is ordinary text with a few italic words. Only `timing-text.epub` has chapter 3 as real text |
 | Draw text per page | Preparing letters and drawing the text, without the screen refresh |
+
+### Where the time goes
+
+On an ESP32-S3 reader, the results file also has `misses` lines: how often the processor had to wait for code, flash data or PSRAM data. Many `code` misses mean the busy code doesn't fit in the 16 KB code cache. The `machine` line gives the flash mode, which decides how long each of those waits is.
+
+If you set `BENCH_PROFILE` to 1, this lists the busiest functions:
+
+```bash
+python3 tools/profile.py path/to/checkout/.pio/build/x4-pro/firmware.elf timing-results.txt
+```
+
+Use the `firmware.elf` from the same build. The profile covers only the processor core that runs the test.
+
+**These have not been tried on a reader, and the firmware part has not been compiled yet.**
 
 ## 7. Take the test out again
 

@@ -16,6 +16,7 @@
 #include <string_view>
 
 #include "BenchBuild.h"
+#include "BenchHardware.h"
 #include "BenchProject.h"
 #include "CrossPointSettings.h"
 #include "components/UITheme.h"
@@ -33,9 +34,13 @@
 #ifndef BENCH_PAGE_ROUNDS
 #define BENCH_PAGE_ROUNDS 3
 #endif
+#ifndef BENCH_PROFILE  // 1 also records which code is running. It slows the test slightly
+#define BENCH_PROFILE 0
+#endif
 
 namespace bench {
 volatile bool running = false;
+uint32_t cardStartUs = 0, cardReadyUs = 0;
 
 namespace {
 constexpr char RESULTS[] = "/timing-results.txt";
@@ -59,6 +64,32 @@ __attribute__((format(printf, 1, 2))) void record(const char* format, ...) {
   file.write(line, strlen(line));
   file.write("\n", 1);
   file.close();
+}
+
+// How fast this reader's memory is. The flash mode decides how long code that is not cached takes to fetch.
+void hardwareRounds() {
+  record("machine cpu_mhz=%u flash_mode=%s flash_mhz=%u internal_free=%u internal_largest=%u",
+         static_cast<unsigned>(getCpuFrequencyMhz()), hardware::flashMode(),
+         static_cast<unsigned>(ESP.getFlashChipSpeed() / 1000000),
+         static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+         static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)));
+  if (cardReadyUs) record("card_start variant=any round=0 us=%lu", static_cast<unsigned long>(cardReadyUs - cardStartUs));
+  constexpr size_t BYTES = 256 * 1024;  // far more than the cache holds
+  const hardware::FlashView flash(BYTES);
+  for (int round = 0; flash.data && round < 5; ++round) {
+    const Timer timer;
+    hardware::readAll(flash.data, BYTES);
+    record("memory from=flash variant=any round=%d us=%lu", round, timer.us());
+  }
+#if BENCH_PAGES
+  const auto psram = project::allocate(BYTES);
+  if (psram) memset(psram.get(), 1, BYTES);
+  for (int round = 0; psram && round < 5; ++round) {
+    const Timer timer;
+    hardware::readAll(psram.get(), BYTES);
+    record("memory from=psram variant=any round=%d us=%lu", round, timer.us());
+  }
+#endif
 }
 
 uint32_t crc(uint32_t value, const uint8_t* bytes, const size_t length) {
@@ -100,6 +131,34 @@ class Timer {
  public:
   unsigned long us() const { return static_cast<unsigned long>(esp_timer_get_time() - begun); }
 };
+
+#if BENCH_PAGES
+// Saves what the processor did during one timed part. Call after its time is taken.
+void recordWork(const char* part, const int chapter, const Variant& variant, const int round,
+                const hardware::Misses& misses) {
+  if (hardware::Misses::SUPPORTED)
+    record("misses part=%s chapter=%d variant=%s round=%d code=%lu flash=%lu psram=%lu", part, chapter, variant.name,
+           round, static_cast<unsigned long>(misses.code), static_cast<unsigned long>(misses.flash),
+           static_cast<unsigned long>(misses.psram));
+}
+
+// The places most often found running, busiest first. tools/profile.py turns them into function names.
+void recordProfile(const char* part, const int chapter, const Variant& variant, hardware::Profiler& profiler) {
+  const size_t used = profiler.sort();
+  if (!used) return;
+  record("profile part=%s chapter=%d variant=%s samples=%lu lost=%lu", part, chapter, variant.name,
+         static_cast<unsigned long>(profiler.samples()), static_cast<unsigned long>(profiler.lost()));
+  constexpr size_t PER_LINE = 8, LIMIT = 480;
+  for (size_t first = 0; first < std::min(used, LIMIT); first += PER_LINE) {
+    char list[140];
+    size_t length = 0;
+    for (size_t i = first; i < std::min({used, LIMIT, first + PER_LINE}); ++i)
+      length += snprintf(list + length, sizeof(list) - length, "%s%lx:%lu", i == first ? "" : ",",
+                         static_cast<unsigned long>(profiler.address(i)), static_cast<unsigned long>(profiler.count(i)));
+    record("hot part=%s chapter=%d variant=%s at=%s", part, chapter, variant.name, list);
+  }
+}
+#endif
 
 // Every round visits each variant once, in a different order, so drift and
 // background work cannot favour one of them.
@@ -200,6 +259,7 @@ void runOpening(GfxRenderer& renderer, const std::string& path) {
   // Let work that follows a restart finish first.
   while (millis() < 45000) delay(100);
   Storage.mkdir(CACHE_DIR);
+  hardwareRounds();
   if constexpr (BENCH_OPENING) {
     lookupRounds("root", "/");
     lookupRounds("books", "/.crosspoint");
@@ -231,6 +291,8 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
   GUI.drawPopup(renderer, "Timing test 2 of 2. Please wait.");
   record("pages font=%d sd_font=%d viewport=%ux%u", spec.fontId, renderer.isSdCardFont(spec.fontId), spec.viewportWidth,
          spec.viewportHeight);
+  if (const auto us = project::fontLoadUs())
+    record("font_load variant=any round=0 us=%lu", static_cast<unsigned long>(us));
   const size_t bytes = renderer.getBufferSize();
   auto bw = project::allocate(bytes);
   auto lsb = project::allocate(bytes);
@@ -252,12 +314,18 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
       project::clearFontCaches(renderer);
       section->clearCache();
       GfxRenderer::FrameBufferLoan loan(renderer);
+      hardware::Profiler profiler(BENCH_PROFILE && round == 0);
+      const hardware::Misses before = hardware::Misses::now();
       const Timer timer;
       const bool ok = section->createSectionFile(spec);
       const auto took = timer.us();
+      const auto misses = hardware::Misses::now() - before;
+      profiler.stop();
       loan.end();
       record("layout chapter=%d variant=%s round=%d us=%lu ok=%d pages=%u crc=%08lx", spine + 1, variant.name, round,
              took, ok, section->pageCount, static_cast<unsigned long>(fileCrc(section->benchPath())));
+      recordWork("layout", spine + 1, variant, round, misses);
+      recordProfile("layout", spine + 1, variant, profiler);
     });
     if (!bw || !lsb || !msb || !fonts) {
       record("skipped drawing");
@@ -268,6 +336,8 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
       unsigned long prepare = 0, black = 0, gray = 0;
       uint32_t digest = 0;
       int drawn = 0;
+      hardware::Misses misses;
+      hardware::Profiler profiler(BENCH_PROFILE && round == 0, false);
       const int last = std::min<int>(section->pageCount, 22);
       for (int number = 0; number < last; ++number) {
         const auto page = section->loadPage(number);
@@ -277,6 +347,8 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
         project::drawText(renderer, *page, spec.fontId, left, top, false);
         if (!scope.endScanAndPrewarm()) continue;
         const auto prepared = prepareTimer.us();
+        const hardware::Misses before = hardware::Misses::now();
+        profiler.resume();
         const Timer blackTimer;
         renderer.beginStripTarget(bw.get(), 0, renderer.getDisplayHeight());
         renderer.clearScreen(0xFF);
@@ -291,15 +363,21 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
         renderer.endStripTarget();
         renderer.setRenderMode(GfxRenderer::BW);
         const auto grayTook = grayTimer.us();
+        profiler.pause();
+        const auto pageMisses = hardware::Misses::now() - before;
         digest = crc(crc(crc(digest, bw.get(), bytes), lsb.get(), bytes), msb.get(), bytes);
         if (number < 2) continue;  // fills the caches
         prepare += prepared;
         black += blackTook;
         gray += grayTook;
+        misses += pageMisses;
         ++drawn;
       }
       record("draw chapter=%d variant=%s round=%d pages=%d prepare_us=%lu bw_us=%lu gray_us=%lu crc=%08lx", spine + 1,
              variant.name, round, drawn, prepare, black, gray, static_cast<unsigned long>(digest));
+      profiler.stop();
+      recordWork("draw", spine + 1, variant, round, misses);
+      recordProfile("draw", spine + 1, variant, profiler);
     });
     section->clearCache();
   }

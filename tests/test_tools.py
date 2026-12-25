@@ -22,8 +22,16 @@ def load(path):
     return module
 
 
-bench, summary, record, books = (
-    load(ROOT / name) for name in ("tools/bench.py", "tools/summary.py", "tools/record.py", "books/make_books.py")
+bench, summary, record, books, profile, compare = (
+    load(ROOT / name)
+    for name in (
+        "tools/bench.py",
+        "tools/summary.py",
+        "tools/record.py",
+        "books/make_books.py",
+        "tools/profile.py",
+        "tools/compare.py",
+    )
 )
 
 
@@ -66,6 +74,60 @@ class Summary(unittest.TestCase):
 
     def test_a_cut_off_line_does_not_stop_the_summary(self):
         self.assertIn("FAILED: reopen", summary.report(self.lines([1000], [900]) + ["reopen book=400 vari"]))
+
+
+    def test_reader_facts_are_reported(self):
+        text = summary.report(
+            [
+                "machine cpu_mhz=240 flash_mode=dio",
+                "memory from=flash variant=any round=0 us=9000",
+                "misses part=draw chapter=1 variant=old round=0 code=5 flash=6 psram=7",
+            ]
+        )
+        self.assertIn("flash_mode=dio", text)
+        self.assertRegex(text, r"from flash\n +any +9\.0 ms")
+
+
+class Profile(unittest.TestCase):
+    NM = (
+        "42000000 00000020 T draw(int, int)\n"
+        "42000020 00000004 t tiny()\n"
+        "42000024 00000040 W (anonymous namespace)::Cache::find(int)\n"
+        "3c000000 00000040 r table\n"
+    )
+
+    def test_samples_are_given_to_the_right_function(self):
+        lines = [
+            "[9] [INF] [TEST] profile part=draw chapter=1 variant=old samples=100 lost=0",
+            "hot part=draw chapter=1 variant=old at=42000010:50,42000020:20,42000030:10",
+            "hot part=draw chapter=1 variant=old at=50000000:5",
+            "hot part=draw chapter=1 vari",
+        ]
+        text = profile.report(lines, self.NM, 10)
+        self.assertRegex(text, r"50\.0% +draw\n")
+        self.assertRegex(text, r"30\.0% +Cache::find\n")  # it covers most of the 16 bytes that begin in tiny()
+        self.assertRegex(text, r"5\.0% +unknown\n")
+        self.assertRegex(text, r"15\.0% +in places too rarely seen")
+
+    def test_results_without_a_profile_say_so(self):
+        self.assertIn("No profile", profile.report(["finished uptime_ms=1"], self.NM, 10))
+
+
+class Compare(unittest.TestCase):
+    def runs(self, old, again, new, digest="1"):
+        def text(value, tail="1"):
+            return f"pages=2\ndraw bw  {value:8.1f} us/page\nload  4.0 us/page  7 storage calls/page\ndigest pages={tail}\n"
+
+        return {"old": [text(old)], "again": [text(again)], "new": [text(new, digest)]}
+
+    def test_a_gain_is_shown_and_chance_is_not_called_a_gain(self):
+        text = compare.report(self.runs(100, 100.5, 90))
+        self.assertRegex(text, r"draw bw .*-10\.0%\n")
+        self.assertIn("Output: identical", text)
+        self.assertRegex(compare.report(self.runs(100, 94, 92)), r"draw bw .*too small to trust")
+
+    def test_different_output_is_reported(self):
+        self.assertIn("DIFFERENT", compare.report(self.runs(100, 100, 50, digest="2")))
 
 
 class Books(unittest.TestCase):

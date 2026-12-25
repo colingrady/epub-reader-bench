@@ -34,7 +34,7 @@ python3 tools/bench.py check ~/path/to/checkout
 
 | Folder | Contents |
 |---|---|
-| `tools/` | `bench.py` adds the test to a checkout and removes it. `summary.py` turns results into a table. `record.py` watches a run over USB. `device.py` installs the test firmware, says what to do on the reader and collects the results. |
+| `tools/` | `bench.py` adds the test to a checkout and removes it. `summary.py` turns results into a table. `profile.py` shows which functions kept the reader busy. `compare.py` compares two computer benchmarks. `record.py` watches a run over USB. `device.py` installs the test firmware, says what to do on the reader and collects the results. |
 | `firmware/` | The timing test. `common/` is shared, and the other two hold what differs in each project. |
 | `books/` | The three test books and the script that makes them. |
 | `computer/` | Benchmarks that run the real firmware code on a computer. |

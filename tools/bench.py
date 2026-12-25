@@ -31,9 +31,44 @@ INCLUDES = [
     (READER + "EpubReaderActivity.h", "#pragma once\n", '#pragma once\n#include "bench/BenchTest.h"\n'),
     (READER + "ReaderActivity.cpp", '#include "ReaderActivity.h"\n', '#include "ReaderActivity.h"\n\n#include "bench/BenchTest.h"\n'),
 ]
+# Only CrossInk's start-up and built-in font loading are timed.
+START_UP = [
+    ("src/main.cpp", "#include <HalStorage.h>\n", '#include <HalStorage.h>\n#include "bench/BenchTest.h"\n'),
+    (
+        "src/main.cpp",
+        "  if (!cablePreparation && !Storage.begin()) {\n",
+        "  bench::cardStartUs = bench::now();\n  if (!cablePreparation && !Storage.begin()) {\n",
+    ),
+    (
+        "src/main.cpp",
+        '  if (!Storage.ensureDirectoryExists("/.crosspoint")) {\n',
+        '  bench::cardReadyUs = bench::now();\n  if (!Storage.ensureDirectoryExists("/.crosspoint")) {\n',
+    ),
+    (
+        "lib/ScalableFont/ScalableBuiltins.cpp",
+        "#include <optional>\n",
+        "#include <chrono>\n#include <optional>\n",
+    ),
+    (
+        "lib/ScalableFont/ScalableBuiltins.cpp",
+        "void ensureScalableBuiltinFamily(GfxRenderer& renderer, unsigned family) {\n  ScalableFontAccess access;\n"
+        "  if (family >= 2 || ready[family]) return;\n",
+        "uint32_t benchFontLoadUs = 0;\n"
+        "void ensureScalableBuiltinFamily(GfxRenderer& renderer, unsigned family) {\n  ScalableFontAccess access;\n"
+        "  if (family >= 2 || ready[family]) return;\n"
+        "  struct FontTimer {\n"
+        "    std::chrono::steady_clock::time_point begun = std::chrono::steady_clock::now();\n"
+        "    ~FontTimer() {\n"
+        "      benchFontLoadUs = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(\n"
+        "                                                  std::chrono::steady_clock::now() - begun).count());\n"
+        "    }\n"
+        "  } fontTimer;\n",
+    ),
+]
 EDITS = {
     "crossink": [
         SECTION,
+        *START_UP,
         AWAKE,
         *INCLUDES,
         (
@@ -114,6 +149,7 @@ def new_files(checkout, project, experiment):
         "lib/Memory/BenchSwitch.h": ROOT / "firmware/common/BenchSwitch.h",
         "lib/Memory/BenchVariants.h": variants,
         "src/bench/BenchTest.h": ROOT / "firmware/common/BenchTest.h",
+        "src/bench/BenchHardware.h": ROOT / "firmware/common/BenchHardware.h",
         "src/bench/BenchTest.cpp": ROOT / "firmware/common/BenchTest.cpp",
         "src/bench/BenchProject.h": ROOT / f"firmware/{project}/BenchProject.h",
     }

@@ -9,7 +9,7 @@ One test firmware holds both the old and the new code. You open one book, and th
 | | CrossInk | CrossPoint |
 |---|---|---|
 | Test firmware builds | X4 Pro, X3/X4 | X4 Pro, X3/X4 |
-| Run on a real reader | An earlier version of this test, on an X4 Pro and an X3 | **Not yet** |
+| Run on a real reader | Layout and drawing on an X4 Pro. Opening on an X4 Pro and an X3, with an earlier version | **Not yet** |
 | Installs over USB and guides the test | Installing and switching back work on an X4 Pro. The rest is not yet tried | **Not yet** |
 | Times opening a book | yes | yes |
 | Times layout and drawing | readers with PSRAM | readers with PSRAM |
@@ -28,7 +28,7 @@ python3 tools/bench.py check ~/path/to/checkout
 - **Work here with a coding agent:** [AGENTS.md](AGENTS.md)
 - **Count SD card work or time code on a computer:** [computer/README.md](computer/README.md)
 - **Avoid the mistakes we made:** [docs/lessons.md](docs/lessons.md)
-- **See a finished example, with results:** [experiments/2026-12-25-crossink-epub-speed](experiments/2026-12-25-crossink-epub-speed/README.md)
+- **See finished examples, with results:** [five speed changes](experiments/2026-12-25-crossink-epub-speed/README.md), and [regular text first in the font cache](experiments/2026-12-25-regular-text-first/README.md)
 
 ## What is here
 
@@ -36,7 +36,7 @@ python3 tools/bench.py check ~/path/to/checkout
 |---|---|
 | `tools/` | `bench.py` adds the test to a checkout and removes it. `summary.py` turns results into a table. `record.py` watches a run over USB. `device.py` installs the test firmware, says what to do on the reader and collects the results. |
 | `firmware/` | The timing test. `common/` is shared, and the other two hold what differs in each project. |
-| `books/` | The two test books and the script that makes them. |
+| `books/` | The three test books and the script that makes them. |
 | `computer/` | Benchmarks that run the real firmware code on a computer. |
 | `experiments/` | One folder per finished comparison: the change, the results and the conclusions. |
 | `tests/` | Checks for these tools: `python3 tests/test_tools.py` and `python3 tests/test_device.py` |

@@ -12,6 +12,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import struct
 import sys
 import tempfile
@@ -260,6 +261,17 @@ class X4Pro(unittest.TestCase):
         self.assertIn("YOUR TURN: Choose a built-in font. Open it.", said)
         self.assertEqual(saved.getvalue(), "ready\nend\n")
         self.assertNotIn("Private", said)
+
+    def test_each_experiment_has_a_book_to_open(self):
+        folders = [path.parent for path in ROOT.glob("experiments/*/BenchVariants.h")]
+        self.assertTrue(folders)
+        for folder in folders:
+            named = re.search(r'BENCH_BOOK "(.+)"', (folder / "BenchVariants.h").read_text())
+            book = named[1] if named else "timing-auto.epub"
+            with self.subTest(folder.name):
+                books, _, steps = device.read_plan(book.encode(), folder)
+                self.assertEqual(list(books), [book])
+                self.assertIn("Open the book", steps[0]["do"])
 
     def test_a_crash_stops_the_test(self):
         log = iter(["[1] [INF] [TEST] start", "[2] [INF] [BOOT] Reset diagnostic: reset=4(PANIC) sleepWake=0"])

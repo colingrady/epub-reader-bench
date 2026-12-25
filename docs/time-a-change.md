@@ -30,6 +30,17 @@ if (bench::on(bench::New)) {
 
 To compare several changes, give each its own bit in `lib/Memory/BenchVariants.h`. The first variant listed is the one the others are compared with. The [example](../experiments/2026-12-25-crossink-epub-speed/BenchVariants.h) has five.
 
+To time only part of the test, add any of these to the same file:
+
+| Setting | Normally | What it does |
+|---|---|---|
+| `#define BENCH_BOOK "timing-text.epub"` | `timing-auto.epub` | The book that starts the test |
+| `#define BENCH_OPENING 0` | 1 | Leaves out file lookups and opening books |
+| `#define BENCH_CHAPTERS 3` | 2 | How many chapters to lay out and draw. `timing-text.epub` has three |
+| `#define BENCH_PAGE_ROUNDS 5` | 3 | How many times to lay out and draw each one |
+
+For a change to layout, drawing or fonts, use all four as shown. `timing-text.epub` adds a chapter of ordinary text, and the [regular-text experiment](../experiments/2026-12-25-regular-text-first/BenchVariants.h) does this. Don't use `BENCH_OPENING 0` on an X3 or X4, because opening is all they can time.
+
 Then check that the "old" choice really behaves like untouched code. The [computer benchmark](../computer/README.md) is the quickest way: `BENCH=0` picks the old code.
 
 ## 4. Build it
@@ -62,6 +73,8 @@ Your normal firmware stays on the reader the whole time. The test goes in the sp
 
 ### By hand
 
+If your `BenchVariants.h` sets `BENCH_BOOK`, copy and open that book instead of these.
+
 1. Copy `books/timing-auto.epub` and `books/timing-small.epub` to the SD card, **in the same folder**.
 2. Delete `timing-results.txt` from the card if it is there. The test won't start while it exists.
 3. Install the firmware the way you normally do.
@@ -88,7 +101,7 @@ Look in this order:
 | First open | Reading the book's structure with no cache |
 | Reopen | The same, with a cache |
 | Unpack a new chapter | Finding and unpacking one chapter |
-| Lay out chapter 1 / 2 | About 60,000 characters each. Chapter 1 has no bold or italic, and chapter 2 changes style every four words |
+| Lay out chapter 1 / 2 / 3 | About 60,000 characters each. Chapter 1 has no bold or italic, chapter 2 changes style every four words, and chapter 3 is ordinary text with a few italic words. Only `timing-text.epub` has chapter 3 as real text |
 | Draw text per page | Preparing letters and drawing the text, without the screen refresh |
 
 ## 7. Take the test out again

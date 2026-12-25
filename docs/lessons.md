@@ -27,7 +27,7 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 
 14. **Give times, not only percentages,** and say what they leave out. Ours leave out the screen refresh.
 15. **Say whether anyone would notice.** Saving 120 ms on a 400-chapter book is real, but few people read one.
-16. **Label worst cases.** A chapter that changes style every four words showed a 66% drawing gain. An ordinary book gains far less.
+16. **Label worst cases.** A chapter that changes style every four words showed a 66% drawing gain. The same text with a few italic words showed 18%. `timing-text.epub` has both, so time both.
 17. **Say what wasn't tested.**
 
 ## An open question: slow file lookups

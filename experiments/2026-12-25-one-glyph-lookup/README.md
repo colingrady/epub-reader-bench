@@ -22,6 +22,8 @@ A Mac, not a reader. Bitter, 14 point. Middle of 15 runs. Both versions produced
 
 With the five changes already proposed to CrossInk also in place, the same change saved 10% of layout and 8 to 10% of drawing.
 
+The version written up for CrossInk, on the local branch `perf/one-glyph-lookup`, was tidied after this. Ordinary letters take the same path, and only missing letters are handled differently. It saved 7% of layout and 5 to 6% of drawing on the same Mac, again with identical output.
+
 A reader may gain more or less. Its lookup tables are in PSRAM, which is much slower than a Mac's memory.
 
 ## Run it

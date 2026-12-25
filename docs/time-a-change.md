@@ -54,6 +54,7 @@ The X3 and X4 share one firmware, so the tool asks which one you have. It puts t
 
 Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the command that switches back.
 
+- **It says test firmware is already installed:** put your normal firmware back first. Otherwise the tool would have nothing to go back to.
 - **It can't connect:** some readers are sold with USB locked. Install the firmware yourself, then add `--installed`.
 - **It can't copy the books:** the reader must be on its Home screen. This uses CrossInk's USB file commands, which CrossPoint doesn't have. Otherwise, choose USB Drive on an X4 Pro, or put the card in your computer. The X3 and X4 have no USB Drive.
 

@@ -52,6 +52,9 @@ def image(board, marker=b"", chip=9):
     body = bytearray(b"\xe9\x01\x02\x4f" + bytes(28) + b"\x32\x54\xcd\xab" + bytes(0x10000))
     body[12], body[23] = chip, 1
     body += marker + (f"CROSSPOINT-BOARD-V1:{board};".encode() if board else b"")
+    body += bytes(-len(body) % 4)
+    struct.pack_into("<I", body, 28, len(body) - 32)  # one segment, then a checksum that ends on 16 bytes
+    body += bytes(16 - len(body) % 16)
     return bytes(body) + hashlib.sha256(body).digest()
 
 
@@ -193,6 +196,23 @@ class X4Pro(unittest.TestCase):
             with self.assertRaisesRegex(device.Problem, "(N|n)othing was written"):
                 self.quietly(device.install, "port", self.test, self.folder)
             self.assertEqual(reader.flash(0, 0x1000000), before)
+
+    def test_test_firmware_is_not_taken_for_normal_firmware(self):
+        other = image(self.board, b"/timing-results.txt another build", self.number)
+        for running in (self.test, other):
+            reader = Reader(self.folder, running, self.chip)
+            self.use(reader)
+            before = reader.flash(0, 0x1000000)
+            with self.assertRaisesRegex(device.Problem, "already on the reader"):
+                self.quietly(device.install, "port", self.test, self.folder)
+            self.assertEqual(reader.flash(0, 0x1000000), before)
+            self.assertFalse((self.folder / "saved.json").exists(), "nothing to restore")
+
+    def test_leftovers_of_longer_test_firmware_do_not_matter(self):
+        reader = Reader(self.folder, image(self.board, chip=self.number) + b"/timing-results.txt", self.chip)
+        self.use(reader)
+        self.quietly(device.install, "port", self.test, self.folder)
+        self.assertEqual(reader.running(), 1)
 
     def test_a_failed_write_leaves_the_normal_firmware_selected(self):
         reader = self.reader()

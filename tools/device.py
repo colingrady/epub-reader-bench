@@ -67,6 +67,19 @@ def check_image(data):
     return chip, board_of(data)
 
 
+def installed_image(slot):
+    """The firmware in a slot, without what an earlier, longer one left after it."""
+    at = 24
+    for _ in range(slot[1]):
+        if at + 8 > len(slot):
+            break
+        at += 8 + struct.unpack_from("<I", slot, at + 4)[0]
+    end = (at + 16) // 16 * 16 + (32 if slot[23] == 1 else 0)
+    if slot[0] != 0xE9 or end > len(slot):
+        raise Problem("The reader's current firmware can't be recognised, so nothing was written.")
+    return slot[:end]
+
+
 def which_reader(chip, board, answer):
     """The X3 and X4 share one firmware, so only the person can say which one this is."""
     if chip != "esp32c3":
@@ -197,9 +210,14 @@ def install(port, image, folder, any_board=False):
         if len(image) > spare[1]:
             raise Problem("The test firmware is too big for this reader.")
         copy = tool.read(*normal)
-        installed = board_of(copy)
-        if copy[0] != 0xE9:
-            raise Problem("The reader's current firmware can't be recognised, so nothing was written.")
+        running = installed_image(copy)
+        if running == image or RESULTS.encode() in running:
+            raise Problem(
+                "Test firmware is already on the reader, so there is no normal firmware to go back to. Nothing was "
+                "written. If an earlier run stopped early, use the restore command it printed. Otherwise install your "
+                "normal firmware the way you usually do. Then start again."
+            )
+        installed = board_of(running)
         if board and installed and board != installed:
             raise Problem(f"This firmware is for {board}, but the reader is {installed}. Nothing was written.")
         if not (board and installed) and not any_board:

@@ -329,6 +329,32 @@ class X4Pro(unittest.TestCase):
         self.assertEqual(reader.running(), 0, "the normal firmware is back")
         self.assertEqual(len(opened), 3, "copy, watch, collect: never opened again just to retry")
 
+    @unittest.skipUnless(importlib.util.find_spec("serial"), "needs pyserial")
+    def test_a_lost_connection_is_opened_again(self):
+        import serial
+
+        ports, tries = [], []
+
+        def action(files):
+            tries.append(files.port)
+            if len(tries) == 1:
+                raise device.NotReady("not on Home")  # keep the port
+            if len(tries) == 2:
+                raise serial.SerialException("unplugged")  # open it again
+            return "done"
+
+        def connect(_):
+            ports.append(mock.Mock())
+            return ports[-1]
+
+        with mock.patch.object(record, "connect", connect), mock.patch.multiple(
+            device, find_cards=lambda: [], find_port=lambda _: "port"
+        ), mock.patch.object(device.time, "sleep", lambda _: None), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(device.with_card(action, None, self.name), "done")
+        self.assertEqual(tries, [ports[0], ports[0], ports[1]])
+        for port in ports:
+            port.close.assert_called()
+
     @unittest.skipUnless(importlib.util.find_spec("serial") and os.name == "posix", "needs pyserial")
     def test_connecting_does_not_restart_the_reader(self):
         """The chip restarts when RTS is on and DTR is off, so follow both lines while connecting."""

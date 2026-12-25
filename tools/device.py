@@ -404,27 +404,29 @@ def eject(card):
 
 @contextlib.contextmanager
 def usb_files(wanted):
-    """Gives a function that returns the reader's files.
+    """Gives a function that runs action(files) on the reader.
 
-    It keeps the port open between tries. Opening it can restart the reader, so
+    It keeps the port open between tries, unless the connection is lost. Opening it can restart the reader, so
     opening it for every try could keep the reader from ever reaching Home.
     """
     connection = None
 
-    def files():
+    def attempt(action):
         nonlocal connection
-        if connection and not pathlib.Path(connection.port).exists():
-            connection.close()
-            connection = None
         if not connection:
             port = find_port(wanted)
             if not port:
                 raise NotReady("not connected")
             connection = record.connect(port)
-        return ReaderFiles(connection)
+        try:
+            return action(ReaderFiles(connection))
+        except OSError:  # includes pyserial's own errors
+            connection.close()
+            connection = None
+            raise NotReady("the connection was lost") from None
 
     try:
-        yield files
+        yield attempt
     finally:
         if connection:
             connection.close()
@@ -435,7 +437,7 @@ def with_card(action, wanted, reader, minutes=None):
     import serial
 
     started, asked = time.monotonic(), False
-    with usb_files(wanted) as files:
+    with usb_files(wanted) as attempt:
         while True:
             cards = find_cards()
             if len(cards) > 1:
@@ -446,7 +448,7 @@ def with_card(action, wanted, reader, minutes=None):
                 your_turn("If you took the card out of the reader, put it back in now. Otherwise there is nothing to do.")
                 return result
             with contextlib.suppress(NotReady, serial.SerialException, OSError):
-                return action(files())
+                return attempt(action)
             if not asked:
                 asked = True
                 drive = "" if reader in ("x3", "x4") else "choose File Transfer > USB Drive, or "  # they don't have it

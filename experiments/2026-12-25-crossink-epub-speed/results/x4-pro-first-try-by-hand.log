@@ -1,0 +1,100 @@
+[37490] [INF] [TIMING] open build=before ms=2076
+[48457] [INF] [TIMING] page build=before spine=0 fonts=53 draw=103 total=2446 text_us=190666 passes=3
+[57758] [INF] [TIMING] page build=before spine=0 fonts=14 draw=62 total=833 text_us=249872 passes=4
+[62700] [INF] [TIMING] page build=before spine=0 fonts=14 draw=8 total=711 text_us=118477 passes=2
+[67651] [INF] [TIMING] page build=before spine=0 fonts=12 draw=12 total=715 text_us=124992 passes=2
+[72760] [INF] [TIMING] page build=before spine=0 fonts=13 draw=13 total=728 text_us=119139 passes=2
+[77266] [INF] [TIMING] page build=before spine=0 fonts=15 draw=9 total=713 text_us=125397 passes=2
+[81371] [INF] [TIMING] page build=before spine=0 fonts=15 draw=8 total=712 text_us=121390 passes=2
+[85390] [INF] [TIMING] page build=before spine=0 fonts=14 draw=8 total=712 text_us=120736 passes=2
+[90077] [INF] [TIMING] page build=before spine=0 fonts=10 draw=12 total=723 text_us=121100 passes=2
+[95002] [INF] [TIMING] page build=before spine=0 fonts=14 draw=8 total=711 text_us=118536 passes=2
+[99256] [INF] [TIMING] page build=before spine=0 fonts=15 draw=9 total=713 text_us=120607 passes=2
+[125338] [INF] [TIMING] page build=before spine=1 fonts=127 draw=84 total=2505 text_us=170484 passes=3
+[126215] [INF] [TIMING] page build=before spine=1 fonts=17 draw=61 total=836 text_us=247279 passes=4
+[132334] [INF] [TIMING] page build=before spine=1 fonts=17 draw=9 total=712 text_us=125084 passes=2
+[136087] [INF] [TIMING] page build=before spine=1 fonts=16 draw=9 total=713 text_us=120640 passes=2
+[140399] [INF] [TIMING] page build=before spine=1 fonts=16 draw=9 total=731 text_us=125994 passes=2
+[144839] [INF] [TIMING] page build=before spine=1 fonts=17 draw=13 total=714 text_us=120670 passes=2
+[149424] [INF] [TIMING] page build=before spine=1 fonts=17 draw=14 total=712 text_us=124928 passes=2
+[154647] [INF] [TIMING] page build=before spine=1 fonts=12 draw=12 total=711 text_us=133078 passes=2
+[160169] [INF] [TIMING] page build=before spine=1 fonts=17 draw=13 total=731 text_us=119376 passes=2
+[164585] [INF] [TIMING] page build=before spine=1 fonts=17 draw=14 total=711 text_us=125289 passes=2
+[169256] [INF] [TIMING] page build=before spine=1 fonts=16 draw=9 total=712 text_us=129471 passes=2
+[187364] [INF] [TIMING] open build=before ms=122
+[188604] [INF] [TIMING] page build=before spine=1 fonts=141 draw=66 total=1026 text_us=122563 passes=2
+[196074] [INF] [TIMING] open build=before ms=122
+[197332] [INF] [TIMING] page build=before spine=1 fonts=142 draw=66 total=1046 text_us=122707 passes=2
+[203966] [INF] [TIMING] open build=before ms=122
+[205206] [INF] [TIMING] page build=before spine=1 fonts=142 draw=66 total=1027 text_us=122636 passes=2
+[211844] [INF] [TIMING] open build=before ms=122
+[213083] [INF] [TIMING] page build=before spine=1 fonts=142 draw=66 total=1027 text_us=122771 passes=2
+[221903] [INF] [TIMING] open build=before ms=122
+[223142] [INF] [TIMING] page build=before spine=1 fonts=141 draw=65 total=1025 text_us=123684 passes=2
+[50313] [INF] [TIMING] open build=letter-pairs ms=2179
+[61323] [INF] [TIMING] page build=letter-pairs spine=0 fonts=47 draw=101 total=2441 text_us=183408 passes=3
+[67276] [INF] [TIMING] page build=letter-pairs spine=0 fonts=14 draw=60 total=829 text_us=239730 passes=4
+[71574] [INF] [TIMING] page build=letter-pairs spine=0 fonts=14 draw=11 total=707 text_us=109944 passes=2
+[76158] [INF] [TIMING] page build=letter-pairs spine=0 fonts=15 draw=8 total=711 text_us=119324 passes=2
+[80948] [INF] [TIMING] page build=letter-pairs spine=0 fonts=14 draw=8 total=726 text_us=117243 passes=2
+[85149] [INF] [TIMING] page build=letter-pairs spine=0 fonts=14 draw=12 total=710 text_us=122345 passes=2
+[89724] [INF] [TIMING] page build=letter-pairs spine=0 fonts=14 draw=8 total=710 text_us=115814 passes=2
+[93996] [INF] [TIMING] page build=letter-pairs spine=0 fonts=13 draw=13 total=707 text_us=120246 passes=2
+[98514] [INF] [TIMING] page build=letter-pairs spine=0 fonts=14 draw=10 total=724 text_us=114566 passes=2
+[103153] [INF] [TIMING] page build=letter-pairs spine=0 fonts=13 draw=8 total=710 text_us=113098 passes=2
+[107935] [INF] [TIMING] page build=letter-pairs spine=0 fonts=14 draw=13 total=707 text_us=120406 passes=2
+[129573] [INF] [TIMING] page build=letter-pairs spine=1 fonts=125 draw=79 total=2491 text_us=168443 passes=3
+[130448] [INF] [TIMING] page build=letter-pairs spine=1 fonts=15 draw=58 total=828 text_us=233588 passes=4
+[135029] [INF] [TIMING] page build=letter-pairs spine=1 fonts=15 draw=9 total=711 text_us=119616 passes=2
+[139252] [INF] [TIMING] page build=letter-pairs spine=1 fonts=16 draw=13 total=715 text_us=119748 passes=2
+[143705] [INF] [TIMING] page build=letter-pairs spine=1 fonts=15 draw=12 total=727 text_us=124699 passes=2
+[147895] [INF] [TIMING] page build=letter-pairs spine=1 fonts=16 draw=13 total=716 text_us=119612 passes=2
+[152002] [INF] [TIMING] page build=letter-pairs spine=1 fonts=16 draw=9 total=713 text_us=119096 passes=2
+[155752] [INF] [TIMING] page build=letter-pairs spine=1 fonts=16 draw=13 total=712 text_us=122216 passes=2
+[159935] [INF] [TIMING] page build=letter-pairs spine=1 fonts=16 draw=13 total=727 text_us=115144 passes=2
+[164263] [INF] [TIMING] page build=letter-pairs spine=1 fonts=16 draw=13 total=710 text_us=121974 passes=2
+[168471] [INF] [TIMING] page build=letter-pairs spine=1 fonts=16 draw=11 total=710 text_us=121814 passes=2
+[176797] [INF] [TIMING] open build=letter-pairs ms=147
+[178087] [INF] [TIMING] page build=letter-pairs spine=1 fonts=140 draw=65 total=1024 text_us=123256 passes=2
+[185491] [INF] [TIMING] open build=letter-pairs ms=147
+[186804] [INF] [TIMING] page build=letter-pairs spine=1 fonts=140 draw=66 total=1043 text_us=122505 passes=2
+[195398] [INF] [TIMING] open build=letter-pairs ms=147
+[196689] [INF] [TIMING] page build=letter-pairs spine=1 fonts=142 draw=66 total=1026 text_us=122290 passes=2
+[205331] [INF] [TIMING] open build=letter-pairs ms=147
+[206625] [INF] [TIMING] page build=letter-pairs spine=1 fonts=141 draw=64 total=1029 text_us=121210 passes=2
+[214574] [INF] [TIMING] open build=letter-pairs ms=147
+[215867] [INF] [TIMING] page build=letter-pairs spine=1 fonts=145 draw=66 total=1029 text_us=121135 passes=2
+[17233] [INF] [TIMING] open build=all-five ms=3200
+[29275] [INF] [TIMING] page build=all-five spine=0 fonts=47 draw=100 total=2426 text_us=171803 passes=3
+[32818] [INF] [TIMING] page build=all-five spine=0 fonts=13 draw=56 total=821 text_us=213489 passes=4
+[37524] [INF] [TIMING] page build=all-five spine=0 fonts=15 draw=11 total=708 text_us=99454 passes=2
+[41356] [INF] [TIMING] page build=all-five spine=0 fonts=13 draw=9 total=711 text_us=112992 passes=2
+[45367] [INF] [TIMING] page build=all-five spine=0 fonts=13 draw=9 total=726 text_us=100125 passes=2
+[49238] [INF] [TIMING] page build=all-five spine=0 fonts=14 draw=8 total=710 text_us=116301 passes=2
+[53247] [INF] [TIMING] page build=all-five spine=0 fonts=14 draw=8 total=710 text_us=108152 passes=2
+[57445] [INF] [TIMING] page build=all-five spine=0 fonts=13 draw=8 total=706 text_us=106234 passes=2
+[61549] [INF] [TIMING] page build=all-five spine=0 fonts=14 draw=9 total=724 text_us=107433 passes=2
+[65318] [INF] [TIMING] page build=all-five spine=0 fonts=13 draw=9 total=706 text_us=105618 passes=2
+[69527] [INF] [TIMING] page build=all-five spine=0 fonts=10 draw=12 total=708 text_us=112288 passes=2
+[73476] [INF] [TIMING] page build=all-five spine=0 fonts=14 draw=8 total=707 text_us=107795 passes=2
+[81604] [INF] [TIMING] open build=all-five ms=108
+[82774] [INF] [TIMING] page build=all-five spine=0 fonts=46 draw=58 total=908 text_us=107577 passes=2
+[90239] [INF] [TIMING] open build=all-five ms=108
+[91388] [INF] [TIMING] page build=all-five spine=0 fonts=49 draw=58 total=886 text_us=107695 passes=2
+[98761] [INF] [TIMING] open build=all-five ms=108
+[99913] [INF] [TIMING] page build=all-five spine=0 fonts=50 draw=58 total=889 text_us=106666 passes=2
+[108048] [INF] [TIMING] open build=all-five ms=108
+[109196] [INF] [TIMING] page build=all-five spine=0 fonts=48 draw=58 total=885 text_us=107597 passes=2
+[116990] [INF] [TIMING] open build=all-five ms=108
+[118157] [INF] [TIMING] page build=all-five spine=0 fonts=48 draw=57 total=903 text_us=106331 passes=2
+[143260] [INF] [TIMING] page build=all-five spine=1 fonts=125 draw=103 total=2513 text_us=177755 passes=3
+[147268] [INF] [TIMING] page build=all-five spine=1 fonts=13 draw=57 total=821 text_us=219051 passes=4
+[151276] [INF] [TIMING] page build=all-five spine=1 fonts=15 draw=14 total=715 text_us=105749 passes=2
+[154715] [INF] [TIMING] page build=all-five spine=1 fonts=15 draw=11 total=710 text_us=107567 passes=2
+[158533] [INF] [TIMING] page build=all-five spine=1 fonts=16 draw=13 total=729 text_us=106252 passes=2
+[162092] [INF] [TIMING] page build=all-five spine=1 fonts=16 draw=14 total=710 text_us=109386 passes=2
+[166287] [INF] [TIMING] page build=all-five spine=1 fonts=15 draw=12 total=713 text_us=117749 passes=2
+[170233] [INF] [TIMING] page build=all-five spine=1 fonts=15 draw=13 total=715 text_us=104711 passes=2
+[174131] [INF] [TIMING] page build=all-five spine=1 fonts=16 draw=13 total=728 text_us=108558 passes=2
+[177997] [INF] [TIMING] page build=all-five spine=1 fonts=15 draw=13 total=717 text_us=114328 passes=2
+[182227] [INF] [TIMING] page build=all-five spine=1 fonts=16 draw=13 total=709 text_us=109639 passes=2

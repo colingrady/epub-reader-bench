@@ -1,0 +1,42 @@
+# EPUB reader bench
+
+Tools for timing EPUB changes on e-readers that run [CrossInk](https://github.com/uxjulia/CrossInk) or [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader), and what we learned using them.
+
+One test firmware holds both the old and the new code. You open one book, and the reader switches between them by itself, times each one, and saves the results to its SD card.
+
+## What works today
+
+| | CrossInk | CrossPoint |
+|---|---|---|
+| Test firmware builds | X4 Pro, X3/X4 | X4 Pro, X3/X4 |
+| Run on a real reader | An earlier version of this test, on an X4 Pro and an X3 | **Not yet** |
+| Times opening a book | yes | yes |
+| Times layout and drawing | readers with PSRAM | readers with PSRAM |
+| Computer benchmark: SD card work | yes | yes, opening only |
+| Computer benchmark: layout and drawing | yes | no |
+
+Checked against CrossInk `c4d230cf` and CrossPoint `bc9d22c6`, both from December 2026. To see whether it fits a newer version:
+
+```bash
+python3 tools/bench.py check ~/path/to/checkout
+```
+
+## Where to start
+
+- **Time a change on a reader:** [docs/time-a-change.md](docs/time-a-change.md)
+- **Count SD card work or time code on a computer:** [computer/README.md](computer/README.md)
+- **Avoid the mistakes we made:** [docs/lessons.md](docs/lessons.md)
+- **See a finished example, with results:** [experiments/2026-12-25-crossink-epub-speed](experiments/2026-12-25-crossink-epub-speed/README.md)
+
+## What is here
+
+| Folder | Contents |
+|---|---|
+| `tools/` | `bench.py` adds the test to a checkout and removes it. `summary.py` turns results into a table. `record.py` watches a run over USB. |
+| `firmware/` | The timing test. `common/` is shared, and the other two hold what differs in each project. |
+| `books/` | The two test books and the script that makes them. |
+| `computer/` | Benchmarks that run the real firmware code on a computer. |
+| `experiments/` | One folder per finished comparison: the change, the results and the conclusions. |
+| `tests/` | Checks for these tools: `python3 tests/test_tools.py` |
+
+The test firmware is for measuring only. Never commit it to a CrossInk or CrossPoint branch.

@@ -1,0 +1,252 @@
+start device=x4-pro uptime_ms=24984 font=981149517 indexing=0 psram_free=7567088 heap_free=175120
+first_open book=400 variant=old round=0 us=2740791 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=old round=0 us=167026 ok=1 unpack_us=43515 unpacked=10830
+reopen book=400 variant=old round=0 us=166942 ok=1 unpack_us=43471 unpacked=10830
+reopen book=400 variant=old round=0 us=167024 ok=1 unpack_us=43536 unpacked=10830
+first_open book=400 variant=reuse round=0 us=2626970 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=reuse round=0 us=47833 ok=1 unpack_us=7940 unpacked=10830
+reopen book=400 variant=reuse round=0 us=47764 ok=1 unpack_us=7891 unpacked=10830
+reopen book=400 variant=reuse round=0 us=47787 ok=1 unpack_us=7812 unpacked=10830
+first_open book=400 variant=sectors round=0 us=2377356 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=sectors round=0 us=106109 ok=1 unpack_us=43480 unpacked=10830
+reopen book=400 variant=sectors round=0 us=106085 ok=1 unpack_us=43543 unpacked=10830
+reopen book=400 variant=sectors round=0 us=106156 ok=1 unpack_us=43479 unpacked=10830
+first_open book=400 variant=buffer round=0 us=1248422 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=buffer round=0 us=169596 ok=1 unpack_us=43661 unpacked=10830
+reopen book=400 variant=buffer round=0 us=169498 ok=1 unpack_us=43664 unpacked=10830
+reopen book=400 variant=buffer round=0 us=169683 ok=1 unpack_us=43723 unpacked=10830
+first_open book=400 variant=all round=0 us=1023385 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=all round=0 us=47805 ok=1 unpack_us=7865 unpacked=10830
+reopen book=400 variant=all round=0 us=47957 ok=1 unpack_us=7851 unpacked=10830
+reopen book=400 variant=all round=0 us=47801 ok=1 unpack_us=7848 unpacked=10830
+first_open book=400 variant=all round=1 us=1014961 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=all round=1 us=47944 ok=1 unpack_us=7964 unpacked=10830
+reopen book=400 variant=all round=1 us=47898 ok=1 unpack_us=7841 unpacked=10830
+reopen book=400 variant=all round=1 us=47962 ok=1 unpack_us=7836 unpacked=10830
+first_open book=400 variant=buffer round=1 us=1159327 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=buffer round=1 us=169701 ok=1 unpack_us=43771 unpacked=10830
+reopen book=400 variant=buffer round=1 us=169632 ok=1 unpack_us=43683 unpacked=10830
+reopen book=400 variant=buffer round=1 us=169585 ok=1 unpack_us=43744 unpacked=10830
+first_open book=400 variant=sectors round=1 us=1503596 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=sectors round=1 us=107170 ok=1 unpack_us=43711 unpacked=10830
+reopen book=400 variant=sectors round=1 us=107225 ok=1 unpack_us=43843 unpacked=10830
+reopen book=400 variant=sectors round=1 us=107251 ok=1 unpack_us=43834 unpacked=10830
+first_open book=400 variant=reuse round=1 us=1409693 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=reuse round=1 us=47965 ok=1 unpack_us=7891 unpacked=10830
+reopen book=400 variant=reuse round=1 us=47993 ok=1 unpack_us=7862 unpacked=10830
+reopen book=400 variant=reuse round=1 us=48088 ok=1 unpack_us=7842 unpacked=10830
+first_open book=400 variant=old round=1 us=1567134 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=old round=1 us=169596 ok=1 unpack_us=43669 unpacked=10830
+reopen book=400 variant=old round=1 us=169506 ok=1 unpack_us=43711 unpacked=10830
+reopen book=400 variant=old round=1 us=169497 ok=1 unpack_us=43742 unpacked=10830
+first_open book=400 variant=sectors round=2 us=1497946 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=sectors round=2 us=107220 ok=1 unpack_us=43793 unpacked=10830
+reopen book=400 variant=sectors round=2 us=107299 ok=1 unpack_us=43670 unpacked=10830
+reopen book=400 variant=sectors round=2 us=107347 ok=1 unpack_us=43740 unpacked=10830
+first_open book=400 variant=buffer round=2 us=1165148 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=buffer round=2 us=169682 ok=1 unpack_us=43638 unpacked=10830
+reopen book=400 variant=buffer round=2 us=169676 ok=1 unpack_us=43690 unpacked=10830
+reopen book=400 variant=buffer round=2 us=169565 ok=1 unpack_us=43754 unpacked=10830
+first_open book=400 variant=all round=2 us=1012046 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=all round=2 us=48099 ok=1 unpack_us=7869 unpacked=10830
+reopen book=400 variant=all round=2 us=47905 ok=1 unpack_us=7876 unpacked=10830
+reopen book=400 variant=all round=2 us=47948 ok=1 unpack_us=7863 unpacked=10830
+first_open book=400 variant=old round=2 us=1568439 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=old round=2 us=169760 ok=1 unpack_us=43698 unpacked=10830
+reopen book=400 variant=old round=2 us=169569 ok=1 unpack_us=43691 unpacked=10830
+reopen book=400 variant=old round=2 us=169630 ok=1 unpack_us=43744 unpacked=10830
+first_open book=400 variant=reuse round=2 us=1412600 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=reuse round=2 us=48024 ok=1 unpack_us=7865 unpacked=10830
+reopen book=400 variant=reuse round=2 us=48023 ok=1 unpack_us=7866 unpacked=10830
+reopen book=400 variant=reuse round=2 us=47934 ok=1 unpack_us=7985 unpacked=10830
+first_open book=400 variant=reuse round=3 us=1415454 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=reuse round=3 us=48101 ok=1 unpack_us=7853 unpacked=10830
+reopen book=400 variant=reuse round=3 us=47961 ok=1 unpack_us=7869 unpacked=10830
+reopen book=400 variant=reuse round=3 us=48074 ok=1 unpack_us=7868 unpacked=10830
+first_open book=400 variant=old round=3 us=1572853 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=old round=3 us=169695 ok=1 unpack_us=43688 unpacked=10830
+reopen book=400 variant=old round=3 us=169664 ok=1 unpack_us=43775 unpacked=10830
+reopen book=400 variant=old round=3 us=169577 ok=1 unpack_us=43713 unpacked=10830
+first_open book=400 variant=all round=3 us=1018272 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=all round=3 us=48056 ok=1 unpack_us=8004 unpacked=10830
+reopen book=400 variant=all round=3 us=47943 ok=1 unpack_us=7874 unpacked=10830
+reopen book=400 variant=all round=3 us=48076 ok=1 unpack_us=7870 unpacked=10830
+first_open book=400 variant=buffer round=3 us=1160699 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=buffer round=3 us=169760 ok=1 unpack_us=43755 unpacked=10830
+reopen book=400 variant=buffer round=3 us=169736 ok=1 unpack_us=43716 unpacked=10830
+reopen book=400 variant=buffer round=3 us=169774 ok=1 unpack_us=43742 unpacked=10830
+first_open book=400 variant=sectors round=3 us=3373079 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=sectors round=3 us=109430 ok=1 unpack_us=44228 unpacked=10830
+reopen book=400 variant=sectors round=3 us=109447 ok=1 unpack_us=44307 unpacked=10830
+reopen book=400 variant=sectors round=3 us=109501 ok=1 unpack_us=44241 unpacked=10830
+first_open book=400 variant=all round=4 us=1484588 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=all round=4 us=48581 ok=1 unpack_us=7986 unpacked=10830
+reopen book=400 variant=all round=4 us=48523 ok=1 unpack_us=8086 unpacked=10830
+reopen book=400 variant=all round=4 us=48488 ok=1 unpack_us=8112 unpacked=10830
+first_open book=400 variant=old round=4 us=2442829 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=old round=4 us=175267 ok=1 unpack_us=44289 unpacked=10830
+reopen book=400 variant=old round=4 us=175169 ok=1 unpack_us=44236 unpacked=10830
+reopen book=400 variant=old round=4 us=175129 ok=1 unpack_us=44355 unpacked=10830
+first_open book=400 variant=reuse round=4 us=1748450 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=reuse round=4 us=47864 ok=1 unpack_us=7836 unpacked=10830
+reopen book=400 variant=reuse round=4 us=47832 ok=1 unpack_us=7839 unpacked=10830
+reopen book=400 variant=reuse round=4 us=47962 ok=1 unpack_us=7846 unpacked=10830
+first_open book=400 variant=sectors round=4 us=1497953 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=sectors round=4 us=107094 ok=1 unpack_us=43682 unpacked=10830
+reopen book=400 variant=sectors round=4 us=107169 ok=1 unpack_us=43661 unpacked=10830
+reopen book=400 variant=sectors round=4 us=107122 ok=1 unpack_us=43655 unpacked=10830
+first_open book=400 variant=buffer round=4 us=1160709 ok=1 chapters=400 crc=f6a56cc4
+reopen book=400 variant=buffer round=4 us=169451 ok=1 unpack_us=43665 unpacked=10830
+reopen book=400 variant=buffer round=4 us=169430 ok=1 unpack_us=43778 unpacked=10830
+reopen book=400 variant=buffer round=4 us=169356 ok=1 unpack_us=43664 unpacked=10830
+first_open book=40 variant=old round=0 us=326790 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=old round=0 us=26601 ok=1 unpack_us=10525 unpacked=10914
+reopen book=40 variant=old round=0 us=26033 ok=1 unpack_us=10480 unpacked=10914
+reopen book=40 variant=old round=0 us=25961 ok=1 unpack_us=10594 unpacked=10914
+first_open book=40 variant=reuse round=0 us=317723 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=reuse round=0 us=15476 ok=1 unpack_us=5622 unpacked=10914
+reopen book=40 variant=reuse round=0 us=14884 ok=1 unpack_us=5756 unpacked=10914
+reopen book=40 variant=reuse round=0 us=14856 ok=1 unpack_us=5618 unpacked=10914
+first_open book=40 variant=sectors round=0 us=320895 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=sectors round=0 us=22002 ok=1 unpack_us=10549 unpacked=10914
+reopen book=40 variant=sectors round=0 us=21495 ok=1 unpack_us=10495 unpacked=10914
+reopen book=40 variant=sectors round=0 us=21398 ok=1 unpack_us=10512 unpacked=10914
+first_open book=40 variant=buffer round=0 us=296696 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=buffer round=0 us=26777 ok=1 unpack_us=10520 unpacked=10914
+reopen book=40 variant=buffer round=0 us=26106 ok=1 unpack_us=10488 unpacked=10914
+reopen book=40 variant=buffer round=0 us=26076 ok=1 unpack_us=10482 unpacked=10914
+first_open book=40 variant=all round=0 us=287736 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=all round=0 us=15498 ok=1 unpack_us=5641 unpacked=10914
+reopen book=40 variant=all round=0 us=14958 ok=1 unpack_us=5626 unpacked=10914
+reopen book=40 variant=all round=0 us=14912 ok=1 unpack_us=5615 unpacked=10914
+first_open book=40 variant=all round=1 us=293153 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=all round=1 us=15449 ok=1 unpack_us=5645 unpacked=10914
+reopen book=40 variant=all round=1 us=15029 ok=1 unpack_us=5610 unpacked=10914
+reopen book=40 variant=all round=1 us=14898 ok=1 unpack_us=5647 unpacked=10914
+first_open book=40 variant=buffer round=1 us=298369 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=buffer round=1 us=26630 ok=1 unpack_us=10594 unpacked=10914
+reopen book=40 variant=buffer round=1 us=26051 ok=1 unpack_us=10503 unpacked=10914
+reopen book=40 variant=buffer round=1 us=26097 ok=1 unpack_us=10500 unpacked=10914
+first_open book=40 variant=sectors round=1 us=321011 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=sectors round=1 us=21931 ok=1 unpack_us=10591 unpacked=10914
+reopen book=40 variant=sectors round=1 us=21390 ok=1 unpack_us=10586 unpacked=10914
+reopen book=40 variant=sectors round=1 us=21344 ok=1 unpack_us=10515 unpacked=10914
+first_open book=40 variant=reuse round=1 us=312569 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=reuse round=1 us=15576 ok=1 unpack_us=5637 unpacked=10914
+reopen book=40 variant=reuse round=1 us=14891 ok=1 unpack_us=5656 unpacked=10914
+reopen book=40 variant=reuse round=1 us=14844 ok=1 unpack_us=5615 unpacked=10914
+first_open book=40 variant=old round=1 us=326035 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=old round=1 us=26790 ok=1 unpack_us=10572 unpacked=10914
+reopen book=40 variant=old round=1 us=26075 ok=1 unpack_us=10498 unpacked=10914
+reopen book=40 variant=old round=1 us=26017 ok=1 unpack_us=10482 unpacked=10914
+first_open book=40 variant=sectors round=2 us=322373 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=sectors round=2 us=22069 ok=1 unpack_us=10533 unpacked=10914
+reopen book=40 variant=sectors round=2 us=21435 ok=1 unpack_us=10482 unpacked=10914
+reopen book=40 variant=sectors round=2 us=21412 ok=1 unpack_us=10475 unpacked=10914
+first_open book=40 variant=buffer round=2 us=297787 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=buffer round=2 us=26664 ok=1 unpack_us=10561 unpacked=10914
+reopen book=40 variant=buffer round=2 us=25997 ok=1 unpack_us=10627 unpacked=10914
+reopen book=40 variant=buffer round=2 us=25991 ok=1 unpack_us=10512 unpacked=10914
+first_open book=40 variant=all round=2 us=289179 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=all round=2 us=15403 ok=1 unpack_us=5631 unpacked=10914
+reopen book=40 variant=all round=2 us=15008 ok=1 unpack_us=5613 unpacked=10914
+reopen book=40 variant=all round=2 us=15012 ok=1 unpack_us=5630 unpacked=10914
+first_open book=40 variant=old round=2 us=318827 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=old round=2 us=26696 ok=1 unpack_us=10534 unpacked=10914
+reopen book=40 variant=old round=2 us=26033 ok=1 unpack_us=10616 unpacked=10914
+reopen book=40 variant=old round=2 us=26021 ok=1 unpack_us=10518 unpacked=10914
+first_open book=40 variant=reuse round=2 us=320387 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=reuse round=2 us=15499 ok=1 unpack_us=5651 unpacked=10914
+reopen book=40 variant=reuse round=2 us=14982 ok=1 unpack_us=5618 unpacked=10914
+reopen book=40 variant=reuse round=2 us=14902 ok=1 unpack_us=5604 unpacked=10914
+first_open book=40 variant=reuse round=3 us=318905 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=reuse round=3 us=15549 ok=1 unpack_us=5641 unpacked=10914
+reopen book=40 variant=reuse round=3 us=14901 ok=1 unpack_us=5644 unpacked=10914
+reopen book=40 variant=reuse round=3 us=14879 ok=1 unpack_us=5614 unpacked=10914
+first_open book=40 variant=old round=3 us=324259 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=old round=3 us=26744 ok=1 unpack_us=10532 unpacked=10914
+reopen book=40 variant=old round=3 us=26064 ok=1 unpack_us=10498 unpacked=10914
+reopen book=40 variant=old round=3 us=26086 ok=1 unpack_us=10486 unpacked=10914
+first_open book=40 variant=all round=3 us=288957 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=all round=3 us=15502 ok=1 unpack_us=5647 unpacked=10914
+reopen book=40 variant=all round=3 us=14943 ok=1 unpack_us=5649 unpacked=10914
+reopen book=40 variant=all round=3 us=14920 ok=1 unpack_us=5620 unpacked=10914
+first_open book=40 variant=buffer round=3 us=298282 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=buffer round=3 us=26699 ok=1 unpack_us=10586 unpacked=10914
+reopen book=40 variant=buffer round=3 us=26071 ok=1 unpack_us=10520 unpacked=10914
+reopen book=40 variant=buffer round=3 us=26063 ok=1 unpack_us=10518 unpacked=10914
+first_open book=40 variant=sectors round=3 us=326406 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=sectors round=3 us=21999 ok=1 unpack_us=10594 unpacked=10914
+reopen book=40 variant=sectors round=3 us=21441 ok=1 unpack_us=10500 unpacked=10914
+reopen book=40 variant=sectors round=3 us=21420 ok=1 unpack_us=10526 unpacked=10914
+first_open book=40 variant=all round=4 us=290719 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=all round=4 us=15426 ok=1 unpack_us=5654 unpacked=10914
+reopen book=40 variant=all round=4 us=15075 ok=1 unpack_us=5607 unpacked=10914
+reopen book=40 variant=all round=4 us=14998 ok=1 unpack_us=5623 unpacked=10914
+first_open book=40 variant=old round=4 us=325328 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=old round=4 us=26677 ok=1 unpack_us=10572 unpacked=10914
+reopen book=40 variant=old round=4 us=26084 ok=1 unpack_us=10508 unpacked=10914
+reopen book=40 variant=old round=4 us=26037 ok=1 unpack_us=10507 unpacked=10914
+first_open book=40 variant=reuse round=4 us=311508 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=reuse round=4 us=15541 ok=1 unpack_us=5649 unpacked=10914
+reopen book=40 variant=reuse round=4 us=15077 ok=1 unpack_us=5600 unpacked=10914
+reopen book=40 variant=reuse round=4 us=14927 ok=1 unpack_us=5756 unpacked=10914
+first_open book=40 variant=sectors round=4 us=326839 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=sectors round=4 us=22145 ok=1 unpack_us=10535 unpacked=10914
+reopen book=40 variant=sectors round=4 us=21436 ok=1 unpack_us=10497 unpacked=10914
+reopen book=40 variant=sectors round=4 us=21418 ok=1 unpack_us=10473 unpacked=10914
+first_open book=40 variant=buffer round=4 us=300113 ok=1 chapters=40 crc=23c2f13c
+reopen book=40 variant=buffer round=4 us=26719 ok=1 unpack_us=10580 unpacked=10914
+reopen book=40 variant=buffer round=4 us=26040 ok=1 unpack_us=10637 unpacked=10914
+reopen book=40 variant=buffer round=4 us=26771 ok=1 unpack_us=10544 unpacked=10914
+opening_done uptime_ms=111104
+pages font=1946102955 sd_font=0 viewport=466x765
+layout chapter=1 variant=old round=0 us=11823344 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=pairs round=0 us=9696627 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=glyphs round=0 us=11848641 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=all round=0 us=9720047 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=all round=1 us=9723895 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=glyphs round=1 us=11850655 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=pairs round=1 us=12629765 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=old round=1 us=11933907 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=glyphs round=2 us=11856578 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=all round=2 us=9707743 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=old round=2 us=11829213 ok=1 pages=101 crc=2f153979
+layout chapter=1 variant=pairs round=2 us=9747981 ok=1 pages=101 crc=2f153979
+draw chapter=1 variant=old round=0 pages=20 prepare_us=222938 bw_us=1936680 gray_us=1832746 crc=55b7c16f
+draw chapter=1 variant=pairs round=0 pages=20 prepare_us=217591 bw_us=1497333 gray_us=1283697 crc=55b7c16f
+draw chapter=1 variant=glyphs round=0 pages=20 prepare_us=215165 bw_us=1947212 gray_us=1816148 crc=55b7c16f
+draw chapter=1 variant=all round=0 pages=20 prepare_us=209810 bw_us=1499661 gray_us=1295427 crc=55b7c16f
+draw chapter=1 variant=all round=1 pages=20 prepare_us=212263 bw_us=1501331 gray_us=1306176 crc=55b7c16f
+draw chapter=1 variant=glyphs round=1 pages=20 prepare_us=203560 bw_us=1938495 gray_us=1835212 crc=55b7c16f
+draw chapter=1 variant=pairs round=1 pages=20 prepare_us=210991 bw_us=1486766 gray_us=1307045 crc=55b7c16f
+draw chapter=1 variant=old round=1 pages=20 prepare_us=211053 bw_us=1963813 gray_us=1804002 crc=55b7c16f
+draw chapter=1 variant=glyphs round=2 pages=20 prepare_us=209524 bw_us=1933079 gray_us=1827052 crc=55b7c16f
+draw chapter=1 variant=all round=2 pages=20 prepare_us=207549 bw_us=1481917 gray_us=1297756 crc=55b7c16f
+draw chapter=1 variant=old round=2 pages=20 prepare_us=201770 bw_us=1952104 gray_us=1822000 crc=55b7c16f
+draw chapter=1 variant=pairs round=2 pages=20 prepare_us=208019 bw_us=1508798 gray_us=1295480 crc=55b7c16f
+layout chapter=2 variant=old round=0 us=26726243 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=pairs round=0 us=21717694 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=glyphs round=0 us=18290181 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=all round=0 us=15856245 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=all round=1 us=15898661 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=glyphs round=1 us=18249495 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=pairs round=1 us=21699724 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=old round=1 us=26552084 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=glyphs round=2 us=18392874 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=all round=2 us=15891357 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=old round=2 us=24304064 ok=1 pages=104 crc=e88c3169
+layout chapter=2 variant=pairs round=2 us=21714380 ok=1 pages=104 crc=e88c3169
+draw chapter=2 variant=old round=0 pages=20 prepare_us=2763527 bw_us=6985966 gray_us=6571229 crc=f07825d8
+draw chapter=2 variant=pairs round=0 pages=20 prepare_us=2751652 bw_us=6283045 gray_us=5694104 crc=f07825d8
+draw chapter=2 variant=glyphs round=0 pages=20 prepare_us=695735 bw_us=2487830 gray_us=2274679 crc=f07825d8
+draw chapter=2 variant=all round=0 pages=20 prepare_us=696443 bw_us=1856927 gray_us=1416489 crc=f07825d8
+draw chapter=2 variant=all round=1 pages=20 prepare_us=687875 bw_us=1847416 gray_us=1419728 crc=f07825d8
+draw chapter=2 variant=glyphs round=1 pages=20 prepare_us=682960 bw_us=2516358 gray_us=2280685 crc=f07825d8
+draw chapter=2 variant=pairs round=1 pages=20 prepare_us=2740843 bw_us=6318351 gray_us=5728614 crc=f07825d8
+draw chapter=2 variant=old round=1 pages=20 prepare_us=2755744 bw_us=7009095 gray_us=6539269 crc=f07825d8
+draw chapter=2 variant=glyphs round=2 pages=20 prepare_us=690497 bw_us=2506494 gray_us=2261944 crc=f07825d8
+draw chapter=2 variant=all round=2 pages=20 prepare_us=699878 bw_us=1881002 gray_us=1396763 crc=f07825d8
+draw chapter=2 variant=old round=2 pages=20 prepare_us=2767293 bw_us=6972323 gray_us=6570158 crc=f07825d8
+draw chapter=2 variant=pairs round=2 pages=20 prepare_us=2770588 bw_us=6272324 gray_us=5735270 crc=f07825d8
+finished uptime_ms=759165

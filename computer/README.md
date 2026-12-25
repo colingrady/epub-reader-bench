@@ -39,6 +39,14 @@ build/crossink/reader_benchmark 15
 
 If the timing test is installed in the checkout, `BENCH` chooses the code: `BENCH=0` runs the old code, and leaving it out runs the new code.
 
+To compare two builds, keep a copy of each `reader_benchmark` and let `compare.py` take turns running them:
+
+```bash
+python3 tools/compare.py path/to/old/reader_benchmark path/to/new/reader_benchmark
+```
+
+It also runs the old one against itself, which shows how much the times move by chance.
+
 ## Read the results
 
 Compare the `digest` first. If two builds give different digests, they produced different output.

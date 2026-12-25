@@ -56,8 +56,9 @@ set_source_files_properties(${LIB}/ScalableFont/HalScalableFont.cpp PROPERTIES C
 # Counts the SD work before a book's first page. Needs ArduinoJson, which
 # PlatformIO downloads with the firmware's libraries.
 file(GLOB ARDUINO_JSON_FOUND ${REPO_ROOT}/.pio/libdeps/*/ArduinoJson/src)
-list(APPEND ARDUINO_JSON_FOUND "")
-list(GET ARDUINO_JSON_FOUND 0 ARDUINO_JSON_FOUND)
+if(ARDUINO_JSON_FOUND)
+  list(GET ARDUINO_JSON_FOUND 0 ARDUINO_JSON_FOUND)
+endif()
 set(ARDUINO_JSON "${ARDUINO_JSON_FOUND}" CACHE PATH "ArduinoJson headers")
 if(EXISTS ${ARDUINO_JSON}/ArduinoJson.h)
   set(PROTECTION ${REPO_ROOT}/freeink-sdk/libs/book/ContentProtection)

@@ -41,6 +41,26 @@ Then check that the "old" choice really behaves like untouched code. The [comput
 
 ## 5. Run it
 
+### With the reader plugged in
+
+```bash
+pip install pyserial "esptool>=5"
+python3 tools/device.py run path/to/firmware.bin
+```
+
+It installs the test firmware, copies the right books, tells you what to do on the reader, collects the results, and puts your normal firmware back. Add `--experiment FOLDER` if you have one.
+
+The X3 and X4 share one firmware, so the tool asks which one you have. It puts the answer in the run's folder name, the results' file name and the summary.
+
+Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the command that switches back.
+
+- **It can't connect:** some readers are sold with USB locked. Install the firmware yourself, then add `--installed`.
+- **It can't copy the books:** the reader must be on its Home screen. This uses CrossInk's USB file commands, which CrossPoint doesn't have. Otherwise, choose USB Drive on an X4 Pro, or put the card in your computer. The X3 and X4 have no USB Drive.
+
+**This has not been tried on a real reader yet.** It passes its checks against a pretend one.
+
+### By hand
+
 1. Copy `books/timing-auto.epub` and `books/timing-small.epub` to the SD card, **in the same folder**.
 2. Delete `timing-results.txt` from the card if it is there. The test won't start while it exists.
 3. Install the firmware the way you normally do.
@@ -81,3 +101,18 @@ It keeps `BenchVariants.h` if you edited it, and lists files that still use `ben
 ## If you have a finished experiment
 
 An experiment folder can hold `change.patch` and `BenchVariants.h`. Add `--experiment FOLDER` to `check`, `install` and `remove` to use them.
+
+It can also hold `test.json`, which changes what `device.py` asks the person to do. Every part is optional:
+
+```json
+{
+  "books": ["timing-auto.epub", "timing-small.epub"],
+  "before": ["In the reader's settings, choose a built-in font."],
+  "steps": [
+    {"do": "Open the book \"Timing auto\", then leave the reader alone.", "until": "start"},
+    {"until": "finished"}
+  ]
+}
+```
+
+A step ends when the reader logs a `[TEST]` line that begins with its `until`. For a test of your own, add `LOG_INF("TEST", "...")` to the firmware where each step is done.

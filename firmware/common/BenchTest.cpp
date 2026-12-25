@@ -20,13 +20,27 @@
 #include "CrossPointSettings.h"
 #include "components/UITheme.h"
 
+// An experiment may change these in its BenchVariants.h.
+#ifndef BENCH_BOOK
+#define BENCH_BOOK "timing-auto.epub"
+#endif
+#ifndef BENCH_OPENING  // 0 leaves out the opening tests
+#define BENCH_OPENING 1
+#endif
+#ifndef BENCH_CHAPTERS  // how many chapters to lay out and draw, from the first
+#define BENCH_CHAPTERS 2
+#endif
+#ifndef BENCH_PAGE_ROUNDS
+#define BENCH_PAGE_ROUNDS 3
+#endif
+
 namespace bench {
 volatile bool running = false;
 
 namespace {
 constexpr char RESULTS[] = "/timing-results.txt";
 constexpr char CACHE_DIR[] = "/.crosspoint/timing";
-constexpr char BOOK[] = "timing-auto.epub";
+constexpr char BOOK[] = BENCH_BOOK;
 constexpr char SMALL_BOOK[] = "timing-small.epub";
 bool pending = false;
 
@@ -186,10 +200,12 @@ void runOpening(GfxRenderer& renderer, const std::string& path) {
   // Let work that follows a restart finish first.
   while (millis() < 45000) delay(100);
   Storage.mkdir(CACHE_DIR);
-  lookupRounds("root", "/");
-  lookupRounds("books", "/.crosspoint");
-  openingRounds(renderer, path, "400", 5);
-  openingRounds(renderer, path.substr(0, path.size() - strlen(BOOK)) + SMALL_BOOK, "40", 5);
+  if constexpr (BENCH_OPENING) {
+    lookupRounds("root", "/");
+    lookupRounds("books", "/.crosspoint");
+    openingRounds(renderer, path, "400", 5);
+    openingRounds(renderer, path.substr(0, path.size() - strlen(BOOK)) + SMALL_BOOK, "40", 5);
+  }
   Storage.removeDir(CACHE_DIR);
   record("opening_done uptime_ms=%lu", millis());
 #if !BENCH_PAGES
@@ -221,7 +237,7 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
   auto msb = project::allocate(bytes);
   auto* fonts = renderer.getFontCacheManager();
   const auto epub = project::pageBook(reading, CACHE_DIR);
-  for (int spine = 0; epub && spine < 2; ++spine) {
+  for (int spine = 0; epub && spine < BENCH_CHAPTERS; ++spine) {
     const auto section = project::makeSection(epub, spine, renderer);
     if (!section) {
       record("skipped chapter=%d", spine + 1);
@@ -232,7 +248,7 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
       GfxRenderer::FrameBufferLoan loan(renderer);
       section->createSectionFile(spec);
     }
-    rounds(PAGES, 3, [&](const Variant& variant, const int round) {
+    rounds(PAGES, BENCH_PAGE_ROUNDS, [&](const Variant& variant, const int round) {
       project::clearFontCaches(renderer);
       section->clearCache();
       GfxRenderer::FrameBufferLoan loan(renderer);
@@ -247,7 +263,7 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
       record("skipped drawing");
       continue;
     }
-    rounds(PAGES, 3, [&](const Variant& variant, const int round) {
+    rounds(PAGES, BENCH_PAGE_ROUNDS, [&](const Variant& variant, const int round) {
       project::clearFontCaches(renderer);
       unsigned long prepare = 0, black = 0, gray = 0;
       uint32_t digest = 0;

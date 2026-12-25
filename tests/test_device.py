@@ -307,7 +307,14 @@ class X4Pro(unittest.TestCase):
         )
         small = {"timing-auto.epub": b"a" * 700, "timing-small.epub": b"b" * 512}
         plan = device.read_plan(self.test, None)
-        with mock.patch.multiple(device, RUNS=self.folder / "runs", say=person, find_cards=lambda: []), mock.patch.object(
+        opened = []
+        real_connect = record.connect
+
+        def connect(device_name):
+            opened.append(device_name)
+            return real_connect(device_name)
+
+        with mock.patch.object(record, "connect", connect), mock.patch.multiple(device, RUNS=self.folder / "runs", say=person, find_cards=lambda: []), mock.patch.object(
             device, "read_plan", lambda *_: (small, *plan[1:])
         ), mock.patch.object(record, "find_port", record.find_port), mock.patch.object(device.time, "sleep", lambda _: None):
             said = self.quietly(device.run, options)
@@ -320,6 +327,31 @@ class X4Pro(unittest.TestCase):
         self.assertIn(f"Reader: {self.name}\n", (run / "summary.txt").read_text())
         self.assertIn('"Timing auto"', said)
         self.assertEqual(reader.running(), 0, "the normal firmware is back")
+        self.assertEqual(len(opened), 3, "copy, watch, collect: never opened again just to retry")
+
+    @unittest.skipUnless(importlib.util.find_spec("serial") and os.name == "posix", "needs pyserial")
+    def test_connecting_does_not_restart_the_reader(self):
+        """The chip restarts when RTS is on and DTR is off, so follow both lines while connecting."""
+        import fcntl
+        import pty
+        import termios
+
+        _, other = pty.openpty()
+        lines, states, real = {"dtr": True, "rts": True}, [], fcntl.ioctl  # opening turns both on
+
+        def ioctl(fd, request, *more):
+            if request not in (termios.TIOCMBIS, termios.TIOCMBIC):
+                return real(fd, request, *more)
+            bits = struct.unpack("I", more[0])[0]
+            for name, bit in (("dtr", termios.TIOCM_DTR), ("rts", termios.TIOCM_RTS)):
+                if bits & bit:
+                    lines[name] = request == termios.TIOCMBIS
+            states.append((lines["dtr"], lines["rts"]))
+
+        with mock.patch.object(fcntl, "ioctl", ioctl):
+            record.connect(os.ttyname(other)).close()
+        self.assertNotIn((False, True), states)
+        self.assertEqual(states[-1], (False, False))
 
 
 class X3(X4Pro):

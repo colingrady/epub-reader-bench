@@ -19,7 +19,7 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 10. **Use a clean card and an everyday card.** On the everyday card, the same 40-chapter book took 565 ms to open for the first time, against 325 ms on the clean one.
 11. **Keep both test books in one folder.** Our X3 run skipped the small book because it couldn't find it.
 12. **Save only timings.** A reader's normal log includes book titles and file names. `record.py` keeps only the test's own lines.
-13. **Connecting over USB can restart the reader.** Clear the DTR and RTS lines before opening the port, as `record.py` does.
+13. **Connecting over USB can restart the reader.** The chip restarts while RTS is on and DTR is off. Opening the port turns both on, and pyserial then turns DTR off first. Use `record.py`'s `connect`, which turns RTS off first, and don't reopen the port to try again. On an X4 Pro, a tool that reopened it every few seconds looked like firmware stuck in a restart loop.
 
 - **Read flash with esptool's `--no-stub`.** On an X4 Pro, esptool 5.3.1's faster way stalled on some parts of the flash every time. `--no-stub` read the same parts correctly.
 

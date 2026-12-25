@@ -404,11 +404,30 @@ def eject(card):
 
 @contextlib.contextmanager
 def usb_files(wanted):
-    port = find_port(wanted)
-    if not port:
-        raise NotReady("not connected")
-    with record.connect(port) as connection:
-        yield ReaderFiles(connection)
+    """Gives a function that returns the reader's files.
+
+    It keeps the port open between tries. Opening it can restart the reader, so
+    opening it for every try could keep the reader from ever reaching Home.
+    """
+    connection = None
+
+    def files():
+        nonlocal connection
+        if connection and not pathlib.Path(connection.port).exists():
+            connection.close()
+            connection = None
+        if not connection:
+            port = find_port(wanted)
+            if not port:
+                raise NotReady("not connected")
+            connection = record.connect(port)
+        return ReaderFiles(connection)
+
+    try:
+        yield files
+    finally:
+        if connection:
+            connection.close()
 
 
 def with_card(action, wanted, reader, minutes=None):
@@ -416,30 +435,28 @@ def with_card(action, wanted, reader, minutes=None):
     import serial
 
     started, asked = time.monotonic(), False
-    while True:
-        cards = find_cards()
-        if len(cards) > 1:
-            raise Problem(f"More than one reader card is mounted: {', '.join(map(str, cards))}")
-        if cards:
-            result = action(MountedFiles(cards[0]))
-            eject(cards[0])
-            your_turn("If you took the card out of the reader, put it back in now. Otherwise there is nothing to do.")
-            return result
-        try:
-            with usb_files(wanted) as files:
-                return action(files)
-        except (NotReady, serial.SerialException, OSError):
-            pass
-        if not asked:
-            asked = True
-            drive = "" if reader in ("x3", "x4") else "choose File Transfer > USB Drive, or "  # they don't have it
-            your_turn(
-                "Go to the reader's Home screen and leave it there, still plugged in. If nothing happens within a "
-                f"minute, {drive}put its SD card in this computer."
-            )
-        if minutes and time.monotonic() - started > minutes * 60:
-            return None
-        time.sleep(2)
+    with usb_files(wanted) as files:
+        while True:
+            cards = find_cards()
+            if len(cards) > 1:
+                raise Problem(f"More than one reader card is mounted: {', '.join(map(str, cards))}")
+            if cards:
+                result = action(MountedFiles(cards[0]))
+                eject(cards[0])
+                your_turn("If you took the card out of the reader, put it back in now. Otherwise there is nothing to do.")
+                return result
+            with contextlib.suppress(NotReady, serial.SerialException, OSError):
+                return action(files())
+            if not asked:
+                asked = True
+                drive = "" if reader in ("x3", "x4") else "choose File Transfer > USB Drive, or "  # they don't have it
+                your_turn(
+                    "Go to the reader's Home screen and leave it there, still plugged in. If nothing happens within a "
+                    f"minute, {drive}put its SD card in this computer."
+                )
+            if minutes and time.monotonic() - started > minutes * 60:
+                return None
+            time.sleep(2)
 
 
 # ----- The test

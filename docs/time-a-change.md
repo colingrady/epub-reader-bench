@@ -90,6 +90,7 @@ The X3 and X4 share one firmware, so the tool asks which one you have. It puts t
 
 Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the command that switches back.
 
+- **The book opens as normal:** open the exact file it names, with Browse Files, from the card's main folder. The recent books on Home may include another copy. If you opened a different book, the tool says so, but not which one.
 - **It says test firmware is already installed:** put your normal firmware back first. Otherwise the tool would have nothing to go back to.
 - **It can't connect:** some readers are sold with USB locked. Install the firmware yourself, then add `--installed`.
 - **It can't copy the books:** the reader must be on its Home screen. This uses CrossInk's USB file commands, which CrossPoint doesn't have. Otherwise, choose USB Drive on an X4 Pro, or put the card in your computer. The X3 and X4 have no USB Drive.
@@ -100,11 +101,12 @@ Your normal firmware stays on the reader the whole time. The test goes in the sp
 
 If your `BenchVariants.h` sets `BENCH_BOOK`, copy and open that book instead of these.
 
-1. Copy `books/timing-auto.epub` and `books/timing-small.epub` to the SD card, **in the same folder**.
+1. Copy `books/timing-auto.epub` and `books/timing-small.epub` to the SD card's main folder.
 2. Delete `timing-results.txt` from the card if it is there. The test won't start while it exists.
 3. Install the firmware the way you normally do.
-4. Plug in the charger and open **Timing auto**.
-5. Leave the reader alone until it says **Timing test finished**.
+4. Plug in the charger. On Home, choose **Browse Files** and open the file `timing-auto.epub` from the main folder. Don't use the recent books on Home, because one of them may be another copy.
+5. Check that the screen says **Timing test** and **Please wait**. If the book opens as normal, it was a different file, or `timing-results.txt` is still on the card.
+6. Leave the reader alone until it says **Timing test finished**.
 
 The results are in `timing-results.txt` on the card. To watch from a computer as well, run `python3 tools/record.py`, which needs `pip install pyserial`.
 
@@ -171,7 +173,7 @@ It can also hold `test.json`, which changes what `device.py` asks the person to 
   "books": ["timing-auto.epub", "timing-small.epub"],
   "before": ["In the reader's settings, choose a built-in font."],
   "steps": [
-    {"do": "Open the book \"Timing auto\", then leave the reader alone.", "until": "start"},
+    {"do": "Choose Browse Files and open the file \"timing-auto.epub\" from the card's main folder, not from the recent books. The screen should say \"Timing test\" and \"Please wait.\" Then leave the reader alone.", "until": "start"},
     {"until": "finished"}
   ]
 }

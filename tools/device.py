@@ -465,6 +465,14 @@ def with_card(action, wanted, reader, minutes=None):
 # ----- The test
 
 
+def open_book(name):
+    return (
+        f'On the reader, go to Home, choose Browse Files, and open the file "{name}" from the card\'s main folder. '
+        "Don't use the recent books on Home, because one of them may be another copy. The screen should say \"Timing "
+        'test" and "Please wait." Then leave the reader alone, and plugged in, until I say it is done.'
+    )
+
+
 def read_plan(image, experiment):
     """The books to copy and what to tell the person. test.json in the experiment folder can change either."""
     plan = {}
@@ -482,14 +490,10 @@ def read_plan(image, experiment):
         books[name] = places[0].read_bytes()
     steps = plan.get("steps")
     if not steps:
-        titles = [name[:-5].replace("-", " ").capitalize() for name in names if name != "timing-small.epub"]
-        if len(titles) != 1:
+        starts = [name for name in names if name != "timing-small.epub"]
+        if len(starts) != 1:
             raise Problem("This firmware doesn't name one test book. Build it with bench.py, or add steps to test.json.")
-        steps = [
-            {"do": f'Open the book "{titles[0]}". Then leave the reader alone, and plugged in, until I say it is done.',
-             "until": "start"},
-            {"until": "finished"},
-        ]
+        steps = [{"do": open_book(starts[0]), "until": "start"}, {"until": "finished"}]
     if any(not step.get("until") for step in steps):
         raise Problem('Every step in test.json needs "until": how the [TEST] line that ends it begins.')
     return books, plan.get("before", []), steps
@@ -518,6 +522,16 @@ def fill_card(books, folder):
     return action
 
 
+def not_started(line, step):
+    """The test firmware says why a book opened as normal. It never says which book."""
+    if "results_on_card" in line:
+        raise Problem(
+            f"The test book was opened, but {RESULTS} is already on the card, so the test won't start. It has already "
+            "run, or was cut short."
+        )
+    your_turn(f"That was a different book, so the test hasn't started. {step.get('do', '')}")
+
+
 def follow(steps, before, output, source):
     """Give each instruction, then wait for the reader's own log to show it was done."""
     started = False
@@ -527,7 +541,10 @@ def follow(steps, before, output, source):
         heard = time.monotonic()
         for line in source:
             found = record.LINE.search(line or "")
-            if found:
+            if found and found[1].startswith("not_started"):
+                if not started:
+                    not_started(found[1], step)
+            elif found:
                 started, heard = True, time.monotonic()
                 output.write(found[1] + "\n")
                 output.flush()

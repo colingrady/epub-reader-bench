@@ -271,7 +271,10 @@ class X4Pro(unittest.TestCase):
             with self.subTest(folder.name):
                 books, _, steps = device.read_plan(book.encode(), folder)
                 self.assertIn(book, books)
-                self.assertIn("Open the book", steps[0]["do"])
+                self.assertIn(f'"{book}"', steps[0]["do"])
+                self.assertIn("Browse Files", steps[0]["do"])
+                self.assertIn("Don't use the recent books", steps[0]["do"])
+                self.assertIn('"Please wait."', steps[0]["do"])
 
     def test_a_font_folder_becomes_a_family_on_the_card(self):
         with tempfile.TemporaryDirectory() as place:
@@ -293,6 +296,20 @@ class X4Pro(unittest.TestCase):
         with self.assertRaisesRegex(device.Problem, "PANIC"):
             self.quietly(device.follow, [{"do": "x", "until": "start"}, {"until": "finished"}], [], io.StringIO(), log)
 
+    def test_a_book_that_does_not_start_the_test_is_explained(self):
+        _, before, steps = device.read_plan(self.test, None)
+        saved = io.StringIO()
+        wrong = "[2] [INF] [TEST] not_started reason=other_book"
+        listing = "[1] [ERR] [HOME] Cannot create cover grid thumbnail: /Private title.epub"
+        log = iter([listing, wrong, "[3] [INF] [TEST] start", wrong, "[4] [INF] [TEST] finished"])
+        said = self.quietly(device.follow, steps, before, saved, log)
+        self.assertEqual(said.count("That was a different book"), 1, "only while waiting for the test to start")
+        self.assertEqual(said.count('open the file "timing-auto.epub"'), 2, "says again what to open")
+        self.assertNotIn("Private", said)
+        self.assertEqual(saved.getvalue(), "start\nfinished\n")
+        with self.assertRaisesRegex(device.Problem, "already on the card"):
+            self.quietly(device.follow, steps, before, saved, iter(["[2] [INF] [TEST] not_started reason=results_on_card"]))
+
     @unittest.skipUnless(importlib.util.find_spec("serial") and os.name == "posix", "needs pyserial")
     def test_a_whole_run(self):
         import pty
@@ -310,7 +327,7 @@ class X4Pro(unittest.TestCase):
             real_say(text)
             if "Home screen" in text:
                 self.assertEqual("USB Drive" in text, self.board == "x4pro")
-            if "Open the book" in text:
+            if "Browse Files" in text:
                 ran.append((reader.running(), set(reader.card)))
                 reader.card["/timing-results.txt"] = results
                 threading.Timer(1, os.write, (main, b"[1] [INF] [TEST] start device=x4-pro\n[2] [INF] [TEST] finished x\n")).start()
@@ -340,7 +357,7 @@ class X4Pro(unittest.TestCase):
         self.assertEqual((run / f"timing-results-{self.name}.txt").read_bytes(), results)
         self.assertIn("The test finished.", (run / "summary.txt").read_text())
         self.assertIn(f"Reader: {self.name}\n", (run / "summary.txt").read_text())
-        self.assertIn('"Timing auto"', said)
+        self.assertIn('"timing-auto.epub"', said)
         self.assertEqual(reader.running(), 0, "the normal firmware is back")
         self.assertEqual(len(opened), 3, "copy, watch, collect: never opened again just to retry")
 

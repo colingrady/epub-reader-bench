@@ -14,7 +14,7 @@ namespace bench {
 extern uint32_t cardStartUs, cardReadyUs;
 inline uint32_t now() { return static_cast<uint32_t>(esp_timer_get_time()); }
 extern volatile bool running;
-// True for the test book only, until the card has a results file.
+// True for the test book only, until the card has a results file. Otherwise says why not over USB.
 bool wanted(const std::string& path);
 void runOpening(GfxRenderer& renderer, const std::string& path);
 bool pagesPending();

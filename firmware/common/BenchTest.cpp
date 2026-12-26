@@ -524,8 +524,11 @@ void firstPages(GfxRenderer& renderer, const std::string& startedFrom, const Rea
 
 bool wanted(const std::string& path) {
   const std::string_view name(BOOK);
-  return path.size() >= name.size() && path.compare(path.size() - name.size(), name.size(), BOOK) == 0 &&
-         !Storage.exists(RESULTS);
+  const bool ours = path.size() >= name.size() && path.compare(path.size() - name.size(), name.size(), BOOK) == 0;
+  if (ours && !Storage.exists(RESULTS)) return true;
+  // For device.py, over USB only. It must never say which book was opened.
+  LOG_INF("TEST", "not_started reason=%s", ours ? "results_on_card" : "other_book");
+  return false;
 }
 
 bool pagesPending() { return pending; }

@@ -39,7 +39,9 @@ The person sees your messages, not your terminal. You run the tool and pass on w
 5. When it ends, read `summary.txt` in the run's folder under `build/device/` and report what it says, including "unclear" and "same".
 6. If it stops early, tell the person which firmware is on the reader, and run the `restore` command it printed.
 
-If the book opens as normal and no `[TEST]` line appears, either `timing-results.txt` is still on the card, or the test firmware failed to start and the reader went back to the normal one.
+If you write the instruction yourself, name the exact file, and say to open it with Browse Files from the card's main folder, not from the recent books. The screen should say "Timing test" and "Please wait."
+
+If the book opens as normal, the tool says why: a different book was opened, or `timing-results.txt` is still on the card. If it says nothing, the test firmware may have failed to start, and the reader went back to the normal one.
 
 `build/` is not committed. Copy results worth keeping to `experiments/NAME/results/`.
 

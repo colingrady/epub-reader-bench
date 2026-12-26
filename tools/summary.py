@@ -33,6 +33,7 @@ PARTS = {
     "card_font": ("card_wake", "card_load", "card_page", "card_styles", "card_unload"),
     "first_page": ("first_page", "first_page_open", "first_page_font", "first_page_layout", "first_page_draw"),
 }
+MEMORY = {"open_memory": "First open", "first_page_memory": "From opening a new book to its first page"}
 SMALL = 2.0  # percent; a smaller difference is not worth acting on
 
 
@@ -63,8 +64,8 @@ def read(lines):
         kind = line.split(" ", 1)[0]
         values = dict(re.findall(r"(\w+)=(\S+)", line))
         finished |= kind == "finished"
-        if kind == "open_memory" and values.get("lowest_free", "0") != "0":
-            memory[f"{values.get('book')}-chapter book, {values.get('variant')}"].append(values)
+        if kind in MEMORY and values.get("lowest_free", "0") != "0":
+            memory[f"{MEMORY[kind]}, {values.get('book')}-chapter book, {values.get('variant')}"].append(values)
         if kind in ("start", "machine", "pages", "skipped"):
             notes.append(line)
         if values.get("ok") == "0":
@@ -88,10 +89,11 @@ def read(lines):
                 digests[label][values.get("round")].add(values["crc"])
                 made[label][values.get("round"), variant] = values["crc"]
     for name, runs in memory.items():
+        extra = [int(run["extra_us"]) / 1000 for run in runs if "extra_us" in run]
         notes.append(
-            f"First open, {name}: at least {min(int(run['lowest_free']) for run in runs) // 1024} KB of internal memory "
-            f"stayed free, extra work {statistics.median(int(run['extra_us']) for run in runs) / 1000:.1f} ms, "
-            f"result {', '.join(sorted({run['result'] for run in runs}))}"
+            f"{name}: at least {min(int(run['lowest_free']) for run in runs) // 1024} KB of internal memory stayed free, "
+            + (f"extra work {statistics.median(extra):.1f} ms, " if extra else "")
+            + f"result {', '.join(sorted({run['result'] for run in runs}))}"
         )
     return times, digests, made, notes, failures, finished
 

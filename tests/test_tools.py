@@ -99,6 +99,19 @@ class Summary(unittest.TestCase):
         self.assertRegex(text, r"Only laying out.*\n +old +900\.0 ms.*\n +new +400\.0 ms")
         self.assertIn("DIFFERENT", summary.report([line("old", 1), line("new", 1, crc="b")]))
 
+    def test_the_memory_left_on_the_way_to_a_first_page_is_listed(self):
+        lines = [
+            f"first_page_memory book=57 variant={name} round={number} result=1 lowest_free={free * 1024}"
+            for name, number, free in (("old", 0, 70), ("old", 1, 60), ("new", 0, 50))
+        ]
+        text = summary.report(lines)
+        self.assertIn(
+            "From opening a new book to its first page, 57-chapter book, old: at least 60 KB of internal memory stayed "
+            "free, result 1", text)
+        self.assertIn("57-chapter book, new: at least 50 KB", text)
+        unknown = "first_page_memory book=57 variant=old round=0 result=1 lowest_free=0"  # the reader couldn't measure it
+        self.assertNotIn("internal memory", summary.report([unknown]))
+
     def test_output_is_compared_within_a_round(self):
         def line(variant, number, crc):
             return f"layout chapter=1 variant={variant} round={number} us=5000 ok=1 crc={crc}"

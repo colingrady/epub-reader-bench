@@ -28,13 +28,31 @@ inline bool load(Epub& epub, const bool skipCss) { return epub.load(true, skipCs
 // Whether a font from the card is selected, and whether a TTF or OTF one is loaded.
 inline bool choseCardFont() { return SETTINGS.sdFontFamilyName[0] != '\0'; }
 
-#if BENCH_PAGES
-inline bool usesCardFont() { return sdFontSystem.hasResidentScalableFamily(SETTINGS.sdFontFamilyName); }
-inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, const char*) { return reading; }
 // The suffix keeps the test's layout apart from the one being read.
 inline std::unique_ptr<Section> makeSection(const std::shared_ptr<Epub>& epub, const int spine, GfxRenderer& renderer) {
   return makeUniqueNoThrow<Section>(epub, spine, renderer, "-timing");
 }
+inline bool hasText(const Page& page) { return page.hasText(); }
+
+#if !BENCH_PAGES
+#define BENCH_FIRST_PAGE_ANYWHERE 1  // this project can also time a first page without PSRAM
+inline bool usesCardFont() { return false; }
+inline void loadCardFont(GfxRenderer&) {}
+inline void releaseCardFont(GfxRenderer&) {}
+inline void clearFontCaches(GfxRenderer&) {}
+inline void drawText(GfxRenderer& renderer, const Page& page, const int font, const int x, const int y, bool) {
+  page.renderText(renderer, font, x, y);
+}
+// The reader's own settings with a built-in font, and margins close to its usual ones.
+inline ReaderRenderSpec readingSpec(const GfxRenderer& renderer, const int margin) {
+  auto spec = SETTINGS.readerRenderSpec(renderer.getScreenWidth() - 2 * margin,
+                                        renderer.getScreenHeight() - 2 * margin, EpubRenderMode::CrossInkDefault);
+  spec.fontId = SETTINGS.getBuiltInReaderFontId();
+  return spec;
+}
+#else
+inline bool usesCardFont() { return sdFontSystem.hasResidentScalableFamily(SETTINGS.sdFontFamilyName); }
+inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, const char*) { return reading; }
 inline uint32_t fontLoadUs() { return benchFontLoadUs; }
 // Unloads the built-in reading font and loads it again. fontLoadUs() then has the new time.
 inline bool reloadFont(GfxRenderer& renderer) {
@@ -60,7 +78,6 @@ inline bool useAnotherFamily(GfxRenderer& renderer, uint32_t (*use)(const GfxRen
 inline auto allocate(const size_t bytes) { return makePsramByteBufferNoThrow(bytes); }
 // .cpfont text does not use these caches.
 inline void clearFontCaches(GfxRenderer&) { benchClearFontCaches(); }
-inline bool hasText(const Page& page) { return page.hasText(); }
 inline void drawText(GfxRenderer& renderer, const Page& page, const int font, const int x, const int y,
                      const bool antialias) {
   if (antialias) {

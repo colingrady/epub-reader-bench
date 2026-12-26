@@ -40,7 +40,7 @@
 #ifndef BENCH_CARD_FONTS  // how many times to load a TTF or OTF font from the card. CrossInk with PSRAM only
 #define BENCH_CARD_FONTS 0
 #endif
-#ifndef BENCH_FIRST_PAGE  // how many times to go from opening a new book to drawing a page. Readers with PSRAM only
+#ifndef BENCH_FIRST_PAGE  // how many times to go from opening a new book to drawing a page
 #define BENCH_FIRST_PAGE 0
 #endif
 #ifndef BENCH_FIRST_PAGE_VARIANTS  // the list of versions that test compares
@@ -53,6 +53,9 @@
 #ifndef BENCH_SECOND_BOOK
 #define BENCH_SECOND_BOOK "timing-small.epub"
 #define BENCH_SECOND_CHAPTERS "40"
+#endif
+#ifndef BENCH_FIRST_PAGE_BOOKS  // the books for the first-page test, and how many chapters each has
+#define BENCH_FIRST_PAGE_BOOKS {{BENCH_OPENING_BOOK, BENCH_OPENING_CHAPTERS}, {BENCH_SECOND_BOOK, BENCH_SECOND_CHAPTERS}}
 #endif
 #ifndef BENCH_SKIP_CSS  // 0 also reads the book's styles when it opens, as the reader does with Embedded Style on
 #define BENCH_SKIP_CSS 1
@@ -406,7 +409,10 @@ void openingRounds(GfxRenderer& renderer, const std::string& path, const char* b
   Epub(path, CACHE_DIR).clearCache();
 }
 
-#if BENCH_PAGES && BENCH_FIRST_PAGE
+#ifndef BENCH_FIRST_PAGE_ANYWHERE
+#define BENCH_FIRST_PAGE_ANYWHERE 0
+#endif
+#if BENCH_FIRST_PAGE && (BENCH_PAGES || BENCH_FIRST_PAGE_ANYWHERE)
 // Everything between choosing a new book and having a page ready to show: open it, load the font if it comes from
 // the card, lay out the start of a chapter in the middle, and draw its second page. A person also waits for the
 // screen to refresh.
@@ -423,9 +429,14 @@ std::unique_ptr<Page> secondPage(GfxRenderer& renderer, const std::shared_ptr<Ep
 
 void firstPageRounds(GfxRenderer& renderer, const std::string& path, const char* name, const ReaderRenderSpec& spec,
                      const int top, const int left) {
+#if BENCH_PAGES
   auto pixels = project::allocate(renderer.getBufferSize());
+  const bool room = pixels != nullptr;
+#else
+  constexpr bool room = true;  // draws where the reader draws
+#endif
   auto* fonts = renderer.getFontCacheManager();
-  if (!pixels || !fonts || !Storage.exists(path.c_str())) {
+  if (!room || !fonts || !Storage.exists(path.c_str())) {
     record("skipped first page, book=%s", name);
     return;
   }
@@ -448,6 +459,7 @@ void firstPageRounds(GfxRenderer& renderer, const std::string& path, const char*
     Epub(path, CACHE_DIR).clearCache();
     if (cardFont) project::releaseCardFont(renderer);
     project::clearFontCaches(renderer);
+    hardware::LowestFree lowest;
     const Timer timer;
     const auto book = std::make_shared<Epub>(path, CACHE_DIR);
     bool ok = false;
@@ -470,20 +482,39 @@ void firstPageRounds(GfxRenderer& renderer, const std::string& path, const char*
       auto scope = fonts->createPrewarmScope();
       project::drawText(renderer, *page, spec.fontId, left, top, false);
       scope.endScanAndPrewarm();
+#if BENCH_PAGES
       renderer.beginStripTarget(pixels.get(), 0, renderer.getDisplayHeight());
+#endif
       renderer.clearScreen(0xFF);
       project::drawText(renderer, *page, spec.fontId, left, top, true);
+#if BENCH_PAGES
       renderer.endStripTarget();
+#endif
     }
     const auto took = timer.us();
+    const auto lowestFree = lowest.stop();
+#if BENCH_PAGES
+    const uint8_t* drawn = pixels.get();
+#else
+    const uint8_t* drawn = renderer.getFrameBuffer();
+#endif
     record("first_page book=%s variant=%s round=%d ok=%d open_us=%lu font_us=%lu layout_us=%lu draw_us=%lu crc=%08lx",
            name, variant.name, round, ok, opened, fontLoaded - opened, laidOut - fontLoaded, took - laidOut,
-           ok ? static_cast<unsigned long>(crc(0, pixels.get(), renderer.getBufferSize())) : 0ul);
+           ok ? static_cast<unsigned long>(crc(0, drawn, renderer.getBufferSize())) : 0ul);
+    record("first_page_memory book=%s variant=%s round=%d result=%d lowest_free=%u", name, variant.name, round,
+           static_cast<int>(BENCH_OPEN_RESULT(*book)), static_cast<unsigned>(lowestFree));
     // Unload it while this version is still on: a change to font memory may arrange it differently.
     if (cardFont) project::releaseCardFont(renderer);
   });
   Epub(path, CACHE_DIR).clearCache();
   if (cardFont) project::loadCardFont(renderer);
+}
+
+void firstPages(GfxRenderer& renderer, const std::string& startedFrom, const ReaderRenderSpec& spec, const int top,
+                const int left) {
+  constexpr const char* BOOKS[][2] = BENCH_FIRST_PAGE_BOOKS;
+  const auto folder = startedFrom.substr(0, startedFrom.size() - strlen(BOOK));
+  for (const auto& book : BOOKS) firstPageRounds(renderer, folder + book[0], book[1], spec, top, left);
 }
 #endif
 }  // namespace
@@ -522,6 +553,18 @@ void runOpening(GfxRenderer& renderer, const std::string& path) {
     openingRounds(renderer, folder + BENCH_OPENING_BOOK, BENCH_OPENING_CHAPTERS, 5);
     openingRounds(renderer, folder + BENCH_SECOND_BOOK, BENCH_SECOND_CHAPTERS, 5);
   }
+#if BENCH_FIRST_PAGE && !BENCH_PAGES && BENCH_FIRST_PAGE_ANYWHERE
+  {
+    constexpr int MARGIN = 20;
+    const auto spec = project::readingSpec(renderer, MARGIN);
+    record("pages font=%d viewport=%ux%u styles=%d", spec.fontId, spec.viewportWidth, spec.viewportHeight,
+           spec.embeddedStyle);
+    firstPages(renderer, path, spec, MARGIN, MARGIN);
+    renderer.clearScreen();
+  }
+#elif BENCH_FIRST_PAGE && !BENCH_PAGES
+  record("skipped first page: without PSRAM, only CrossInk can time it");
+#endif
   Storage.removeDir(CACHE_DIR);
   record("opening_done uptime_ms=%lu", millis());
 #if !BENCH_PAGES
@@ -561,12 +604,7 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
   });
 #endif
 #if BENCH_FIRST_PAGE
-  {
-    const auto& path = reading->getPath();
-    const auto folder = path.substr(0, path.size() - strlen(BOOK));
-    firstPageRounds(renderer, folder + BENCH_OPENING_BOOK, BENCH_OPENING_CHAPTERS, spec, top, left);
-    firstPageRounds(renderer, folder + BENCH_SECOND_BOOK, BENCH_SECOND_CHAPTERS, spec, top, left);
-  }
+  firstPages(renderer, reading->getPath(), spec, top, left);
 #endif
 #if BENCH_CARD_FONTS
   cardFontRounds(renderer, project::pageBook(reading, CACHE_DIR), spec, top, left);

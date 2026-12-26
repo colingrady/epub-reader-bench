@@ -129,6 +129,18 @@ class Summary(unittest.TestCase):
         self.assertIn(extra, text)
         self.assertIn("DIFFERENT", summary.report([line("old", 0, 2000, 4, 0), line("new", 0, 2000, 1, 3, "b")]))
 
+    def test_page_first_waking_is_compared(self):
+        lines = [
+            f"{kind} page=regular variant={variant} round={i} ok=1 {times}"
+            for i in range(5)
+            for variant, seen in (("old", 3900000), ("new", 1300000))
+            for kind, times in (("page_wake", f"shown_us=4000000 seen_us={seen}"), ("page_sleep", "sleep_us=900000 save_us=0"))
+        ]
+        text = summary.report(lines)
+        self.assertRegex(text, r"the page being on the screen, waking from deep sleep\n +old +3900\.0 ms.*\n +new +1300\.0 ms")
+        self.assertRegex(text, r"the book having drawn its own page\n +old +4000\.0 ms.*\n +new +4000\.0 ms")
+        self.assertRegex(text, r"Going to sleep.*\n +old +900\.0 ms")
+
     def test_a_small_piece_of_code_is_compared(self):
         text = summary.report(
             [f"repeat count=10000 variant=old round={i} us=20000 ok=1" for i in range(7)]

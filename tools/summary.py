@@ -27,6 +27,9 @@ KINDS = {
     "first_page_draw": ("Only drawing the page, {book}-chapter book", ("draw_us",)),
     "wake": ("From the firmware starting to a page of the book, waking from deep sleep, {page} page", ("shown_us",)),
     "wake_font": ("Only loading the card's font on waking, {page} page", ("font_us",)),
+    "page_wake_seen": ("From the firmware starting to the page being on the screen, waking from deep sleep", ("seen_us",)),
+    "page_wake_ready": ("From the firmware starting to the book having drawn its own page", ("shown_us",)),
+    "page_sleep": ("Going to sleep, until the reader has closed", ("sleep_us",)),
     "layout": ("Lay out chapter {chapter}", ("us",)),
     "draw": ("Draw text per page, chapter {chapter}", ("prepare_us", "bw_us", "gray_us")),
 }
@@ -35,6 +38,7 @@ PARTS = {
     "reopen": ("reopen", "unpack"),
     "card_font": ("card_wake", "card_load", "card_page", "card_styles", "card_unload"),
     "wake": ("wake", "wake_font"),
+    "page_wake": ("page_wake_seen", "page_wake_ready"),
     "first_page": ("first_page", "first_page_open", "first_page_font", "first_page_layout", "first_page_draw"),
 }
 MEMORY = {"open_memory": "First open", "first_page_memory": "From opening a new book to its first page"}

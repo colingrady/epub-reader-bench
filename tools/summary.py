@@ -25,6 +25,8 @@ KINDS = {
     "first_page_font": ("Only loading the card's font, {book}-chapter book", ("font_us",)),
     "first_page_layout": ("Only laying out the first pages, {book}-chapter book", ("layout_us",)),
     "first_page_draw": ("Only drawing the page, {book}-chapter book", ("draw_us",)),
+    "wake": ("From the firmware starting to a page of the book, waking from deep sleep, {page} page", ("shown_us",)),
+    "wake_font": ("Only loading the card's font on waking, {page} page", ("font_us",)),
     "layout": ("Lay out chapter {chapter}", ("us",)),
     "draw": ("Draw text per page, chapter {chapter}", ("prepare_us", "bw_us", "gray_us")),
 }
@@ -32,6 +34,7 @@ KINDS = {
 PARTS = {
     "reopen": ("reopen", "unpack"),
     "card_font": ("card_wake", "card_load", "card_page", "card_styles", "card_unload"),
+    "wake": ("wake", "wake_font"),
     "first_page": ("first_page", "first_page_open", "first_page_font", "first_page_layout", "first_page_draw"),
 }
 MEMORY = {"open_memory": "First open", "first_page_memory": "From opening a new book to its first page"}
@@ -60,6 +63,7 @@ def read(lines):
     times, digests = collections.OrderedDict(), collections.defaultdict(lambda: collections.defaultdict(set))
     made = collections.defaultdict(dict)  # the checksum of each version in each round
     notes, failures, finished, memory = [], [], False, collections.defaultdict(list)
+    wakes = collections.OrderedDict()
     for line in lines:
         line = re.sub(r"^.*\[TEST\] ", "", line.strip())  # also accepts a serial log
         kind = line.split(" ", 1)[0]
@@ -67,7 +71,12 @@ def read(lines):
         finished |= kind == "finished"
         if kind in MEMORY and values.get("lowest_free", "0") != "0":
             memory[f"{MEMORY[kind]}, {values.get('book')}-chapter book, {values.get('variant')}"].append(values)
-        if kind in ("start", "machine", "pages", "skipped"):
+        if kind == "wake" and {"page", "variant", "files_read", "postponed", "read_later", "layouts"} <= values.keys():
+            wakes.setdefault((values["page"], values["variant"]), collections.Counter())[
+                f"{values['files_read']} font files read, {values['postponed']} left on the card, "
+                f"{values['read_later']} of those needed by the page, {values['layouts']} chapters laid out"
+            ] += 1
+        if kind in ("start", "machine", "pages", "skipped", "wake_extra", "new_font_date"):
             notes.append(line)
         if values.get("ok") == "0":
             failures.append(line)
@@ -96,6 +105,8 @@ def read(lines):
             + (f"extra work {statistics.median(extra):.1f} ms, " if extra else "")
             + f"result {', '.join(sorted({run['result'] for run in runs}))}"
         )
+    for (page, variant), found in wakes.items():
+        notes += [f"Waking to the {page} page, {variant}: {what} ({count} wakes)" for what, count in found.items()]
     return times, digests, made, notes, failures, finished
 
 

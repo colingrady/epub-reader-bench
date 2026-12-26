@@ -333,6 +333,13 @@ class X4Pro(unittest.TestCase):
         with self.assertRaisesRegex(device.Problem, "PANIC"):
             self.quietly(device.follow, [{"do": "x", "until": "start"}, {"until": "finished"}], [], io.StringIO(), log)
 
+    def test_a_test_may_sleep_and_wake_the_reader(self):
+        waking = "[2] [INF] [BOOT] Reset diagnostic: reset=8(DEEPSLEEP) sleepWake=1"
+        log = iter(["[1] [INF] [TEST] start", waking, None, "[3] [INF] [TEST] finished"])
+        saved = io.StringIO()
+        self.quietly(device.follow, [{"do": "x", "until": "start"}, {"until": "finished"}], [], saved, log)
+        self.assertEqual(saved.getvalue(), "start\nfinished\n")
+
     def test_a_book_that_does_not_start_the_test_is_explained(self):
         _, before, steps = device.read_plan(self.test, None)
         saved = io.StringIO()

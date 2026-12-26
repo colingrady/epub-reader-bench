@@ -1,0 +1,568 @@
+diff --git a/lib/EpdFont/SdCardFontManager.cpp b/lib/EpdFont/SdCardFontManager.cpp
+index a94f1a7f9..4b6fda6ff 100644
+--- a/lib/EpdFont/SdCardFontManager.cpp
++++ b/lib/EpdFont/SdCardFontManager.cpp
+@@ -1,5 +1,8 @@
+ #include "SdCardFontManager.h"
+ 
++#include <WakeTest.h>
++#include <esp_timer.h>
++
+ #if CROSSINK_SCALABLE_FONTS
+ #include <FtFont.h>
+ #endif
+@@ -405,6 +408,7 @@ bool SdCardFontManager::loadScalable(const SdCardFontFamilyInfo& family, GfxRend
+                                      const freeink::font::FtFont::RenderOptions& renderOptions, const bool temporary) {
+   lastLoadHadIntegrityWarning_ = false;
+   if (loadedFamilyName_ != family.name || !scalable_[0] || (!temporary && temporaryScalable_) || needsReopen()) {
++    const int64_t loadBegan = esp_timer_get_time();
+     unloadAll(renderer);
+     size_t totalBytes = 0;
+     size_t faceCount = 0;
+@@ -435,7 +439,7 @@ bool SdCardFontManager::loadScalable(const SdCardFontFamilyInfo& family, GfxRend
+       const auto mode = temporary ? HalScalableFont::FileMode::Temporary : HalScalableFont::FileMode::Auto;
+       // Many pages use no bold or italic. Once a style is known, a wake leaves
+       // its outlines on the card until a page needs them.
+-      const bool postponed = font && !temporary && style && scalable_[0] &&
++      const bool postponed = waketest::newCode && font && !temporary && style && scalable_[0] &&
+                              font->openRemembered(style - 1, file.path.c_str(), remaining, renderOptions, faceCount);
+       if (!font || (!postponed && !font->openFile(file.path.c_str(), remaining, renderOptions, mode, faceCount))) {
+         lastLoadHadIntegrityWarning_ = font && font->integrityMismatch() && font->lastFailureLooksLikeFontData();
+@@ -443,6 +447,8 @@ bool SdCardFontManager::loadScalable(const SdCardFontFamilyInfo& family, GfxRend
+         unloadAll(renderer);
+         return false;
+       }
++      ++(postponed ? waketest::postponed : waketest::readFaces);
++      if (style == 2) snprintf(waketest::italicPath, sizeof(waketest::italicPath), "%s", file.path.c_str());
+       remaining -= font->fileBytes();
+       LOG_DBG("SDMGR", "Loaded TTF face style=%u bytes=%u: %s", unsigned(file.style), unsigned(font->fileBytes()),
+               file.path.c_str());
+@@ -460,6 +466,7 @@ bool SdCardFontManager::loadScalable(const SdCardFontFamilyInfo& family, GfxRend
+     refreshScalableHash();
+     loadedFamilyName_ = family.name;
+     temporaryScalable_ = temporary;
++    waketest::fontUs = static_cast<uint32_t>(esp_timer_get_time() - loadBegan);
+   }
+   activeScalableId_ = registerScalableSize(renderer, size);
+   if (!activeScalableId_) return false;
+@@ -480,7 +487,7 @@ bool SdCardFontManager::loadScalable(const SdCardFontFamilyInfo& family, GfxRend
+   loadedPointSize_ = size;
+   if (temporary) return true;
+   if (!registerScalableContentSizes(renderer)) return false;
+-  for (unsigned style = 1; style < 4; ++style)
++  for (unsigned style = 1; style < 4 && waketest::newCode; ++style)
+     if (scalable_[style]) scalable_[style]->remember(style - 1);
+   return true;
+ }
+diff --git a/lib/Epub/Epub/Section.cpp b/lib/Epub/Epub/Section.cpp
+index 699d0a728..0ad2c71f3 100644
+--- a/lib/Epub/Epub/Section.cpp
++++ b/lib/Epub/Epub/Section.cpp
+@@ -1,5 +1,6 @@
+ #include "Section.h"
+ 
++#include <WakeTest.h>
+ #include <Arduino.h>
+ #if defined(ESP_PLATFORM) || defined(SIMULATOR)
+ #include <AssetFlashLayout.h>
+@@ -831,6 +832,7 @@ bool Section::createSectionFile(const ReaderRenderSpec& spec, const std::functio
+                                 bool* imagesWereSuppressed, bool* layoutAbortedForLowMemory,
+                                 const SectionBuildOptions buildOptions) {
+   if (!fontReadyForLayout(renderer, spec.fontId)) return false;
++  ++waketest::layouts;
+   const bool relayoutPreview = buildOptions.relayoutPreviewParagraph != 0;
+   if (relayoutPreview &&
+       (!buildOptions.previewMaxPages || buildOptions.previewAnchor || !hasHtmlCache() || !discardRelayoutPreview()))
+@@ -1312,6 +1314,7 @@ bool Section::startBuild(const ReaderRenderSpec& spec, const SectionBuildOptions
+   };
+   if (cancelBuild()) return false;
+   if (!fontReadyForLayout(renderer, spec.fontId)) return false;
++  ++waketest::layouts;
+ 
+   const int fontId = spec.fontId;
+   const float lineCompression = spec.lineCompression;
+diff --git a/lib/Memory/WakeTest.h b/lib/Memory/WakeTest.h
+new file mode 100644
+index 000000000..e839c9a5a
+--- /dev/null
++++ b/lib/Memory/WakeTest.h
+@@ -0,0 +1,15 @@
++#pragma once
++// Test firmware only: sleeps and wakes the reader by itself, with and without the font change.
++#include <cstdint>
++
++namespace waketest {
++inline bool newCode = true;    // false behaves like the code before the change
++inline bool active = false;    // keeps the reader from falling asleep on its own
++inline uint32_t sleepUs = 0;   // how long the next deep sleep lasts; 0 waits for the button
++inline uint32_t fontUs = 0;    // time to load the reading font in this start
++inline uint8_t readFaces = 0;  // font files read in full while loading the font
++inline uint8_t postponed = 0;  // font files left on the card
++inline uint8_t readLater = 0;  // postponed files that a page needed after all
++inline uint8_t layouts = 0;    // chapters laid out
++inline char italicPath[160] = {};
++}  // namespace waketest
+diff --git a/lib/ScalableFont/HalScalableFont.cpp b/lib/ScalableFont/HalScalableFont.cpp
+index 870dfb04d..05d8453b6 100644
+--- a/lib/ScalableFont/HalScalableFont.cpp
++++ b/lib/ScalableFont/HalScalableFont.cpp
+@@ -4,6 +4,7 @@
+ #include <IndicScripts.h>
+ #include <Logging.h>
+ #include <ShapingTokens.h>
++#include <WakeTest.h>
+ #include <freertos/task.h>
+ #ifndef SIMULATOR
+ #include <Arduino.h>
+@@ -967,6 +968,7 @@ bool HalScalableFont::loadOutlines() {
+     return false;
+   }
+   outlinesPending_ = false;
++  ++waketest::readLater;
+   LOG_DBG("TTF", "Loaded postponed font: %s (%u bytes)", streamPath_, unsigned(fileBytes_));
+   return true;
+ }
+diff --git a/lib/hal/HalGPIO.cpp b/lib/hal/HalGPIO.cpp
+index 92ffd1f6d..0402fb6dc 100644
+--- a/lib/hal/HalGPIO.cpp
++++ b/lib/hal/HalGPIO.cpp
+@@ -502,7 +502,8 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
+   }
+ #endif
+   if (resetReason == ESP_RST_DEEPSLEEP &&
+-      (wakeupCause == ESP_SLEEP_WAKEUP_GPIO || wakeupCause == ESP_SLEEP_WAKEUP_EXT1)) {
++      (wakeupCause == ESP_SLEEP_WAKEUP_GPIO || wakeupCause == ESP_SLEEP_WAKEUP_EXT1 ||
++       wakeupCause == ESP_SLEEP_WAKEUP_TIMER)) {
+     return WakeupReason::PowerButton;
+   }
+   if (wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED && resetReason == ESP_RST_POWERON && !usbConnected &&
+diff --git a/lib/hal/HalPowerManager.cpp b/lib/hal/HalPowerManager.cpp
+index 648e09ae4..73a5dce2e 100644
+--- a/lib/hal/HalPowerManager.cpp
++++ b/lib/hal/HalPowerManager.cpp
+@@ -1,5 +1,6 @@
+ #include "HalPowerManager.h"
+ 
++#include <WakeTest.h>
+ #include <BoardConfig.h>
+ #include <Logging.h>
+ #include <PowerManager.h>
+@@ -257,6 +258,7 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
+   esp_sleep_config_gpio_isolate();
+   freeink::PowerManager::armPowerButtonWakeup();
+   gpio_deep_sleep_hold_en();
++  if (waketest::sleepUs) esp_sleep_enable_timer_wakeup(waketest::sleepUs);
+   esp_deep_sleep_start();
+ #endif
+ }
+diff --git a/src/WakeTestSteps.cpp b/src/WakeTestSteps.cpp
+new file mode 100644
+index 000000000..0c36a50fa
+--- /dev/null
++++ b/src/WakeTestSteps.cpp
+@@ -0,0 +1,251 @@
++#include "WakeTestSteps.h"
++
++#include <Arduino.h>
++#include <Epub.h>
++#include <Epub/Page.h>
++#include <Epub/Section.h>
++#include <FontCacheManager.h>
++#include <GfxRenderer.h>
++#include <HalStorage.h>
++#include <Logging.h>
++#include <Memory.h>
++#include <esp_attr.h>
++#include <esp_rom_crc.h>
++#include <esp_system.h>
++#include <esp_timer.h>
++
++#include <atomic>
++#include <cstdarg>
++#include <cstring>
++
++#include "CrossPointSettings.h"
++#include "activities/reader/EpubReaderUtils.h"
++
++namespace waketest {
++namespace {
++// Each step is one sleep and the wake after it.
++constexpr struct {
++  uint8_t spine;
++  const char* name;
++} PAGES[] = {{0, "regular"}, {2, "ordinary"}, {1, "mixed"}};
++constexpr int PAGE = 10, PER_PAGE = 12, CYCLES = 3 * PER_PAGE, TOUCHED = CYCLES, AFTER = CYCLES + 1, STEPS = CYCLES + 2;
++constexpr uint32_t SETTLE_MS = 5000, SLEEP_US = 2000000, MAGIC = 0x57414B45;
++
++struct Step {
++  int page;
++  bool newCode;
++  const char* kind;
++};
++Step stepAt(const int index) {
++  if (index == TOUCHED) return {2, true, "new_date"};
++  if (index == AFTER) return {2, true, "after_new_date"};
++  const int within = index % PER_PAGE;
++  // The first wake lays the chapter out, and the second lets the new code remember the font files.
++  if (within < 2) return {index / PER_PAGE, within == 1, "warm_up"};
++  const int round = within - 2;  // old new new old old new new old old new
++  return {index / PER_PAGE, ((round + 1) / 2) % 2 == 1, "timed"};
++}
++
++// Survives deep sleep and restarts, but not a power loss.
++struct Retained {
++  uint32_t magic;
++  uint32_t step;
++  uint32_t restarts;
++  uint32_t check;
++  uint32_t expected() const { return magic ^ (step * 2654435761u) ^ (restarts * 40503u) ^ 0xA5A5A5A5u; }
++  bool valid() const { return magic == MAGIC && check == expected() && step <= STEPS; }
++};
++RTC_NOINIT_ATTR Retained retained;
++void keep(const uint32_t step, const uint32_t restarts = 0) {
++  retained.magic = MAGIC;
++  retained.step = step;
++  retained.restarts = restarts;
++  retained.check = retained.expected();
++}
++
++int step = -1;  // -1: the book was opened by hand
++bool byButton = false;
++bool finished = false;
++bool unexpected = false;
++std::atomic<bool> pageShown{false};
++unsigned long shownMs = 0;
++std::string bookPath;
++
++__attribute__((format(printf, 1, 2))) void record(const char* format, ...) {
++  char line[256];
++  va_list args;
++  va_start(args, format);
++  vsnprintf(line, sizeof(line), format, args);
++  va_end(args);
++  LOG_INF("TEST", "%s", line);
++  auto file = Storage.open(RESULTS, O_WRONLY | O_CREAT | O_APPEND);
++  if (!file) {
++    LOG_ERR("TEST", "Could not save a result");
++    return;
++  }
++  file.write(line, strlen(line));
++  file.write("\n", 1);
++  file.close();
++}
++
++// Draws the page's text again, away from the screen, to compare it between versions.
++uint32_t pageCrc(GfxRenderer& renderer, Section& section, const int fontId, const int left, const int top) {
++  auto page = section.loadPageFromSectionFile();
++  auto pixels = makePsramByteBufferNoThrow(renderer.getBufferSize());
++  auto* fonts = renderer.getFontCacheManager();
++  if (!page || !pixels || !fonts) return 0;
++  auto scope = fonts->createPrewarmScope();
++  page->renderText(renderer, fontId, left, top);
++  scope.endScanAndPrewarm();
++  renderer.beginStripTarget(pixels.get(), 0, renderer.getDisplayHeight());
++  renderer.clearScreen(0xFF);
++  {
++    const GfxRenderer::ScaledGlyphAntialiasScope antialias(renderer, true);
++    page->renderText(renderer, fontId, left, top);
++  }
++  renderer.endStripTarget();
++  return esp_rom_crc32_le(0, pixels.get(), renderer.getBufferSize());
++}
++
++// Writes the italic font file again with the same bytes, so that only its date changes.
++bool renewItalicFile() {
++  if (!italicPath[0]) return false;
++  const std::string path = italicPath, copy = path + ".new", old = path + ".old";
++  auto buffer = makePsramByteBufferNoThrow(4096);
++  HalFile in = Storage.open(path.c_str());
++  HalFile out = Storage.open(copy.c_str(), O_WRONLY | O_CREAT | O_TRUNC);
++  bool ok = buffer && in && out;
++  const uint32_t before = ok ? in.modificationTime() : 0;
++  size_t copied = 0;
++  int got = 0;
++  while (ok && (got = in.read(buffer.get(), 4096)) > 0) {
++    ok = out.write(buffer.get(), got) == static_cast<size_t>(got);
++    copied += got;
++  }
++  ok = ok && got == 0 && copied == in.size();
++  in.close();
++  out.close();
++  if (ok) {
++    ok = Storage.rename(path.c_str(), old.c_str());
++    if (ok && !Storage.rename(copy.c_str(), path.c_str())) {
++      Storage.rename(old.c_str(), path.c_str());
++      ok = false;
++    }
++  }
++  Storage.remove(ok ? old.c_str() : copy.c_str());
++  HalFile again = Storage.open(path.c_str());
++  const uint32_t after = again ? again.modificationTime() : 0;
++  again.close();
++  record("new_font_date ok=%d changed=%d has_date=%d", ok, before != after, after != 0);
++  return ok;
++}
++}  // namespace
++
++void boot(const bool fromDeepSleep, const bool byTimer) {
++  if (!retained.valid()) return;
++  step = static_cast<int>(retained.step);
++  active = step < STEPS;
++  unexpected = !fromDeepSleep;
++  byButton = fromDeepSleep && !byTimer;
++  newCode = step >= STEPS || stepAt(step).newCode;
++  if (unexpected) {
++    // A crash, or the computer restarted the reader. Three in a row end the test.
++    if (retained.restarts >= 2) {
++      retained.magic = 0;
++      active = false;
++    } else {
++      keep(retained.step, retained.restarts + 1);
++    }
++  }
++}
++
++void opening(const std::string& path) {
++  bookPath = path;
++  const std::string_view name(BOOK);
++  const bool ours = path.size() >= name.size() && path.compare(path.size() - name.size(), name.size(), BOOK) == 0;
++  if (step >= 0 && ours) return;
++  retained.magic = 0;
++  active = false;
++  step = -1;
++  if (!ours || Storage.exists(RESULTS)) {
++    LOG_INF("TEST", "not_started reason=%s", ours ? "results_on_card" : "other_book");
++    return;
++  }
++  if (!SETTINGS.sdFontFamilyName[0]) {
++    LOG_INF("TEST", "wrong_font");
++    return;
++  }
++  active = true;
++  record("start project=crossink test=wake steps=%d", STEPS);
++}
++
++void shown(GfxRenderer& renderer, const Epub& epub, Section& section, const int spine, const int fontId, const int left,
++           const int top) {
++  if ((!active && !(step == STEPS && !finished)) || pageShown.load()) return;
++  const uint32_t us = static_cast<uint32_t>(esp_timer_get_time());
++  const uint32_t font = fontUs;
++  const unsigned read = readFaces, left_ = postponed, later = readLater, laid = layouts;
++  bookPath = epub.getPath();
++  if (step >= 0) {
++    const bool manual = step >= STEPS;
++    const char* kind = unexpected ? "restarted" : manual ? (byButton ? "button" : "timer") : stepAt(step).kind;
++    const int page = section.currentPage;
++    const uint32_t digest = pageCrc(renderer, section, fontId, left, top);
++    const char* pageName = "other";
++    for (const auto& known : PAGES)
++      if (known.spine == spine) pageName = known.name;
++    record(
++        "%s page=%s kind=%s variant=%s round=%d ok=%d shown_us=%lu font_us=%lu files_read=%u postponed=%u "
++        "read_later=%u layouts=%u at=%d crc=%08lx psram_free=%u reset=%d",
++        strcmp(kind, "timed") ? "wake_extra" : "wake", pageName, kind, newCode ? "new" : "old", step % PER_PAGE < 2 ? 0 : (step % PER_PAGE - 2) / 2,
++        !unexpected && (digest != 0 || !strcmp(kind, "warm_up")),
++        static_cast<unsigned long>(us), static_cast<unsigned long>(font), read, left_, later, laid, page,
++        static_cast<unsigned long>(digest), ESP.getFreePsram(), static_cast<int>(esp_reset_reason()));
++    if (manual && byButton) {
++      finished = true;
++      record("finished uptime_ms=%lu", millis());
++      retained.magic = 0;
++    }
++  }
++  shownMs = millis();
++  pageShown.store(true);
++}
++
++bool sleepDue() {
++  if (!pageShown.load() || millis() - shownMs < SETTLE_MS) return false;
++  if (step >= STEPS) {
++    // The computer may connect after a line was sent, so say it again. The card has it once.
++    static unsigned long saidMs = 0;
++    if ((finished || !byButton) && millis() - saidMs > 3000 && millis() - shownMs < 600000) {
++      saidMs = millis();
++      LOG_INF("TEST", "%s", finished ? "finished again" : "automatic_done again");
++    }
++    return false;
++  }
++  if (!active) return false;
++  if (step + 1 == STEPS) {  // The rest is for the person.
++    step = STEPS;
++    active = false;
++    newCode = true;
++    keep(STEPS);
++    record("automatic_done uptime_ms=%lu", millis());
++    return false;
++  }
++  return true;
++}
++
++void beforeSleep() {
++  if (!active || !pageShown.load()) {
++    sleepUs = 0;
++    return;
++  }
++  const int next = unexpected ? step : step + 1;
++  if (next < CYCLES && next % PER_PAGE == 0) {
++    const Epub epub(bookPath, "/.crosspoint");
++    if (!EpubReaderUtils::saveProgress(epub, PAGES[next / PER_PAGE].spine, PAGE, 0)) record("skipped page %d", next);
++  }
++  if (next == TOUCHED) renewItalicFile();
++  keep(next, unexpected ? retained.restarts : 0);
++  sleepUs = SLEEP_US;
++}
++}  // namespace waketest
+diff --git a/src/WakeTestSteps.h b/src/WakeTestSteps.h
+new file mode 100644
+index 000000000..03f661469
+--- /dev/null
++++ b/src/WakeTestSteps.h
+@@ -0,0 +1,19 @@
++#pragma once
++#include <WakeTest.h>
++
++#include <cstdint>
++#include <string>
++
++class Epub;
++class GfxRenderer;
++class Section;
++
++namespace waketest {
++constexpr char BOOK[] = "timing-text.epub";
++constexpr char RESULTS[] = "/timing-results.txt";
++void boot(bool fromDeepSleep, bool byTimer);              // before anything loads a font
++void opening(const std::string& path);                    // the reader opens a book
++void shown(GfxRenderer& renderer, const Epub& epub, Section& section, int spine, int fontId, int left, int top);
++bool sleepDue();                                          // main loop
++void beforeSleep();                                       // the reader has closed, the card is still on
++}  // namespace waketest
+diff --git a/src/activities/reader/EpubReaderActivity.cpp b/src/activities/reader/EpubReaderActivity.cpp
+index 8caea41af..8c6ebeed8 100644
+--- a/src/activities/reader/EpubReaderActivity.cpp
++++ b/src/activities/reader/EpubReaderActivity.cpp
+@@ -1,5 +1,7 @@
+ #include "EpubReaderActivity.h"
+ 
++#include "WakeTestSteps.h"
++
+ #include <Arduino.h>
+ #include <BidiUtils.h>
+ #include <BookKey.h>
+@@ -8619,6 +8621,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
+     lastPresentedPage = section->currentPage;
+     lastRelayoutEmbeddedStyle = SETTINGS.embeddedStyle;
+     lastPresentedFittedSpacing = fittedSpacing;
++    waketest::shown(renderer, *epub, *section, currentSpineIndex, renderFontId, layout.marginLeft, layout.marginTop);
+ #if CROSSINK_SCALABLE_FONTS
+     if (!activeFootnotePreview) {
+       idleTtfSection = section.get();
+diff --git a/src/activities/reader/EpubReaderActivity.h b/src/activities/reader/EpubReaderActivity.h
+index 437cb05d1..21851041c 100644
+--- a/src/activities/reader/EpubReaderActivity.h
++++ b/src/activities/reader/EpubReaderActivity.h
+@@ -1,4 +1,6 @@
+ #pragma once
++#include <WakeTest.h>
++
+ #include <Epub.h>
+ #include <Epub/FootnoteEntry.h>
+ #include <Epub/Section.h>
+@@ -865,7 +867,7 @@ class EpubReaderActivity final : public Activity {
+     cleanImageBasePending = true;
+     return true;
+   }
+-  bool preventAutoSleep() override { return automaticPageTurnActive; }
++  bool preventAutoSleep() override { return automaticPageTurnActive || waketest::active; }
+   // Caller holds RenderLock. Distant partial-cache replay on PSRAM is optional idle work.
+   bool sectionBuildNeedsFastTick() const {
+     return section && section->isBuilding() &&
+diff --git a/src/activities/reader/ReaderActivity.cpp b/src/activities/reader/ReaderActivity.cpp
+index 96d1423eb..a99b10f00 100644
+--- a/src/activities/reader/ReaderActivity.cpp
++++ b/src/activities/reader/ReaderActivity.cpp
+@@ -1,5 +1,7 @@
+ #include "ReaderActivity.h"
+ 
++#include "WakeTestSteps.h"
++
+ #include <FsHelpers.h>
+ #include <HalStorage.h>
+ #include <I18n.h>
+@@ -217,6 +219,7 @@ void ReaderActivity::onEnter() {
+     }
+     onGoToTxtReader(std::move(txt));
+   } else {
++    waketest::opening(initialBookPath);
+     // Prefer one opening notice: Loading for slow cached work, Indexing for rebuilds.
+ #ifdef SIMULATOR
+     const bool usablePsram = ESP.getPsramSize() > 0;
+diff --git a/src/main.cpp b/src/main.cpp
+index 0fb375d43..533d53e56 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -36,6 +36,8 @@
+ #include <XteinkDetect.h>
+ #endif
+ #include <builtinFonts/all.h>
++
++#include "WakeTestSteps.h"
+ #include <uzlib.h>
+ 
+ #include "AppCapabilities.h"
+@@ -1439,7 +1441,7 @@ static void sleepWithChargingPreparation(SleepRequest request) {
+   // Plugin delivery and Sync on Sleep can take a while. Darken the screen now,
+   // but let the outgoing activity save the user's chosen light state.
+   Frontlight.setOutputSuspended(true);
+-  const bool prepare = deviceSupportsChargePreparation() && !APP_STATE.chargePreparationFolder.empty() &&
++  const bool prepare = !waketest::active && deviceSupportsChargePreparation() && !APP_STATE.chargePreparationFolder.empty() &&
+                        Storage.ready() && ChargingBookPreparation::hasExternalPower();
+   SleepSyncBook* sleepSync = nullptr;
+   void (*beforePreparation)(const SleepSyncBook&) = nullptr;
+@@ -1489,6 +1491,7 @@ static void sleepWithChargingPreparation(SleepRequest request) {
+   // Last chance to sample: startDeepSleep() cuts the SD rail on X3, so nothing
+   // can be written again until the next wake.
+   BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Sleep, BoardConfig::ACTIVE.name);
++  waketest::beforeSleep();
+   std::optional<RenderLock> storageSleepLock;
+   if (!RenderLock::heldByCurrentTask()) storageSleepLock.emplace();
+   SdDebugLog::beforeSleep();
+@@ -1723,6 +1726,9 @@ void setup() {
+   LOG_INF("BOOT", "Reset diagnostic: reset=%d(%s) sleepWake=%d(%s)", static_cast<int>(rawResetReason),
+           resetReasonName(rawResetReason), static_cast<int>(rawWakeupCause), wakeupCauseName(rawWakeupCause));
+ 
++  const bool timerWake = rawResetReason == ESP_RST_DEEPSLEEP && rawWakeupCause == ESP_SLEEP_WAKEUP_TIMER;
++  waketest::boot(rawResetReason == ESP_RST_DEEPSLEEP, timerWake);
++
+   // Read-and-clear so a panic later in setup() doesn't loop into silent reboot.
+   // Validate the target too — RTC_NOINIT memory is uninitialized on cold boot.
+   const bool isSilentReboot = (silentRebootMagic == SILENT_REBOOT_MAGIC) && !pending_firmware_boot::pending();
+@@ -1777,7 +1783,7 @@ void setup() {
+ #ifndef SIMULATOR
+   const bool shortPressWakes = readWakeShortPressFromNvs();
+   if (!pending_firmware_boot::pending() && wakeupReason == HalGPIO::WakeupReason::PowerButton && !usbSleepWake &&
+-      !FREEINK_DEVICE_METALIO_EINK4_PLUS && !(FREEINK_DEVICE_PICCO && gpio.isUsbConnected()) &&
++      !timerWake && !FREEINK_DEVICE_METALIO_EINK4_PLUS && !(FREEINK_DEVICE_PICCO && gpio.isUsbConnected()) &&
+       !gpio.verifyPowerButtonWakeup(shortPressWakes, CrossPointSettings::POWER_BUTTON_LONG_PRESS_MS)) {
+     LOG_DBG("MAIN", "Power-button wake not held through verification, sleeping");
+     powerManager.startDeepSleep(gpio);
+@@ -1831,7 +1837,7 @@ void setup() {
+ 
+   bool cablePreparation = false;
+   LOG_INF("BOOT", "Wake route: %s", wakeupRouteName(wakeupReason));
+-  wakePowerReleasePending = wakeupReason == HalGPIO::WakeupReason::PowerButton;
++  wakePowerReleasePending = wakeupReason == HalGPIO::WakeupReason::PowerButton && !timerWake;
+ #if FREEINK_DEVICE_PICCO && !defined(SIMULATOR)
+   // A Picco cold boot can report Other even when Power is physically held.
+   if (wakeupReason == HalGPIO::WakeupReason::Other && gpio.isPowerButtonPhysicallyPressed()) {
+@@ -2428,6 +2434,10 @@ void loop() {
+   // hardware input frame. A shortcut may open an activity that never queries
+   // the originating button, so its one-shot release guard must still expire.
+   mappedInputManager.update();
++  if (waketest::sleepDue()) {
++    enterDeepSleep();
++    return;
++  }
+ #ifdef SIMULATOR
+   simulatorHomeKeyInput.update();
+ #endif

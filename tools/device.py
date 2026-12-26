@@ -36,7 +36,8 @@ RUNS = ROOT / "build/device"
 RESULTS = "timing-results.txt"
 CHIPS = {5: "esp32c3", 9: "esp32s3"}
 BOARD = re.compile(rb"CROSSPOINT-BOARD-V1:([A-Za-z0-9_-]{1,32});")
-RESTART = re.compile(r"Guru Meditation|abort\(\) was called|Reset diagnostic: reset=\d+\(\w+\)")
+# Waking from deep sleep is a restart too, but a test may do that on purpose.
+RESTART = re.compile(r"Guru Meditation|abort\(\) was called|Reset diagnostic: reset=\d+\((?!DEEPSLEEP\))\w+\)")
 SECTOR = 0x1000
 PIECE = 0x40000
 QUIET_MINUTES = 10  # with nothing left for the person to do, this much silence means it is stuck

@@ -102,7 +102,7 @@ If the reader already says "Timing test finished", add `--collect` to `resume`.
 - **It can't connect:** some readers are sold with USB locked. Install the firmware yourself, then add `--installed`.
 - **It can't copy the books:** the reader must be on its Home screen. This uses CrossInk's USB file commands, which CrossPoint doesn't have. Otherwise, choose USB Drive on an X4 Pro, or put the card in your computer. The X3 and X4 have no USB Drive.
 
-**Tried on an X4 Pro.** A whole run worked: installing, copying the book, following the test, collecting the results and switching back. Nothing has been tried on an X3 or X4.
+**Tried on an X4 Pro and an X3.** Whole runs worked: installing, copying the books, following the test, collecting the results and switching back. On an X3, copying 2 MB of books over USB took about five minutes. `resume`, and the messages about a different book or the other slot, have only been tried with a pretend reader. Nothing has been tried on an X4.
 
 ### By hand
 

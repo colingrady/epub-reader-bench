@@ -1,0 +1,18 @@
+{
+  "books": [
+    "timing-text.epub",
+    "timing-size.epub"
+  ],
+  "before": [
+    "In the reader's settings, choose a built-in font for books, such as Lexend Deca, at size 10, and check that Embedded Style is on."
+  ],
+  "steps": [
+    {
+      "do": "On the reader, go to Home, choose Browse Files, and open the file \"timing-text.epub\" from the card's main folder. Don't use the recent books on Home, because one of them may be another copy. The screen should say \"Timing test\" and \"Please wait.\" Then leave the reader alone, and plugged in, until I say it is done.",
+      "until": "start"
+    },
+    {
+      "until": "finished"
+    }
+  ]
+}

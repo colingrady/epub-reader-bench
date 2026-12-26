@@ -9,8 +9,8 @@ One test firmware holds both the old and the new code. You open one book, and th
 | | CrossInk | CrossPoint |
 |---|---|---|
 | Test firmware builds | X4 Pro, X3/X4 | X4 Pro, X3/X4 |
-| Run on a real reader | Layout and drawing on an X4 Pro. Opening on an X4 Pro and an X3, with an earlier version | **Not yet** |
-| Installs over USB and guides the test | Installing and switching back work on an X4 Pro. The rest is not yet tried | **Not yet** |
+| Run on a real reader | Layout and drawing on an X4 Pro. A whole first open on an X4 Pro and an X3. The separate opening test on both, with an earlier version | **Not yet** |
+| Installs over USB and guides the test | Whole runs work on an X4 Pro and an X3. `resume` is not yet tried | **Not yet** |
 | Times opening a book | yes | yes |
 | Times layout and drawing | readers with PSRAM | readers with PSRAM |
 | Times a whole first open, up to a drawn page | yes | readers with PSRAM |
@@ -30,7 +30,7 @@ python3 tools/bench.py check ~/path/to/checkout
 - **Work here with a coding agent:** [AGENTS.md](AGENTS.md)
 - **Count SD card work, time code on a computer, or check a change on your own books:** [computer/README.md](computer/README.md)
 - **Avoid the mistakes we made:** [docs/lessons.md](docs/lessons.md)
-- **See finished examples, with results:** [five speed changes](experiments/2026-12-25-crossink-epub-speed/README.md), [regular text first in the font cache](experiments/2026-12-25-regular-text-first/README.md), [fewer locks](experiments/2026-12-25-fewer-locks-after-merge/README.md), and [a whole first open](experiments/2026-12-26-first-page/README.md)
+- **See finished examples, with results:** [five speed changes](experiments/2026-12-25-crossink-epub-speed/README.md), [regular text first in the font cache](experiments/2026-12-25-regular-text-first/README.md), [fewer locks](experiments/2026-12-25-fewer-locks-after-merge/README.md), [a whole first open](experiments/2026-12-26-first-page/README.md), and two on an X3: [matching a book's text size](experiments/2026-12-26-text-size-x3/README.md) and [settings without a lock](experiments/2026-12-26-settings-lock-x3/README.md)
 
 ## What is here
 

@@ -1,0 +1,131 @@
+start project=crossink commit=21d86d2d1d device=x3-x4 uptime_ms=89916 font=1239077342 indexing=0 psram_free=0 heap_free=128996
+machine cpu_mhz=160 flash_mode=dio flash_mhz=80 internal_free=128996 internal_largest=114676
+card_start variant=any round=0 us=17855
+memory from=flash variant=any round=0 us=17479
+memory from=flash variant=any round=1 us=17470
+memory from=flash variant=any round=2 us=17479
+memory from=flash variant=any round=3 us=17477
+memory from=flash variant=any round=4 us=17155
+pages font=1239077342 viewport=488x752 styles=1
+first_page book=57 variant=old round=0 ok=1 open_us=553516 font_us=8 layout_us=1314779 draw_us=85963 crc=22cb1b84
+first_page_memory book=57 variant=old round=0 result=256 lowest_free=64508
+first_page book=57 variant=again round=0 ok=1 open_us=556188 font_us=7 layout_us=3299835 draw_us=85812 crc=22cb1b84
+first_page_memory book=57 variant=again round=0 result=256 lowest_free=64508
+first_page book=57 variant=card round=0 ok=1 open_us=2281974 font_us=8 layout_us=1462833 draw_us=85556 crc=22cb1b84
+first_page_memory book=57 variant=card round=0 result=228 lowest_free=64508
+first_page book=57 variant=size round=0 ok=1 open_us=1288607 font_us=8 layout_us=817455 draw_us=85670 crc=22cb1b84
+first_page_memory book=57 variant=size round=0 result=228 lowest_free=64508
+first_page book=57 variant=size round=1 ok=1 open_us=1297991 font_us=8 layout_us=808583 draw_us=85867 crc=22cb1b84
+first_page_memory book=57 variant=size round=1 result=228 lowest_free=64508
+first_page book=57 variant=card round=1 ok=1 open_us=1427676 font_us=8 layout_us=809771 draw_us=85870 crc=22cb1b84
+first_page_memory book=57 variant=card round=1 result=228 lowest_free=64508
+first_page book=57 variant=again round=1 ok=1 open_us=565151 font_us=8 layout_us=1317941 draw_us=86154 crc=22cb1b84
+first_page_memory book=57 variant=again round=1 result=256 lowest_free=64508
+first_page book=57 variant=old round=1 ok=1 open_us=564779 font_us=8 layout_us=1320872 draw_us=85850 crc=22cb1b84
+first_page_memory book=57 variant=old round=1 result=256 lowest_free=64508
+first_page book=57 variant=card round=2 ok=1 open_us=1433816 font_us=8 layout_us=815916 draw_us=85776 crc=22cb1b84
+first_page_memory book=57 variant=card round=2 result=228 lowest_free=64508
+first_page book=57 variant=size round=2 ok=1 open_us=1297887 font_us=8 layout_us=813080 draw_us=85855 crc=22cb1b84
+first_page_memory book=57 variant=size round=2 result=228 lowest_free=64508
+first_page book=57 variant=old round=2 ok=1 open_us=567151 font_us=8 layout_us=3267855 draw_us=85776 crc=22cb1b84
+first_page_memory book=57 variant=old round=2 result=256 lowest_free=64508
+first_page book=57 variant=again round=2 ok=1 open_us=856633 font_us=7 layout_us=1425538 draw_us=85502 crc=22cb1b84
+first_page_memory book=57 variant=again round=2 result=256 lowest_free=64508
+first_page book=57 variant=again round=3 ok=1 open_us=568398 font_us=8 layout_us=1310281 draw_us=85883 crc=22cb1b84
+first_page_memory book=57 variant=again round=3 result=256 lowest_free=64508
+first_page book=57 variant=old round=3 ok=1 open_us=565069 font_us=8 layout_us=1312861 draw_us=86081 crc=22cb1b84
+first_page_memory book=57 variant=old round=3 result=256 lowest_free=64508
+first_page book=57 variant=size round=3 ok=1 open_us=1285722 font_us=8 layout_us=815582 draw_us=85681 crc=22cb1b84
+first_page_memory book=57 variant=size round=3 result=228 lowest_free=64508
+first_page book=57 variant=card round=3 ok=1 open_us=1435162 font_us=8 layout_us=815186 draw_us=85776 crc=22cb1b84
+first_page_memory book=57 variant=card round=3 result=228 lowest_free=64508
+first_page book=57 variant=old round=4 ok=1 open_us=571032 font_us=8 layout_us=1311765 draw_us=85743 crc=22cb1b84
+first_page_memory book=57 variant=old round=4 result=256 lowest_free=64508
+first_page book=57 variant=again round=4 ok=1 open_us=572263 font_us=7 layout_us=1317025 draw_us=85948 crc=22cb1b84
+first_page_memory book=57 variant=again round=4 result=256 lowest_free=64508
+first_page book=57 variant=card round=4 ok=1 open_us=1431665 font_us=8 layout_us=811662 draw_us=85448 crc=22cb1b84
+first_page_memory book=57 variant=card round=4 result=228 lowest_free=64508
+first_page book=57 variant=size round=4 ok=1 open_us=1288186 font_us=8 layout_us=1898604 draw_us=86192 crc=22cb1b84
+first_page_memory book=57 variant=size round=4 result=228 lowest_free=64508
+first_page book=30 variant=old round=0 ok=1 open_us=403292 font_us=7 layout_us=1058706 draw_us=90539 crc=b76f4929
+first_page_memory book=30 variant=old round=0 result=256 lowest_free=78156
+first_page book=30 variant=again round=0 ok=1 open_us=406485 font_us=7 layout_us=1061297 draw_us=90602 crc=b76f4929
+first_page_memory book=30 variant=again round=0 result=256 lowest_free=78156
+first_page book=30 variant=card round=0 ok=1 open_us=918085 font_us=8 layout_us=805388 draw_us=90832 crc=b76f4929
+first_page_memory book=30 variant=card round=0 result=228 lowest_free=78156
+first_page book=30 variant=size round=0 ok=1 open_us=782604 font_us=8 layout_us=812770 draw_us=90534 crc=b76f4929
+first_page_memory book=30 variant=size round=0 result=228 lowest_free=78156
+first_page book=30 variant=size round=1 ok=1 open_us=785923 font_us=8 layout_us=807162 draw_us=90452 crc=b76f4929
+first_page_memory book=30 variant=size round=1 result=228 lowest_free=78156
+first_page book=30 variant=card round=1 ok=1 open_us=924369 font_us=8 layout_us=808220 draw_us=90591 crc=b76f4929
+first_page_memory book=30 variant=card round=1 result=228 lowest_free=78156
+first_page book=30 variant=again round=1 ok=1 open_us=407246 font_us=8 layout_us=1068360 draw_us=90664 crc=b76f4929
+first_page_memory book=30 variant=again round=1 result=256 lowest_free=78156
+first_page book=30 variant=old round=1 ok=1 open_us=404954 font_us=8 layout_us=1073811 draw_us=90755 crc=b76f4929
+first_page_memory book=30 variant=old round=1 result=256 lowest_free=78156
+first_page book=30 variant=card round=2 ok=1 open_us=921390 font_us=8 layout_us=2737048 draw_us=90607 crc=b76f4929
+first_page_memory book=30 variant=card round=2 result=228 lowest_free=78156
+first_page book=30 variant=size round=2 ok=1 open_us=1192960 font_us=8 layout_us=810084 draw_us=90659 crc=b76f4929
+first_page_memory book=30 variant=size round=2 result=228 lowest_free=78156
+first_page book=30 variant=old round=2 ok=1 open_us=399995 font_us=8 layout_us=1063164 draw_us=90647 crc=b76f4929
+first_page_memory book=30 variant=old round=2 result=256 lowest_free=78156
+first_page book=30 variant=again round=2 ok=1 open_us=405850 font_us=7 layout_us=1063515 draw_us=90595 crc=b76f4929
+first_page_memory book=30 variant=again round=2 result=256 lowest_free=78156
+first_page book=30 variant=again round=3 ok=1 open_us=402836 font_us=8 layout_us=1064198 draw_us=90547 crc=b76f4929
+first_page_memory book=30 variant=again round=3 result=256 lowest_free=78156
+first_page book=30 variant=old round=3 ok=1 open_us=408279 font_us=8 layout_us=1065029 draw_us=90293 crc=b76f4929
+first_page_memory book=30 variant=old round=3 result=256 lowest_free=78156
+first_page book=30 variant=size round=3 ok=1 open_us=787090 font_us=8 layout_us=803232 draw_us=90630 crc=b76f4929
+first_page_memory book=30 variant=size round=3 result=228 lowest_free=78156
+first_page book=30 variant=card round=3 ok=1 open_us=925935 font_us=8 layout_us=813521 draw_us=90204 crc=b76f4929
+first_page_memory book=30 variant=card round=3 result=228 lowest_free=78156
+first_page book=30 variant=old round=4 ok=1 open_us=406468 font_us=8 layout_us=1070773 draw_us=90364 crc=b76f4929
+first_page_memory book=30 variant=old round=4 result=256 lowest_free=78156
+first_page book=30 variant=again round=4 ok=1 open_us=402635 font_us=8 layout_us=1071654 draw_us=90387 crc=b76f4929
+first_page_memory book=30 variant=again round=4 result=256 lowest_free=78156
+first_page book=30 variant=card round=4 ok=1 open_us=910996 font_us=8 layout_us=2796455 draw_us=90715 crc=b76f4929
+first_page_memory book=30 variant=card round=4 result=228 lowest_free=78156
+first_page book=30 variant=size round=4 ok=1 open_us=1392250 font_us=8 layout_us=813261 draw_us=90411 crc=b76f4929
+first_page_memory book=30 variant=size round=4 result=228 lowest_free=78156
+first_page book=400 variant=old round=0 ok=1 open_us=1560793 font_us=8 layout_us=1106056 draw_us=83799 crc=1fd251f0
+first_page_memory book=400 variant=old round=0 result=256 lowest_free=77908
+first_page book=400 variant=again round=0 ok=1 open_us=1563872 font_us=8 layout_us=1106816 draw_us=83689 crc=1fd251f0
+first_page_memory book=400 variant=again round=0 result=256 lowest_free=77908
+first_page book=400 variant=card round=0 ok=1 open_us=2077487 font_us=8 layout_us=768107 draw_us=83705 crc=1fd251f0
+first_page_memory book=400 variant=card round=0 result=256 lowest_free=77908
+first_page book=400 variant=size round=0 ok=1 open_us=2005957 font_us=7 layout_us=781643 draw_us=83689 crc=1fd251f0
+first_page_memory book=400 variant=size round=0 result=256 lowest_free=77908
+first_page book=400 variant=size round=1 ok=1 open_us=2012174 font_us=8 layout_us=775470 draw_us=83768 crc=1fd251f0
+first_page_memory book=400 variant=size round=1 result=256 lowest_free=77908
+first_page book=400 variant=card round=1 ok=1 open_us=2085119 font_us=8 layout_us=768839 draw_us=83592 crc=1fd251f0
+first_page_memory book=400 variant=card round=1 result=256 lowest_free=77908
+first_page book=400 variant=again round=1 ok=1 open_us=1561089 font_us=8 layout_us=2997688 draw_us=83906 crc=1fd251f0
+first_page_memory book=400 variant=again round=1 result=256 lowest_free=77908
+first_page book=400 variant=old round=1 ok=1 open_us=1943186 font_us=8 layout_us=2069114 draw_us=83916 crc=1fd251f0
+first_page_memory book=400 variant=old round=1 result=256 lowest_free=77908
+first_page book=400 variant=card round=2 ok=1 open_us=2225781 font_us=8 layout_us=766166 draw_us=83505 crc=1fd251f0
+first_page_memory book=400 variant=card round=2 result=256 lowest_free=77908
+first_page book=400 variant=size round=2 ok=1 open_us=2009794 font_us=8 layout_us=771010 draw_us=83145 crc=1fd251f0
+first_page_memory book=400 variant=size round=2 result=256 lowest_free=77908
+first_page book=400 variant=old round=2 ok=1 open_us=1563170 font_us=8 layout_us=1102693 draw_us=83761 crc=1fd251f0
+first_page_memory book=400 variant=old round=2 result=256 lowest_free=77908
+first_page book=400 variant=again round=2 ok=1 open_us=1563838 font_us=8 layout_us=1101030 draw_us=83881 crc=1fd251f0
+first_page_memory book=400 variant=again round=2 result=256 lowest_free=77908
+first_page book=400 variant=again round=3 ok=1 open_us=1559663 font_us=8 layout_us=1109534 draw_us=83882 crc=1fd251f0
+first_page_memory book=400 variant=again round=3 result=256 lowest_free=77908
+first_page book=400 variant=old round=3 ok=1 open_us=1562379 font_us=8 layout_us=1112432 draw_us=83742 crc=1fd251f0
+first_page_memory book=400 variant=old round=3 result=256 lowest_free=77908
+first_page book=400 variant=size round=3 ok=1 open_us=2010802 font_us=8 layout_us=770612 draw_us=84061 crc=1fd251f0
+first_page_memory book=400 variant=size round=3 result=256 lowest_free=77908
+first_page book=400 variant=card round=3 ok=1 open_us=2081401 font_us=8 layout_us=2666524 draw_us=83638 crc=1fd251f0
+first_page_memory book=400 variant=card round=3 result=256 lowest_free=77908
+first_page book=400 variant=old round=4 ok=1 open_us=1954123 font_us=8 layout_us=1683674 draw_us=83820 crc=1fd251f0
+first_page_memory book=400 variant=old round=4 result=256 lowest_free=77908
+first_page book=400 variant=again round=4 ok=1 open_us=1563941 font_us=8 layout_us=1100271 draw_us=83746 crc=1fd251f0
+first_page_memory book=400 variant=again round=4 result=256 lowest_free=77908
+first_page book=400 variant=card round=4 ok=1 open_us=2079502 font_us=8 layout_us=770305 draw_us=83580 crc=1fd251f0
+first_page_memory book=400 variant=card round=4 result=256 lowest_free=77908
+first_page book=400 variant=size round=4 ok=1 open_us=2013263 font_us=8 layout_us=770564 draw_us=84107 crc=1fd251f0
+first_page_memory book=400 variant=size round=4 result=256 lowest_free=77908
+opening_done uptime_ms=262741
+finished uptime_ms=262748

@@ -1,0 +1,2046 @@
+diff --git a/lib/EpdFont/EpdFontData.h b/lib/EpdFont/EpdFontData.h
+index 66280fb0e..015bd5a07 100644
+--- a/lib/EpdFont/EpdFontData.h
++++ b/lib/EpdFont/EpdFontData.h
+@@ -270,6 +270,8 @@ typedef struct EpdFontData {
+   const uint8_t* (*bitmapHandler)(void*, const EpdGlyph*) = nullptr;
+   int8_t (*kerningHandler)(void*, uint32_t, uint32_t) = nullptr;
+   uint32_t (*ligatureHandler)(void*, uint32_t, uint32_t) = nullptr;
++  // Reads outlines that were left on the SD card. False if they are unusable.
++  bool (*prepareHandler)(void*) = nullptr;
+ #endif
+ #if CROSSINK_SCALABLE_FONTS
+   // Non-owning identity shared by all sizes of one scalable face.
+diff --git a/lib/EpdFont/SdCardFontManager.cpp b/lib/EpdFont/SdCardFontManager.cpp
+index cd5b832e5..65be3efe4 100644
+--- a/lib/EpdFont/SdCardFontManager.cpp
++++ b/lib/EpdFont/SdCardFontManager.cpp
+@@ -1,5 +1,7 @@
+ #include "SdCardFontManager.h"
+ 
++#include <BenchSwitch.h>
++
+ #if CROSSINK_SCALABLE_FONTS
+ #include <FtFont.h>
+ #endif
+@@ -404,7 +406,7 @@ bool SdCardFontManager::loadDictionaryFamily(const SdCardFontFamilyInfo& family,
+ bool SdCardFontManager::loadScalable(const SdCardFontFamilyInfo& family, GfxRenderer& renderer, uint8_t size,
+                                      const freeink::font::FtFont::RenderOptions& renderOptions, const bool temporary) {
+   lastLoadHadIntegrityWarning_ = false;
+-  if (loadedFamilyName_ != family.name || !scalable_[0] || (!temporary && temporaryScalable_)) {
++  if (loadedFamilyName_ != family.name || !scalable_[0] || (!temporary && temporaryScalable_) || needsReopen()) {
+     unloadAll(renderer);
+     size_t totalBytes = 0;
+     size_t faceCount = 0;
+@@ -433,7 +435,11 @@ bool SdCardFontManager::loadScalable(const SdCardFontFamilyInfo& family, GfxRend
+       --faceCount;
+       auto font = makeUniqueNoThrow<HalScalableFont>();
+       const auto mode = temporary ? HalScalableFont::FileMode::Temporary : HalScalableFont::FileMode::Auto;
+-      if (!font || !font->openFile(file.path.c_str(), remaining, renderOptions, mode, faceCount)) {
++      // Many pages use no bold or italic. Once a style is known, a wake leaves
++      // its outlines on the card until a page needs them.
++      const bool postponed = bench::on(bench::Load) && font && !temporary && style && scalable_[0] &&
++                             font->openRemembered(style - 1, file.path.c_str(), remaining, renderOptions, faceCount);
++      if (!font || (!postponed && !font->openFile(file.path.c_str(), remaining, renderOptions, mode, faceCount))) {
+         lastLoadHadIntegrityWarning_ = font && font->integrityMismatch() && font->lastFailureLooksLikeFontData();
+         LOG_ERR("SDMGR", "Cannot load TTF face: %s", file.path.c_str());
+         unloadAll(renderer);
+@@ -474,6 +480,14 @@ bool SdCardFontManager::loadScalable(const SdCardFontFamilyInfo& family, GfxRend
+     return false;
+   }
+   loadedPointSize_ = size;
+-  return temporary || registerScalableContentSizes(renderer);
++  if (temporary) return true;
++  if (!registerScalableContentSizes(renderer)) return false;
++  for (unsigned style = 1; style < 4 && bench::on(bench::Load); ++style)
++    if (scalable_[style]) scalable_[style]->remember(style - 1);
++  return true;
++}
++bool SdCardFontManager::needsReopen() const {
++  return std::any_of(std::begin(scalable_), std::end(scalable_),
++                     [](const auto& font) { return font && font->needsReopen(); });
+ }
+ #endif
+diff --git a/lib/EpdFont/SdCardFontManager.h b/lib/EpdFont/SdCardFontManager.h
+index 7000a0b91..7b3b16d4b 100644
+--- a/lib/EpdFont/SdCardFontManager.h
++++ b/lib/EpdFont/SdCardFontManager.h
+@@ -109,6 +109,8 @@ class SdCardFontManager {
+   }
+ 
+ #if CROSSINK_SCALABLE_FONTS
++  // A style's postponed outlines could not be read, so the family must reload.
++  bool needsReopen() const;
+   // Update the resident faces without rereading their TTF files. Existing
+   // renderer registrations are replaced because metrics and cache identity
+   // depend on these options.
+diff --git a/lib/EpdFont/SdCardFontRegistry.cpp b/lib/EpdFont/SdCardFontRegistry.cpp
+index 2dbaea6b2..f9a9c0d18 100644
+--- a/lib/EpdFont/SdCardFontRegistry.cpp
++++ b/lib/EpdFont/SdCardFontRegistry.cpp
+@@ -523,6 +523,9 @@ bool SdCardFontRegistry::needsRefresh() const {
+ 
+ void SdCardFontRegistry::invalidateIndex() {
+   indexGeneration.fetch_add(1, std::memory_order_acq_rel);
++#if CROSSINK_SCALABLE_FONTS
++  HalScalableFont::forgetRemembered();
++#endif
+   if (Storage.exists(fontcatalog::Path) && !Storage.remove(fontcatalog::Path))
+     LOG_ERR("SDREG", "Could not invalidate font index");
+ }
+diff --git a/lib/Epub/Epub.cpp b/lib/Epub/Epub.cpp
+index 624b1ef02..493c42e6c 100644
+--- a/lib/Epub/Epub.cpp
++++ b/lib/Epub/Epub.cpp
+@@ -36,6 +36,7 @@
+ #include "Epub/image/OptimizerIndex.h"
+ #include "Epub/image/PxcHeaderSink.h"
+ #include "Epub/parsers/AdobeFontObfuscation.h"
++#include "Epub/parsers/ChapterHtmlSlimParser.h"
+ #include "Epub/parsers/ContainerParser.h"
+ #include "Epub/parsers/ContentOpfParser.h"
+ #include "Epub/parsers/TocNavParser.h"
+@@ -871,9 +872,13 @@ bool Epub::parseChapterStylesheet(CssParser& parser, const std::string& path, co
+   return false;
+ }
+ 
++#include <BenchSwitch.h>
++static uint64_t benchIdentity;
+ std::unique_ptr<CssParser> Epub::loadChapterCss(const std::string& htmlPath, const std::string& chapterHref,
+                                                 const CssParser::CacheLoadMode mode, size_t fullSize,
+                                                 const ExtendChapterCssInput extend, void* context) const {
++  // Any styles kept from measuring the book are for the first chapter only.
++  ReusableCss openingCss = std::move(openingCss_);
+   FsFile html;
+   if (!Storage.openFileForRead("EBP", htmlPath, html)) return nullptr;
+   if (!extend) fullSize = html.size();
+@@ -922,7 +927,16 @@ std::unique_ptr<CssParser> Epub::loadChapterCss(const std::string& htmlPath, con
+     return nullptr;
+   }
+   if (links.tooMany) LOG_ERR("EBP", "XHTML stylesheet link limit reached: %s", chapterHref.c_str());
+-  if (links.paths.empty()) {
++  auto loaded = loadLinkedCss(links.paths, mode, openingCss);
++  benchIdentity = openingCss.identity;
++  return loaded;
++}
++
++std::unique_ptr<CssParser> Epub::loadLinkedCss(const std::vector<std::string>& paths,
++                                               const CssParser::CacheLoadMode mode, ReusableCss& reusable) const {
++  const uint64_t reusableIdentity = std::exchange(reusable.identity, 0);
++  auto reusableParser = std::move(reusable.parser);
++  if (paths.empty()) {
+     // An empty parser still enables inline style attributes.
+     return makeCssParserNoThrow({});
+   }
+@@ -930,7 +944,7 @@ std::unique_ptr<CssParser> Epub::loadChapterCss(const std::string& htmlPath, con
+   // Share the compiled sheet set across chapters with the same links in the
+   // same order. Include separators so differently split path lists cannot alias.
+   uint64_t hash = 14695981039346656037ULL;
+-  for (const auto& path : links.paths) {
++  for (const auto& path : paths) {
+     for (const unsigned char byte : path) hash = (hash ^ byte) * 1099511628211ULL;
+     hash *= 1099511628211ULL;
+   }
+@@ -938,6 +952,9 @@ std::unique_ptr<CssParser> Epub::loadChapterCss(const std::string& htmlPath, con
+   if (CssCacheSource::read(filepath, CssParser::CSS_CACHE_VERSION, CssParser::maxSourceBytes(), source)) {
+     for (const auto value : source) hash = (hash ^ value) * 1099511628211ULL;
+   }
++  reusable.identity = hash;
++  if (reusableParser && reusableIdentity == hash) return reusableParser;
++  reusableParser.reset();
+   char suffix[17];
+   snprintf(suffix, sizeof(suffix), "%016llx", static_cast<unsigned long long>(hash));
+   const auto cacheDir = cachePath + "/chapter_css/i" + suffix;
+@@ -954,7 +971,7 @@ std::unique_ptr<CssParser> Epub::loadChapterCss(const std::string& htmlPath, con
+   }
+   parser->allowDiskCompilation();
+   size_t remainingImports = 64;
+-  for (const auto& path : links.paths) {
++  for (const auto& path : paths) {
+     if (!parseChapterStylesheet(*parser, path, cacheDir, remainingImports)) {
+       if (!parser->ruleLimitReached()) return nullptr;
+       break;
+@@ -1484,6 +1501,212 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss, const XLoc
+   return true;
+ }
+ 
++bool Epub::measureBodyTextOld(const int spineIndex, const size_t sampleBytes, ReusableCss& reusableCss,
++                           EpubBodyTextSize& size, bool& reachedEnd) const {
++  // The start of a chapter is enough, and avoids unpacking a long one twice.
++  class PrefixFile final : public Print {
++   public:
++    PrefixFile(FsFile& file, const size_t limit) : file(file), remaining(limit) {}
++    size_t write(const uint8_t byte) override { return write(&byte, 1); }
++    size_t write(const uint8_t* bytes, const size_t length) override {
++      const size_t wanted = std::min(length, remaining);
++      const size_t written = file.write(bytes, wanted);
++      remaining -= written;
++      failed = failed || written != wanted;
++      return written;
++    }
++    bool full() const { return remaining == 0; }
++    bool failed = false;
++
++   private:
++    FsFile& file;
++    size_t remaining;
++  };
++
++  const auto href = getSpineItem(spineIndex).href;
++  const auto path = cachePath + "/.body_text.html";
++  FsFile file;
++  if (href.empty() || !Storage.openFileForWrite("EBP", path, file)) return false;
++  PrefixFile output(file, sampleBytes);
++  const bool streamed = readItemContentsToStream(href, output, 1024, StreamEarlyStop::Immediate);
++  bool ok = file.close() && streamed && !output.failed;
++  if (ok) {
++    openingCss_ = std::move(reusableCss);
++    auto css = loadChapterCss(path, href, CssParser::CacheLoadMode::PrioritizeLayoutHeap);
++    reusableCss.identity = benchIdentity;
++    ok = css && ChapterHtmlSlimParser::measureBodyText(path, *css, size);
++    if (ok) reusableCss.parser = std::move(css);
++  }
++  reachedEnd = !output.full();
++  Storage.remove(path.c_str());
++  return ok;
++}
++
++bool Epub::measureBodyText(const int spineIndex, const size_t sampleBytes, ReusableCss& reusableCss,
++                           EpubBodyTextSize& size, bool& reachedEnd) const {
++  // The start of a chapter is enough, and is small enough to keep off the SD card.
++  class Sample final : public Print {
++   public:
++    explicit Sample(const size_t limit) : limit(limit), bytes(makeUniqueNoThrow<char[]>(limit)) {}
++    size_t write(const uint8_t byte) override { return write(&byte, 1); }
++    size_t write(const uint8_t* source, const size_t length) override {
++      const size_t wanted = std::min(length, limit - used);
++      memcpy(bytes.get() + used, source, wanted);
++      used += wanted;
++      return wanted;
++    }
++    const size_t limit;
++    const std::unique_ptr<char[]> bytes;
++    size_t used = 0;
++  } sample(sampleBytes);
++  if (!sample.bytes) {
++    LOG_ERR("EBP", "OOM: %u-byte text sample", static_cast<unsigned>(sampleBytes));
++    return false;
++  }
++
++  const auto href = getSpineItem(spineIndex).href;
++  if (href.empty() || !readItemContentsToStream(href, sample, 1024, StreamEarlyStop::Immediate)) return false;
++  reachedEnd = sample.used < sample.limit;
++  const std::string_view html(sample.bytes.get(), sample.used);
++
++  const auto slash = href.find_last_of('/');
++  const auto base = slash == std::string::npos ? std::string_view{} : std::string_view(href).substr(0, slash + 1);
++  ChapterStylesheets links{XML_ParserCreate(nullptr), base, {}};
++  if (!links.parser) {
++    LOG_ERR("EBP", "Could not allocate XHTML stylesheet probe");
++    return false;
++  }
++  XML_SetUserData(links.parser, &links);
++  XML_SetElementHandler(links.parser, ChapterStylesheets::start, ChapterStylesheets::end);
++  const bool linksRead =
++      XML_Parse(links.parser, html.data(), static_cast<int>(html.size()), XML_TRUE) == XML_STATUS_OK ||
++      XML_GetErrorCode(links.parser) != XML_ERROR_NO_MEMORY;
++  XML_ParserFree(links.parser);
++  if (!linksRead) return false;
++
++  auto css = loadLinkedCss(links.paths, CssParser::CacheLoadMode::PrioritizeLayoutHeap, reusableCss);
++  const bool ok = css && ChapterHtmlSlimParser::measureBodyText(html, *css, size);
++  if (ok) reusableCss.parser = std::move(css);
++  return ok;
++}
++
++void Epub::ensureBodyTextScale() {
++  // One attempt per open, so the size cannot change halfway through a session.
++  if (bodyTextMeasured_) return;
++  bodyTextMeasured_ = true;
++
++  struct Record {
++    CssCacheSource::Identity source{};
++    std::array<uint16_t, EpubBodyTextSize::LOOKUPS> scales{};
++  } record;
++  static_assert(sizeof(Record) == 7 * sizeof(uint32_t));
++  constexpr uint32_t recordMagic = 0x42545302;  // "BTS", version 2
++  const auto validScale = [](const uint16_t scale) {
++    return EpubBodyTextSize::size(scale) > 0 && EpubBodyTextSize::size(scale) <= 8 * 256;
++  };
++  const auto recordPath = cachePath + "/body_text.bin";
++  CssCacheSource::Identity source{};
++  const bool sourceKnown =
++      CssCacheSource::read(filepath, CssParser::CSS_CACHE_VERSION, CssParser::maxSourceBytes(), source);
++  source[0] = recordMagic;
++  FsFile file;
++  if (sourceKnown && Storage.exists(recordPath.c_str()) && Storage.openFileForRead("EBP", recordPath, file)) {
++    const bool valid = file.size() == sizeof(record) && file.read(&record, sizeof(record)) == sizeof(record);
++    file.close();
++    if (valid && record.source == source && std::all_of(record.scales.begin(), record.scales.end(), validScale)) {
++      bodyTextScales_ = record.scales;
++      return;
++    }
++  }
++
++  const int spineCount = getSpineItemsCount();
++  const size_t bookSize = getBookSize();
++  if (spineCount <= 0 || bookSize == 0) return;
++
++  // Sample the middle of the book, away from front matter and notes. A normal size
++  // there settles it; any other must be confirmed by another chapter.
++  const uint32_t started = millis();
++  constexpr uint32_t minProseBytes = 1000;
++  std::array<int, 3> chapters{-1, -1, -1};
++  std::array<EpubBodyTextSize, 3> samples{};
++  std::array<EpubBodyTextSize, 3> shortSamples{};  // Used only if every chapter is short, as in some poetry.
++  std::array<uint16_t, EpubBodyTextSize::LOOKUPS> found{};
++  ReusableCss css;
++  size_t sampleCount = 0, shortCount = 0;
++  bool complete = true;
++  const auto settled = [&found] { return std::find(found.begin(), found.end(), 0) == found.end(); };
++  for (size_t position = 0; position < chapters.size() && !settled(); ++position) {
++    constexpr uint8_t quarters[] = {2, 1, 3};
++    const size_t target = bookSize / 4 * quarters[position];
++    int low = 0, high = spineCount - 1;
++    while (low < high) {
++      const int middle = low + (high - low) / 2;
++      if (getCumulativeSpineItemSize(middle) > target)
++        high = middle;
++      else
++        low = middle + 1;
++    }
++    if (std::find(chapters.begin(), chapters.end(), low) != chapters.end()) continue;
++    chapters[position] = low;
++    EpubBodyTextSize size;
++    bool measured = false, reachedEnd = false;
++    // Read more only when a long header or heavy markup leaves too little prose to judge.
++    for (const size_t sampleBytes : {8 * 1024, 64 * 1024}) {
++      EpubBodyTextSize sampled;
++      // If there is no memory for the longer sample, judge by the shorter one.
++      if (!(bench::on(bench::Memory) ? measureBodyText(low, sampleBytes, css, sampled, reachedEnd)
++                                     : measureBodyTextOld(low, sampleBytes, css, sampled, reachedEnd)))
++        break;
++      measured = true;
++      size = sampled;
++      if (reachedEnd || size.bytes >= minProseBytes) break;
++    }
++    if (!measured) {
++      LOG_ERR("EBP", "Could not measure the book's text size in spine item %d", low);
++      complete = false;
++      continue;
++    }
++    if (size.bytes < minProseBytes) {
++      if (size.bytes) shortSamples[shortCount++] = size;
++      continue;
++    }
++    samples[sampleCount] = size;
++    for (size_t lookup = 0; lookup < found.size(); ++lookup) {
++      const auto scale = size.scales[lookup];
++      bool agreed = sampleCount == 0 && scale == 256;
++      for (size_t i = 0; i < sampleCount; ++i) agreed = agreed || samples[i].scales[lookup] == scale;
++      if (agreed && !found[lookup]) found[lookup] = scale;
++    }
++    ++sampleCount;
++  }
++  // Without agreement, a chapter that could not be read may still settle it next time.
++  if (!settled() && !complete) return;
++  // Otherwise the chapter nearest the normal size decides, so normal chapters stay normal.
++  const auto& judged = sampleCount ? samples : shortSamples;
++  const size_t judgedCount = sampleCount ? sampleCount : shortCount;
++  for (size_t lookup = 0; lookup < found.size(); ++lookup) {
++    if (found[lookup]) continue;
++    const auto change = [lookup](const EpubBodyTextSize& sample) {
++      return std::abs(EpubBodyTextSize::size(sample.scales[lookup]) - 256);
++    };
++    const auto nearest = std::min_element(judged.begin(), judged.begin() + judgedCount,
++                                          [&](const auto& a, const auto& b) { return change(a) < change(b); });
++    found[lookup] = judgedCount ? nearest->scales[lookup] : 256;
++  }
++  bodyTextScales_ = found;
++  // The first chapter usually links the same styles. Without PSRAM, free them for the fonts instead.
++  if (bench::on(bench::Keep) && psramHeapAvailable()) openingCss_ = std::move(css);
++  LOG_DBG("EBP", "Book text size: %04x, Balanced %04x (%lu ms)", static_cast<unsigned>(found[0]),
++          static_cast<unsigned>(found[1]), static_cast<unsigned long>(millis() - started));
++
++  if (!sourceKnown) return;
++  record.source = source;
++  record.scales = found;
++  if (!Storage.openFileForWrite("EBP", recordPath, file)) return;
++  const bool written = file.write(&record, sizeof(record)) == sizeof(record) && file.sync();
++  if (!file.close() || !written) Storage.remove(recordPath.c_str());
++}
++
+ bool Epub::ensureCssCache() {
+   if (!cssParser) {
+     cssParser = makeCssParserNoThrow(cachePath);
+diff --git a/lib/Epub/Epub.h b/lib/Epub/Epub.h
+index a3b6fe3dd..3a3584422 100644
+--- a/lib/Epub/Epub.h
++++ b/lib/Epub/Epub.h
+@@ -14,6 +14,7 @@
+ 
+ #include "../GfxRenderer/ImageToneProfile.h"
+ #include "Epub/BookMetadataCache.h"
++#include "Epub/EpubBodyTextSize.h"
+ #include "Epub/EpubCancellation.h"
+ #include "Epub/css/CssParser.h"
+ #include "Epub/image/PxcV2.h"
+@@ -130,6 +131,8 @@ class Epub {
+   mutable ZipDirectoryCache zipDirectoryCache;
+   OpenFailure lastLoadFailure = OpenFailure::None;
+   bool sourceSpineMapDeclared = false;
++  bool bodyTextMeasured_ = false;
++  std::array<uint16_t, EpubBodyTextSize::LOOKUPS> bodyTextScales_{256, 256};
+   enum class CssParseStatus : uint8_t {
+     Failed,
+     Partial,
+@@ -307,9 +310,27 @@ class Epub {
+   // Load or build the CSS rule cache on demand when the reader enables
+   // publisher styles after opening a book with CSS loading skipped.
+   bool ensureCssCache();
++  // Finds the size most of the book's prose is styled at, once per book. Call before
++  // layout; until then, and when it cannot be measured, bodyTextScale() is 256.
++  void ensureBodyTextScale();
++  uint16_t bodyTextScale(const EpubRenderMode mode) const {
++    return mode == EpubRenderMode::Light ? 256 : bodyTextScales_[EpubBodyTextSize::lookup(mode)];
++  }
+   int resolveHrefToSpineIndex(const std::string& href, int sourceSpineIndex) const;
+ 
+  private:
++  // Styles kept from one chapter, for the next one if it links the same stylesheets.
++  struct ReusableCss {
++    std::unique_ptr<CssParser> parser;
++    uint64_t identity = 0;  // Zero when the last chapter linked none.
++  };
++  mutable ReusableCss openingCss_;
++  std::unique_ptr<CssParser> loadLinkedCss(const std::vector<std::string>& paths, CssParser::CacheLoadMode mode,
++                                           ReusableCss& reusable) const;
++  bool measureBodyTextOld(int spineIndex, size_t sampleBytes, ReusableCss& css, EpubBodyTextSize& size,
++                          bool& reachedEnd) const;
++  bool measureBodyText(int spineIndex, size_t sampleBytes, ReusableCss& css, EpubBodyTextSize& size,
++                       bool& reachedEnd) const;
+   std::string getCachedCoverImagePath(const std::string& coverImageHref) const;
+   bool ensureCachedCoverImage(const std::string& coverImageHref, std::string& outPath) const;
+   bool generateThumbBmpInternal(int width, int height, bool adaptiveContain, const GfxRenderer* renderer,
+diff --git a/lib/Epub/Epub/EpubBodyTextSize.h b/lib/Epub/Epub/EpubBodyTextSize.h
+new file mode 100644
+index 000000000..5b4e7a2b0
+--- /dev/null
++++ b/lib/Epub/Epub/EpubBodyTextSize.h
+@@ -0,0 +1,22 @@
++#pragma once
++
++#include <array>
++#include <cstddef>
++#include <cstdint>
++
++#include "EpubRenderMode.h"
++
++// The size layout gives most of the prose, where 256 is the reader's own size.
++// Dividing by it makes the main text match that size.
++// Balanced mode ignores some CSS rules, so each lookup has its own answer.
++struct EpubBodyTextSize {
++  static constexpr size_t LOOKUPS = 2;
++  // Added when html is smaller than the reader's size, usually to make rem units
++  // convenient. Such books need sizes resolved before the smallest size is applied.
++  static constexpr uint16_t SMALL_ROOT = 0x8000;
++  static constexpr uint16_t size(const uint16_t scale) { return scale & ~SMALL_ROOT; }
++  static constexpr size_t lookup(const EpubRenderMode mode) { return mode == EpubRenderMode::CrossInkDefault ? 0 : 1; }
++
++  std::array<uint16_t, LOOKUPS> scales{256, 256};
++  uint32_t bytes = 0;  // Prose bytes measured; zero means there was nothing to judge.
++};
+diff --git a/lib/Epub/Epub/Section.cpp b/lib/Epub/Epub/Section.cpp
+index c44c95545..d28f7503f 100644
+--- a/lib/Epub/Epub/Section.cpp
++++ b/lib/Epub/Epub/Section.cpp
+@@ -39,8 +39,15 @@ constexpr uint8_t SECTION_FILE_PARTIAL_VERSION = 0xA6;
+ constexpr uint32_t SHAPING_STAMP_MAGIC = 0x31524853;  // "SHR1"
+ constexpr uint32_t SHAPING_STAMP_BYTES = 7 * sizeof(uint32_t);
+ 
+-uint32_t wordLayoutIdentity(const ReaderRenderSpec& spec, const std::string& language) {
+-  uint32_t identity = spec.hyphenationEnabled ? Hyphenator::patternIdentity(language) : 0u;
++// The parser and the cache identity must agree, so both take the size from here.
++uint16_t bodyTextScale(const ReaderRenderSpec& spec, const Epub& epub) {
++  return spec.embeddedStyle ? epub.bodyTextScale(spec.renderMode) : 256;
++}
++
++uint32_t wordLayoutIdentity(const ReaderRenderSpec& spec, const Epub& epub) {
++  uint32_t identity = spec.hyphenationEnabled ? Hyphenator::patternIdentity(epub.getLanguage()) : 0u;
++  // Only books with smaller main text change size, so other cached layouts stay valid.
++  if (const auto scale = bodyTextScale(spec, epub); scale != 256) identity ^= 0x42540000u | scale;
+   if (spec.focusReadingEnabled) identity ^= FocusReading::LAYOUT_IDENTITY;
+   // Older cached pages added paragraph spacing at explicit HTML line breaks.
+   // Complete and suspended layouts without that setting are unchanged.
+@@ -74,6 +81,12 @@ shaping_recovery::Readiness shapingReadiness() {
+   return {ESP.getFreeHeap(), ESP.getMaxAllocHeap(), flash};
+ }
+ 
++bool fontReadyForLayout(const GfxRenderer& renderer, const int fontId) {
++  if (renderer.prepareFontForLayout(fontId)) return true;
++  LOG_ERR("SCT", "Reader font style unavailable; not building a layout");
++  return false;
++}
++
+ bool writeShapingStamp(HalFile& output, const shaping_recovery::Failures& failures,
+                        const shaping_recovery::Readiness& readiness) {
+   const uint32_t flags = uint32_t(failures.degraded) | (uint32_t(readiness.flash) << 1) |
+@@ -457,7 +470,7 @@ bool Section::writeSectionFileHeader(const ReaderRenderSpec& spec) {
+          serialization::tryWritePod(file, spec.viewportWidth) &&
+          serialization::tryWritePod(file, spec.viewportHeight) &&
+          serialization::tryWritePod(file, spec.hyphenationEnabled) &&
+-         serialization::tryWritePod(file, wordLayoutIdentity(spec, epub->getLanguage())) &&
++         serialization::tryWritePod(file, wordLayoutIdentity(spec, *epub)) &&
+          serialization::tryWritePod(file, spec.embeddedStyle) &&
+          serialization::tryWritePod(file, spec.imageRendering) &&
+          serialization::tryWritePod(file, spec.focusReadingEnabled) &&
+@@ -569,7 +582,7 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec, bool* layoutMismatch
+         changed(spec.paragraphAlignment != fileParagraphAlignment, "alignment") ||
+         changed(spec.viewportWidth != fileViewportWidth || spec.viewportHeight != fileViewportHeight, "page size") ||
+         changed(spec.hyphenationEnabled != fileHyphenationEnabled, "hyphenation") ||
+-        changed(fileWordLayoutIdentity != wordLayoutIdentity(spec, epub->getLanguage()), "word layout") ||
++        changed(fileWordLayoutIdentity != wordLayoutIdentity(spec, *epub), "word layout") ||
+         changed(spec.embeddedStyle != fileEmbeddedStyle, "book styles") ||
+         changed(spec.imageRendering != fileImageRendering, "images") ||
+         changed(spec.focusReadingEnabled != fileFocusReadingEnabled, "Focus Reading") ||
+@@ -781,7 +794,7 @@ std::string Section::layoutDirectory(const Epub& epub, int spineIndex) {
+ }
+ 
+ std::array<uint32_t, 3> Section::completedLayoutIdentity(const Epub& epub, const ReaderRenderSpec& spec) {
+-  return {SECTION_FILE_VERSION, readerRenderSpecSignature(spec), wordLayoutIdentity(spec, epub.getLanguage())};
++  return {SECTION_FILE_VERSION, readerRenderSpecSignature(spec), wordLayoutIdentity(spec, epub)};
+ }
+ 
+ bool Section::collectPreparedFaces(uint32_t& faces) const {
+@@ -824,6 +837,7 @@ bool Section::discardRelayoutPreview() const {
+ bool Section::createSectionFile(const ReaderRenderSpec& spec, const std::function<void()>& popupFn,
+                                 bool* imagesWereSuppressed, bool* layoutAbortedForLowMemory,
+                                 const SectionBuildOptions buildOptions) {
++  if (!fontReadyForLayout(renderer, spec.fontId)) return false;
+   const bool relayoutPreview = buildOptions.relayoutPreviewParagraph != 0;
+   if (relayoutPreview &&
+       (!buildOptions.previewMaxPages || buildOptions.previewAnchor || !hasHtmlCache() || !discardRelayoutPreview()))
+@@ -1102,6 +1116,7 @@ bool Section::createSectionFile(const ReaderRenderSpec& spec, const std::functio
+       embeddedStyle, contentBase, imageBasePath, imageRendering, std::move(tocAnchors), popupFn, cssParser.get(),
+       renderMode, buildOptions.previewAnchor ? std::string(buildOptions.previewAnchor) : std::string{},
+       buildOptions.previewMaxPages, true, spec.characterSpacing);
++  visitor.setBodyTextScale(bodyTextScale(spec, *epub));
+   visitor.setTrackMalformedInputCrc(previousCacheCandidate);
+   visitor.setRelayoutPreviewParagraph(buildOptions.relayoutPreviewParagraph, buildOptions.previewStartOffset);
+   Hyphenator::setPreferredLanguage(epub->getLanguage());
+@@ -1304,6 +1319,7 @@ bool Section::startBuild(const ReaderRenderSpec& spec, const SectionBuildOptions
+     return true;
+   };
+   if (cancelBuild()) return false;
++  if (!fontReadyForLayout(renderer, spec.fontId)) return false;
+ 
+   const int fontId = spec.fontId;
+   const float lineCompression = spec.lineCompression;
+@@ -1578,6 +1594,7 @@ bool Section::startBuild(const ReaderRenderSpec& spec, const SectionBuildOptions
+   }
+ 
+   BuildContext* ctxPtr = ctx.get();
++  ctx->fontId = fontId;
+   ctx->parser = makeUniqueNoThrow<ChapterHtmlSlimParser>(
+       *epub, ctxPtr->parsePath, renderer, fontId, lineCompression, extraParagraphSpacing, forceParagraphIndents,
+       paragraphAlignment, viewportWidth, viewportHeight, hyphenationEnabled, focusReadingEnabled, guideReadingEnabled,
+@@ -1631,6 +1648,7 @@ bool Section::startBuild(const ReaderRenderSpec& spec, const SectionBuildOptions
+   build_->parser->setAutoFitLineSpacing(spec.autoFitLineSpacing);
+   build_->parser->setPaginateNavigationLinks(buildOptions.paginateNavigationLinks);
+   build_->parser->setPublisherFonts(spec.publisherFonts);
++  build_->parser->setBodyTextScale(bodyTextScale(spec, *epub));
+   build_->parser->setTrackMalformedInputCrc(previousCacheCandidate);
+   build_->parser->setDeferAdvancePrewarm(buildOptions.deferAdvancePrewarm);
+   // An extension must regenerate the same prefix as its committed pages.
+@@ -1682,6 +1700,14 @@ bool Section::buildSomeMore(const int maxPages, const bool singleParseStep) {
+     LOG_ERR("SCT", "buildSomeMore called with no active build");
+     return false;
+   }
++  // A dictionary lookup can reload the reader font while this build is paused.
++  if (!fontReadyForLayout(renderer, build_->fontId)) {
++    if (builtPageCount_ > 0 || partial_)
++      suspendBuild();
++    else
++      abandonBuild();
++    return false;
++  }
+   // Pace on pages laid out by THIS build, not pageCount: during a rebuild over a partial,
+   // pageCount stays pinned at the partial's watermark until the build passes it, which
+   // would otherwise turn one "small" chunk into a blocking rebuild of the whole watermark.
+diff --git a/lib/Epub/Epub/Section.h b/lib/Epub/Epub/Section.h
+index 856554fe5..ae056c028 100644
+--- a/lib/Epub/Epub/Section.h
++++ b/lib/Epub/Epub/Section.h
+@@ -67,6 +67,7 @@ class Section {
+     BuildContext();
+     ~BuildContext();
+ 
++    int fontId = 0;
+     std::unique_ptr<StagedChapter> stagedChapter;
+     std::unique_ptr<CssParser> cssParser;
+     std::unique_ptr<ChapterHtmlSlimParser> parser;
+diff --git a/lib/Epub/Epub/css/CssParser.cpp b/lib/Epub/Epub/css/CssParser.cpp
+index e1ec402f3..118ca8b66 100644
+--- a/lib/Epub/Epub/css/CssParser.cpp
++++ b/lib/Epub/Epub/css/CssParser.cpp
+@@ -1995,7 +1995,7 @@ CssParser::CacheStatus CssParser::inspectCache() const {
+   return (flags & CSS_CACHE_FLAG_PARTIAL) != 0 ? CacheStatus::Partial : CacheStatus::Complete;
+ }
+ 
+-std::array<uint16_t, 2> CssParser::contentFontSizeScales() const {
++std::array<uint16_t, 2> CssParser::contentFontSizeScales(const uint16_t bodyScale) const {
+   constexpr std::array<uint16_t, 2> defaults{512, 192};
+   if (cachePath.empty()) return defaults;
+   FsFile file;
+@@ -2021,7 +2021,7 @@ std::array<uint16_t, 2> CssParser::contentFontSizeScales() const {
+               (length == 2 || prefix[2] == '.' || prefix[2] == '#');
+     return true;
+   };
+-  const auto readStyle = [&file, &hints](const bool heading) {
++  const auto readStyle = [&file, &hints, bodyScale](const bool heading) {
+     CssStyle style;
+     if (!readCssStylePayload(file, style)) return false;
+     if (!style.hasFontSize()) return true;
+@@ -2042,7 +2042,11 @@ std::array<uint16_t, 2> CssParser::contentFontSizeScales() const {
+       default:
+         return true;
+     }
+-    if (!std::isfinite(scale) || scale <= 0 || scale == 1.0f) return true;
++    // Text styled at the book's main size uses the already loaded reader font.
++    if (!std::isfinite(scale) || scale <= 0 || scale == 1.0f ||
++        static_cast<uint16_t>(std::min(scale, 8.0f) * 256.0f + 0.5f) == bodyScale)
++      return true;
++    if (bodyScale) scale *= 256.0f / bodyScale;
+     const auto fixed = static_cast<uint16_t>(std::clamp(scale * 256.0f + 0.5f, 46.0f, 1408.0f));
+     const unsigned bucket = std::clamp<unsigned>((unsigned(fixed) * 12 + 128) / 256, 8, 44) - 8;
+     auto& hint = hints[bucket];
+diff --git a/lib/Epub/Epub/css/CssParser.h b/lib/Epub/Epub/css/CssParser.h
+index 4e4243ee6..ad74b34f2 100644
+--- a/lib/Epub/Epub/css/CssParser.h
++++ b/lib/Epub/Epub/css/CssParser.h
+@@ -201,7 +201,7 @@ class CssParser {
+   // Estimate the two most useful non-body bitmap sizes from cached stylesheet
+   // declarations without hydrating rules. Heading selectors take priority.
+   // Values use 1/256 em; absent/invalid CSS retains the default size policy.
+-  std::array<uint16_t, 2> contentFontSizeScales() const;
++  std::array<uint16_t, 2> contentFontSizeScales(uint16_t bodyScale = 256) const;
+ 
+   /**
+    * True when the last loaded/saved cache is a usable but incomplete CSS parse.
+diff --git a/lib/Epub/Epub/parsers/ChapterHtmlSlimParser.cpp b/lib/Epub/Epub/parsers/ChapterHtmlSlimParser.cpp
+index 4b9b143df..0831df6f3 100644
+--- a/lib/Epub/Epub/parsers/ChapterHtmlSlimParser.cpp
++++ b/lib/Epub/Epub/parsers/ChapterHtmlSlimParser.cpp
+@@ -254,11 +254,123 @@ bool attributeContainsToken(const char* value, const char* token) {
+   return false;
+ }
+ 
++bool isHeaderOrBlock(const char* name) {
++  return matches(name, HEADER_TAGS, std::size(HEADER_TAGS)) || matches(name, BLOCK_TAGS, std::size(BLOCK_TAGS)) ||
++         strcmp(name, "caption") == 0;
++}
++
+ namespace {
+ 
++// Resolves font-size as a multiple of CSS medium, which maps to the reader's size.
++float publisherFontScale(const CssStyle& css, const char* tag, const float parent, const float root,
++                         bool& normalizedBody) {
++  normalizedBody = false;
++  float scale = parent;
++  if (tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6' && tag[2] == '\0') {
++    static constexpr float headingScale[] = {2.0f, 1.5f, 1.17f, 1.0f, 0.83f, 0.67f};
++    scale *= headingScale[tag[1] - '1'];
++  }
++  if (!css.hasFontSize()) return std::isfinite(scale) ? scale : parent;
++  const auto& size = css.fontSize;
++  float medium = 1.0f;
++  switch (size.unit) {
++    case CssUnit::Em:
++      scale = parent * size.value();
++      break;
++    case CssUnit::Rem:
++      scale = root * size.value();
++      break;
++    case CssUnit::Percent:
++      medium = 100.0f;
++      scale = parent * size.value() / medium;
++      break;
++    // Reader zoom: CSS medium (16px/12pt) maps to the user's body size.
++    case CssUnit::Points:
++      medium = 12.0f;
++      scale = size.value() / medium;
++      break;
++    case CssUnit::Pixels:
++      medium = 16.0f;
++      scale = size.value() / medium;
++      break;
++  }
++  if (!std::isfinite(scale)) return parent;
++  // Keep a publisher's smaller body declaration from reducing the reader's
++  // selected size. Resolve the cascade and units first; leave html/rem roots,
++  // descendants, and explicit body sizes >= 100%/1em/medium alone.
++  if (strcmp(tag, "body") == 0 && scale < 1.0f && size.value() < medium) {
++    normalizedBody = true;
++    return 1.0f;
++  }
++  return scale;
++}
++
+ // A prefix scan identifies paragraph-defined body fonts before any pages are laid out.
+ constexpr size_t BODY_FONT_SCAN_BYTES = 64 * 1024;
+ 
++// Tallies prose by the size layout would give it with one kind of CSS lookup.
++class BodySizeTally {
++  static constexpr size_t MAX_DEPTH = 16;
++  static constexpr size_t MAX_SIZES = 12;  // Rarer sizes still count toward the total
++  struct Frame {
++    float block = 1.0f;  // Inherited by nested blocks
++    float text = 1.0f;   // Used by text directly inside
++  };
++  struct Usage {
++    uint16_t scale = 0;
++    uint32_t bytes = 0;
++  };
++  std::array<Frame, MAX_DEPTH> frames{};
++  std::array<Usage, MAX_SIZES> usage{};
++  uint32_t total = 0;
++  float root = 1.0f;
++
++ public:
++  void open(const size_t index, const char* tag, const CssStyle& css) {
++    auto& frame = frames[index];
++    frame = index == 0 ? Frame{} : frames[index - 1];
++    // Like layout, drop a size set on an inline or transparent element, such as
++    // section, when a block opens inside it.
++    const bool isRoot = strcmp(tag, "html") == 0;
++    const bool block = isRoot || strcmp(tag, "body") == 0 || isHeaderOrBlock(tag) ||
++                       (strcmp(tag, "span") == 0 && css.hasDisplay() && css.display == CssDisplay::Block);
++    bool normalizedBody;
++    const float parent = block ? frame.block : frame.text;
++    frame.text = std::clamp(publisherFontScale(css, tag, parent, root, normalizedBody), 0.1f, 8.0f);
++    if (block) frame.block = frame.text;
++    if (isRoot) root = frame.text;
++  }
++
++  void add(const size_t index, const uint32_t bytes) {
++    total += bytes;
++    const auto scale = static_cast<uint16_t>(frames[index].text * 256.0f + 0.5f);
++    for (auto& size : usage) {
++      if (size.bytes == 0 || size.scale == scale) {
++        size.scale = scale;
++        size.bytes += bytes;
++        return;
++      }
++    }
++  }
++
++  // The book's text size covers more than half the prose. Failing that, take the
++  // one nearest the normal size that covers a quarter, so normal text stays normal.
++  uint16_t scale() const {
++    uint16_t scale = 0;
++    for (const auto& size : usage) {
++      if (size.bytes > total / 2) {
++        scale = size.scale;
++        break;
++      }
++      if (size.bytes && size.bytes >= total / 4 && (!scale || std::abs(size.scale - 256) < std::abs(scale - 256)))
++        scale = size.scale;
++    }
++    if (!scale) scale = 256;
++    return root < 1.0f ? scale | EpubBodyTextSize::SMALL_ROOT : scale;
++  }
++  uint32_t bytes() const { return total; }
++};
++
+ class BodyFontProbe {
+   static constexpr size_t MAX_DEPTH = 16;
+   static constexpr size_t MAX_FAMILIES = 33;  // 32 embedded faces plus the reader font
+@@ -276,10 +388,12 @@ class BodyFontProbe {
+   };
+   const CssParser& css;
+   const bool useTextFamily;
++  const bool measureSizes;
+   CssStyle resolvedStyle;
+   std::vector<CssAncestorEntry> ancestors;
+   std::array<Frame, MAX_DEPTH> frames{};
+   std::array<Usage, MAX_FAMILIES> usage{};
++  std::array<BodySizeTally, EpubBodyTextSize::LOOKUPS> sizes{};
+   size_t depth = 0;
+   uint32_t rootFamily = 0;
+ 
+@@ -303,6 +417,12 @@ class BodyFontProbe {
+     self.ancestors.push_back({static_cast<int>(index), std::string(name), std::string(classes.substr(0, 255)),
+                               std::string(id.substr(0, 255))});
+     if (!inlineStyle.empty()) style.applyOver(CssParser::parseInlineStyle(inlineStyle));
++    if (self.measureSizes) {
++      self.sizes[0].open(index, name, style);
++      auto simple = self.css.resolveStyle(name, classes);
++      if (!inlineStyle.empty()) simple.applyOver(CssParser::parseInlineStyle(inlineStyle));
++      self.sizes[1].open(index, name, simple);
++    }
+     auto& frame = self.frames[index];
+     frame = index == 0 ? Frame{} : self.frames[index - 1];
+     if (style.defined.fontFamily) frame.family = style.fontFamily;
+@@ -339,6 +459,8 @@ class BodyFontProbe {
+       if (!isWhitespace(text[i])) ++bytes;
+     }
+     if (bytes == 0) return;
++    if (self.measureSizes)
++      for (auto& tally : self.sizes) tally.add(self.depth - 1, bytes);
+     const uint32_t family = self.useTextFamily ? frame.family : frame.paragraphFamily;
+     for (auto& candidate : self.usage) {
+       if (candidate.bytes == 0 || candidate.family == family) {
+@@ -354,8 +476,8 @@ class BodyFontProbe {
+   }
+ 
+  public:
+-  explicit BodyFontProbe(const CssParser& css, const bool useTextFamily = false)
+-      : css(css), useTextFamily(useTextFamily) {
++  explicit BodyFontProbe(const CssParser& css, const bool useTextFamily = false, const bool measureSizes = false)
++      : css(css), useTextFamily(useTextFamily), measureSizes(measureSizes) {
+     ancestors.reserve(MAX_DEPTH);
+   }
+ 
+@@ -372,15 +494,12 @@ class BodyFontProbe {
+         std::max_element(usage.begin(), usage.end(), [](const Usage& a, const Usage& b) { return a.bytes < b.bytes; });
+     return best->bytes ? best->family : (preferParagraph ? 0 : rootFamily);
+   }
++
++  EpubBodyTextSize textSize() const { return {{sizes[0].scale(), sizes[1].scale()}, sizes[0].bytes()}; }
+ };
+ 
+ }  // namespace
+ 
+-bool isHeaderOrBlock(const char* name) {
+-  return matches(name, HEADER_TAGS, std::size(HEADER_TAGS)) || matches(name, BLOCK_TAGS, std::size(BLOCK_TAGS)) ||
+-         strcmp(name, "caption") == 0;
+-}
+-
+ bool isTableStructuralTag(const char* name) {
+   return strcmp(name, "table") == 0 || strcmp(name, "tr") == 0 || strcmp(name, "td") == 0 || strcmp(name, "th") == 0;
+ }
+@@ -418,10 +537,15 @@ void ChapterHtmlSlimParser::applyDirectionToEntry(StyleStackEntry& entry, const
+ 
+ void ChapterHtmlSlimParser::applyInlineFontSize(StyleStackEntry& entry, const CssStyle& css, const char* tag) {
+   if (!embeddedStyle || isLightMode() || tableDepth || isHeaderOrBlock(tag) || !css.hasFontSize()) return;
+-  const auto base = renderer.getFontPointSize(fontId);
+-  if (!base) return;
+-  const float parent =
+-      effectiveInlineFontSize ? effectiveInlineFontSize : renderer.getFontPointSize(currentTextFontId());
++  const float base = renderer.getFontPointSize(fontId) * bodyTextZoom;
++  if (base <= 0) return;
++  float parent = effectiveInlineFontSize ? effectiveInlineFontSize : renderer.getFontPointSize(currentTextFontId());
++  // Do not build on a size already rounded to an available font: with few sizes
++  // installed, text styled on a span would land one size too large.
++  if (exactFontSizes) {
++    const float block = currentTextBlock ? currentTextBlock->getBlockStyle().fontScale / 256.0f : 1.0f;
++    parent = effectiveInlineFontPoints > 0 ? effectiveInlineFontPoints : base * block;
++  }
+   float size = css.fontSize.value();
+   switch (css.fontSize.unit) {
+     case CssUnit::Em:
+@@ -444,6 +568,7 @@ void ChapterHtmlSlimParser::applyInlineFontSize(StyleStackEntry& entry, const Cs
+   const auto points = static_cast<uint8_t>(
+       std::clamp(size + 0.5f, float(ScalableContentMinPointSize), float(ScalableContentMaxPointSize)));
+   entry.fontSize = renderer.getFontPointSize(renderer.getFontIdForSize(fontId, points));
++  entry.fontPoints = size;
+ }
+ 
+ void ChapterHtmlSlimParser::applyInheritedTextStyle(StyleStackEntry& entry, const CssStyle& css) {
+@@ -536,6 +661,7 @@ void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
+   effectiveTextTransform = currentCssStyle.hasTextTransform() ? currentCssStyle.textTransform : CssTextTransform::None;
+   uint32_t family = currentCssStyle.defined.fontFamily ? currentCssStyle.fontFamily : 0;
+   effectiveInlineFontSize = 0;
++  effectiveInlineFontPoints = 0;
+   effectivePreserveWhitespace = currentCssStyle.hasWhiteSpace() && currentCssStyle.preserveWhitespace;
+ 
+   // Apply inline style stack in order
+@@ -574,8 +700,10 @@ void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
+       effectiveSub = entry.sub;
+       if (entry.sub) effectiveSup = false;
+     }
+-    if (entry.fontSize && (blockStyleCount_ == 0 || entry.depth > blockStyleDepths_[blockStyleCount_ - 1]))
++    if (entry.fontSize && (blockStyleCount_ == 0 || entry.depth > blockStyleDepths_[blockStyleCount_ - 1])) {
+       effectiveInlineFontSize = entry.fontSize;
++      effectiveInlineFontPoints = entry.fontPoints;
++    }
+     if (entry.hasWhiteSpace) effectivePreserveWhitespace = entry.preserveWhitespace;
+     if (entry.textTransform != CssTextTransform::Unset) effectiveTextTransform = entry.textTransform;
+     if (entry.hasSmallCaps) {
+@@ -792,18 +920,30 @@ void ChapterHtmlSlimParser::emitBoxSegment(const BoxScope& box, const bool closi
+   currentPage->elements.push_back(std::move(element));
+ }
+ 
+-uint8_t ChapterHtmlSlimParser::dropCapLines(const CssStyle& style) {
++uint8_t ChapterHtmlSlimParser::dropCapLines(const CssStyle& style) const {
+   static_assert(MAX_DROP_CAP_BYTES == PageDropCap::MAX_TEXT_BYTES, "captured drop-cap text must fit a PageDropCap");
+   if (style.defined.initialLetter && style.initialLetter > 0) {
+     return style.initialLetter >= 2 ? style.initialLetter : 0;
+   }
++  // Fixed and rem sizes ignore the surrounding text, so compare them with it.
++  const float text = currentTextBlock ? currentTextBlock->getBlockStyle().fontScale / 256.0f : 1.0f;
+   float em = style.fontSize.value();
+-  if (style.fontSize.unit == CssUnit::Pixels)
+-    em /= 16;
+-  else if (style.fontSize.unit == CssUnit::Points)
+-    em /= 12;
+-  else if (style.fontSize.unit == CssUnit::Percent)
+-    em /= 100;
++  switch (style.fontSize.unit) {
++    case CssUnit::Pixels:
++      em /= 16 * text;
++      break;
++    case CssUnit::Points:
++      em /= 12 * text;
++      break;
++    case CssUnit::Rem:
++      em *= rootFontScale / 256.0f / text;
++      break;
++    case CssUnit::Percent:
++      em /= 100;
++      break;
++    default:
++      break;
++  }
+   const bool large = style.hasFontSize() && em >= 1.5f;
+   if (!large && !(style.defined.floatLeft && style.floatLeft)) return 0;
+   // A floated letter without a size spans three lines; a sized one about its size in ems.
+@@ -1587,53 +1727,16 @@ int ChapterHtmlSlimParser::currentTextFontId() const {
+ }
+ 
+ bool ChapterHtmlSlimParser::applyBlockFontSize(const CssStyle& cssStyle, const char* tag, BlockStyle& style) {
+-  const uint8_t base = renderer.getFontPointSize(fontId);
+-  if (!base || isLightMode() || tableDepth > 0) return false;
++  const float base = renderer.getFontPointSize(fontId) * bodyTextZoom;
++  if (base <= 0 || isLightMode() || tableDepth > 0) return false;
+   const float parent = blockStyleBuf_[blockStyleCount_ - 1].fontScale / 256.0f;
+-  float scale = parent;
+-  if (tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6' && tag[2] == '\0') {
+-    static constexpr float headingScale[] = {2.0f, 1.5f, 1.17f, 1.0f, 0.83f, 0.67f};
+-    scale *= headingScale[tag[1] - '1'];
+-  }
+-  if (embeddedStyle && cssStyle.hasFontSize()) {
+-    const auto& size = cssStyle.fontSize;
+-    switch (size.unit) {
+-      case CssUnit::Em:
+-        scale = parent * size.value();
+-        break;
+-      case CssUnit::Rem:
+-        scale = rootFontScale / 256.0f * size.value();
+-        break;
+-      case CssUnit::Percent:
+-        scale = parent * size.value() / 100.0f;
+-        break;
+-      // Reader zoom: CSS medium (16px/12pt) maps to the user's body size.
+-      case CssUnit::Points:
+-        scale = size.value() / 12.0f;
+-        break;
+-      case CssUnit::Pixels:
+-        scale = size.value() / 16.0f;
+-        break;
+-    }
+-  }
+-  if (!std::isfinite(scale)) scale = parent;
+-  // Keep a publisher's smaller body declaration from reducing the reader's
+-  // selected size. Resolve the cascade and units first; leave html/rem roots,
+-  // descendants, and explicit body sizes >= 100%/1em/medium alone.
+   bool normalizedBody = false;
+-  if (embeddedStyle && strcmp(tag, "body") == 0 && cssStyle.hasFontSize() && scale < 1.0f) {
+-    const auto& size = cssStyle.fontSize;
+-    const float medium = size.unit == CssUnit::Percent  ? 100.0f
+-                         : size.unit == CssUnit::Points ? 12.0f
+-                         : size.unit == CssUnit::Pixels ? 16.0f
+-                                                        : 1.0f;
+-    if (size.value() < medium) {
+-      scale = 1.0f;
+-      normalizedBody = true;
+-    }
+-  }
++  float scale =
++      publisherFontScale(embeddedStyle ? cssStyle : CssStyle{}, tag, parent, rootFontScale / 256.0f, normalizedBody);
++  const float inherited = std::clamp(scale, 0.1f, 8.0f);
+   scale = std::clamp(scale, float(ScalableContentMinPointSize) / base, float(ScalableContentMaxPointSize) / base);
+-  style.fontScale = static_cast<uint16_t>(scale * 256.0f + 0.5f);
++  // Limits are for drawn text. A small html size used only as a rem unit must not grow.
++  style.fontScale = static_cast<uint16_t>((exactFontSizes ? inherited : scale) * 256.0f + 0.5f);
+   style.fontSize = static_cast<uint8_t>(base * scale + 0.5f);
+   // If a recovery font lacks the requested size, layout and drawing must agree.
+   style.fontSize = renderer.getFontPointSize(renderer.getFontIdForSize(fontId, style.fontSize));
+@@ -4347,7 +4450,10 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
+       self->applyInlineFontSize(entry, cssStyle, name);
+       // Body is transparent to the block stack. Direct text and inline children
+       // must use the resolved size too, not multiply the original shrink again.
+-      if (normalizedBodyFont) entry.fontSize = fontStyle.fontSize;
++      if (normalizedBodyFont) {
++        entry.fontSize = fontStyle.fontSize;
++        entry.fontPoints = self->renderer.getFontPointSize(self->fontId) * self->bodyTextZoom;
++      }
+       applyInheritedTextStyle(entry, cssStyle);
+       applyVerticalAlignToEntry(entry, cssStyle);
+       if (self->inlineStyleCount_ < MAX_INLINE_STYLE_DEPTH) {
+@@ -4369,7 +4475,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
+       self->dropCap.length == 0) {
+     if (blockElement && strcmp(name, "br") != 0 && self->cssParser) {
+       const auto first = self->cssParser->resolveStyle(name, classAttr, self->ancestorStack_, idAttr, true);
+-      const auto lines = dropCapLines(first);
++      const auto lines = self->dropCapLines(first);
+       if (lines) {
+         self->dropCap.lines = lines;
+         self->dropCap.firstLetterPending = true;
+@@ -4384,7 +4490,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
+     } else if (strcmp(name, "span") == 0 && self->dropCap.spanDepth < 0 && !self->dropCap.firstLetterPending) {
+       // Publishers also mark opening initials with font-size alone. Keep the
+       // outer capture scope when the letter is wrapped in nested styled spans.
+-      const auto lines = dropCapLines(cssStyle);
++      const auto lines = self->dropCapLines(cssStyle);
+       if (lines && (self->headingDepth < 0 || cssStyle.floatLeft || cssStyle.initialLetter >= 2)) {
+         self->dropCap.lines = lines;
+         self->dropCap.spanDepth = self->depth;
+@@ -5359,9 +5465,10 @@ void ChapterHtmlSlimParser::releaseInputFile() {
+ }
+ 
+ bool ChapterHtmlSlimParser::scanBodyFont(XML_Parser parser, FsFile& file, const CssParser& css, uint32_t& family,
+-                                         const bool preferParagraph, bool* lowMemory, bool* readError) {
++                                         const bool preferParagraph, bool* lowMemory, bool* readError,
++                                         EpubBodyTextSize* const textSize) {
+   // The bounded ancestor/usage tables exceed the task's small stack budget.
+-  auto probe = makeUniqueNoThrow<BodyFontProbe>(css, preferParagraph);
++  auto probe = makeUniqueNoThrow<BodyFontProbe>(css, preferParagraph, textSize != nullptr);
+   if (!probe) {
+     LOG_ERR("EHP", "OOM: body font probe");
+     if (lowMemory) *lowMemory = true;
+@@ -5402,6 +5509,7 @@ bool ChapterHtmlSlimParser::scanBodyFont(XML_Parser parser, FsFile& file, const
+     delay(1);
+   }
+   family = probe->family(preferParagraph);
++  if (textSize) *textSize = probe->textSize();
+   LOG_DBG("EHP", "Body font %08x from %u bytes (probe %u bytes)", static_cast<unsigned>(family),
+           static_cast<unsigned>(consumed), static_cast<unsigned>(sizeof(BodyFontProbe)));
+   return true;
+@@ -5424,20 +5532,48 @@ bool ChapterHtmlSlimParser::detectBodyFont() {
+   return true;
+ }
+ 
+-uint32_t ChapterHtmlSlimParser::publisherBodyFontFamily(const std::string& path, const CssParser& css) {
++bool ChapterHtmlSlimParser::scanBodyFile(const std::string& path, const CssParser& css, uint32_t& family,
++                                         EpubBodyTextSize* const textSize) {
+   FsFile file;
+-  if (!Storage.openFileForRead("EHP", path, file)) return 0;
++  if (!Storage.openFileForRead("EHP", path, file)) return false;
+   XML_Parser parser = XML_ParserCreate(nullptr);
+   if (!parser) {
+     LOG_ERR("EHP", "OOM: body font metadata parser");
+     file.close();
+-    return 0;
++    return false;
+   }
+-  uint32_t family = 0;
+-  const bool ok = scanBodyFont(parser, file, css, family, true);
++  const bool ok = scanBodyFont(parser, file, css, family, true, nullptr, nullptr, textSize);
+   destroyXmlParser(parser);
+   file.close();
+-  return ok ? family : 0;
++  return ok;
++}
++
++uint32_t ChapterHtmlSlimParser::publisherBodyFontFamily(const std::string& path, const CssParser& css) {
++  uint32_t family = 0;
++  return scanBodyFile(path, css, family) ? family : 0;
++}
++
++bool ChapterHtmlSlimParser::measureBodyText(const std::string& path, const CssParser& css, EpubBodyTextSize& textSize) {
++  uint32_t family = 0;
++  return scanBodyFile(path, css, family, &textSize) && !css.hasCacheLookupFailure();
++}
++
++bool ChapterHtmlSlimParser::measureBodyText(const std::string_view html, const CssParser& css,
++                                            EpubBodyTextSize& textSize) {
++  XML_Parser parser = XML_ParserCreate(nullptr);
++  // Its tables are too large for the task's stack.
++  const auto probe = parser ? makeUniqueNoThrow<BodyFontProbe>(css, true, true) : nullptr;
++  bool ok = probe != nullptr;
++  if (ok) {
++    probe->attach(parser);
++    // A sample usually ends mid-element, so only running out of memory is a failure.
++    ok = XML_Parse(parser, html.data(), static_cast<int>(html.size()), XML_TRUE) == XML_STATUS_OK ||
++         XML_GetErrorCode(parser) != XML_ERROR_NO_MEMORY;
++    textSize = probe->textSize();
++  }
++  if (!ok) LOG_ERR("EHP", "OOM: body text size");
++  if (parser) destroyXmlParser(parser);
++  return ok && !css.hasCacheLookupFailure();
+ }
+ 
+ bool ChapterHtmlSlimParser::beginParse() {
+diff --git a/lib/Epub/Epub/parsers/ChapterHtmlSlimParser.h b/lib/Epub/Epub/parsers/ChapterHtmlSlimParser.h
+index 86804b251..4dc7a5d6a 100644
+--- a/lib/Epub/Epub/parsers/ChapterHtmlSlimParser.h
++++ b/lib/Epub/Epub/parsers/ChapterHtmlSlimParser.h
+@@ -13,6 +13,7 @@
+ #include <string_view>
+ #include <vector>
+ 
++#include "Epub/EpubBodyTextSize.h"
+ #include "Epub/EpubRenderMode.h"
+ #include "Epub/FootnoteEntry.h"
+ #include "Epub/Page.h"
+@@ -100,6 +101,8 @@ class ChapterHtmlSlimParser {
+   bool currentPageVisibleOffsetSet = false;
+   int fontId;
+   uint16_t rootFontScale = 256;
++  float bodyTextZoom = 1.0f;    // Makes the book's main text match the reader's size.
++  bool exactFontSizes = false;  // Resolve nested sizes before rounding; other books keep their layout.
+   std::array<int, MAX_BLOCK_STYLE_DEPTH> blockStyleDepths_{};
+   std::array<uint16_t, MAX_BLOCK_STYLE_DEPTH> imageContainerWidths_{};
+   BlockStyle pushBlockStyle(const BlockStyle& own, const CssStyle& css, float emSize);
+@@ -126,7 +129,10 @@ class ChapterHtmlSlimParser {
+   uint32_t bodyFontFamily = 0;
+   bool detectBodyFont();
+   static bool scanBodyFont(XML_Parser parser, FsFile& file, const CssParser& css, uint32_t& family,
+-                           bool preferParagraph, bool* lowMemoryAbort = nullptr, bool* inputReadError = nullptr);
++                           bool preferParagraph, bool* lowMemoryAbort = nullptr, bool* inputReadError = nullptr,
++                           EpubBodyTextSize* textSize = nullptr);
++  static bool scanBodyFile(const std::string& path, const CssParser& css, uint32_t& family,
++                           EpubBodyTextSize* textSize = nullptr);
+   uint8_t imageRendering;
+   std::string contentBase;
+   std::string imageBasePath;
+@@ -199,6 +205,7 @@ class ChapterHtmlSlimParser {
+     bool hasSmallCaps = false, smallCaps = false;
+     bool hasWhiteSpace = false, preserveWhitespace = false;
+     uint8_t fontSize = 0;
++    float fontPoints = 0;  // The size before it is matched to an available font.
+     bool hasFontFamily = false;
+     uint32_t fontFamily = 0;
+   };
+@@ -229,6 +236,7 @@ class ChapterHtmlSlimParser {
+   bool effectivePreserveWhitespace = false;
+   bool afterPreservedBreak = false;
+   uint8_t effectiveInlineFontSize = 0;
++  float effectiveInlineFontPoints = 0;
+   void applyInlineFontSize(StyleStackEntry& entry, const CssStyle& css, const char* tag);
+ 
+   struct BoxScope {
+@@ -255,7 +263,7 @@ class ChapterHtmlSlimParser {
+     uint32_t visibleOffset = 0, referenceOffset = 0, sourceOffset = 0;
+     uint32_t fontFamily = 0;
+   } dropCap;
+-  static uint8_t dropCapLines(const CssStyle& style);
++  uint8_t dropCapLines(const CssStyle& style) const;
+   bool captureDropCapCodepoint(const char* bytes, int length);
+   void cancelDropCapToWord();
+   bool layoutText(bool includeLastLine);
+@@ -507,6 +515,14 @@ class ChapterHtmlSlimParser {
+   uint32_t getReferenceTextLength() const { return referenceTextOffset; }
+   bool parseAndBuildPages();
+   static uint32_t publisherBodyFontFamily(const std::string& path, const CssParser& css);
++  // Measures the size most of a chapter's prose is styled at. False means it could not be read.
++  static bool measureBodyText(const std::string& path, const CssParser& css, EpubBodyTextSize& textSize);
++  static bool measureBodyText(std::string_view html, const CssParser& css, EpubBodyTextSize& textSize);
++  void setBodyTextScale(const uint16_t scale) {
++    const auto size = EpubBodyTextSize::size(scale);
++    bodyTextZoom = size ? 256.0f / size : 1.0f;
++    exactFontSizes = scale != 256;
++  }
+   void setReflowBreak(uint16_t paragraph) { reflowBreakParagraph = paragraph; }
+   int reflowPage() const { return reflowFirstPage; }
+   uint16_t reflowBreak() const { return reflowBreakParagraph; }
+diff --git a/lib/GfxRenderer/GfxRenderer.h b/lib/GfxRenderer/GfxRenderer.h
+index 522c1633c..2f3cfdaf6 100644
+--- a/lib/GfxRenderer/GfxRenderer.h
++++ b/lib/GfxRenderer/GfxRenderer.h
+@@ -277,6 +277,22 @@ class GfxRenderer {
+     }
+     return false;
+   }
++  // Call before saving a layout. A style that cannot be read would be measured
++  // with the regular face, and those widths must never reach a page cache.
++  bool prepareFontForLayout(int fontId) const {
++#if CROSSINK_SCALABLE_FONTS
++    const auto font = fontMap.find(fontId);
++    if (font == fontMap.end()) return true;
++    for (auto style :
++         {EpdFontFamily::REGULAR, EpdFontFamily::BOLD, EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC}) {
++      const auto* data = font->second.getData(style);
++      if (data->prepareHandler && !data->prepareHandler(data->glyphMissCtx)) return false;
++    }
++#else
++    (void)fontId;
++#endif
++    return true;
++  }
+   void registerSdCardFont(int fontId, SdCardFont* font) {
+     ruledFontCached_ = false;
+     sdCardFonts_[fontId] = font;
+diff --git a/lib/ScalableFont/FixedArenaAllocator.h b/lib/ScalableFont/FixedArenaAllocator.h
+index a519b3c60..f730fefaf 100644
+--- a/lib/ScalableFont/FixedArenaAllocator.h
++++ b/lib/ScalableFont/FixedArenaAllocator.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include <BenchSwitch.h>
++
+ #include <algorithm>
+ #include <cstddef>
+ #include <cstdint>
+@@ -8,38 +10,67 @@
+ 
+ // Small first-fit allocator for libraries that require malloc-style callbacks
+ // but must stay inside a caller-owned, fixed-size arena.
++//
++// FreeType's auto-hinter keeps several hundred small blocks for every face it
++// has drawn with, so the arena holds thousands of blocks. Free blocks are also
++// linked to each other, lowest address first, so that allocating and freeing
++// never walk the blocks in use.
+ class FixedArenaAllocator {
+  public:
+   bool initialize(void* storage, const size_t bytes) {
+-    if (!storage || bytes <= sizeof(Block) || reinterpret_cast<uintptr_t>(storage) % Alignment != 0) return false;
+-    blocks_ = new (storage) Block{bytes - sizeof(Block), nullptr, true};
++    if (!storage || bytes < sizeof(Block) + sizeof(FreeLinks) || reinterpret_cast<uintptr_t>(storage) % Alignment != 0)
++      return false;
++    blocks_ = new (storage) Block{bytes - sizeof(Block), nullptr, nullptr, false};
++    firstFree_ = nullptr;
++    release(blocks_);
+     lastFailedRequest_ = 0;
+     return true;
+   }
+ 
++  // Call before using the arena, after bench::enabled has changed.
++  void benchSync() {
++    const bool linked = bench::on(bench::Glyphs);
++    if (linked == linked_) return;
++    linked_ = linked;
++    if (!linked) return;
++    firstFree_ = nullptr;
++    Block* previous = nullptr;
++    Block* lastFree = nullptr;
++    for (Block* block = blocks_; block; previous = block, block = block->next) {
++      block->previous = previous;
++      if (!block->free) continue;
++      new (block + 1) FreeLinks{nullptr, lastFree};
++      (lastFree ? links(lastFree)->next : firstFree_) = block;
++      lastFree = block;
++    }
++  }
++
+   void clearFailure() { lastFailedRequest_ = 0; }
+   size_t lastFailedRequest() const { return lastFailedRequest_; }
+   size_t freeBytes() const {
+     size_t result = 0;
+-    for (const Block* block = blocks_; block; block = block->next)
++    for (Block* block = blocks_; block; block = block->next)
+       if (block->free) result += block->bytes;
+     return result;
+   }
+   size_t largestFreeBlock() const {
+     size_t result = 0;
+-    for (const Block* block = blocks_; block; block = block->next)
++    for (Block* block = blocks_; block; block = block->next)
+       if (block->free) result = std::max(result, block->bytes);
+     return result;
+   }
+ 
+   static void* allocate(void* context, const size_t requested) {
+     auto& self = *static_cast<FixedArenaAllocator*>(context);
++    self.benchSync();
++    if (!self.linked_) return oldAllocate(context, requested);
+     if (!self.blocks_ || !requested || requested > SIZE_MAX - Alignment) return nullptr;
+     const size_t bytes = aligned(requested);
+-    for (Block* block = self.blocks_; block; block = block->next) {
+-      if (!block->free || block->bytes < bytes) continue;
+-      split(block, bytes);
++    for (Block* block = self.firstFree_; block; block = links(block)->next) {
++      if (block->bytes < bytes) continue;
++      self.unlinkFree(block);
+       block->free = false;
++      self.split(block, bytes);
+       return block + 1;
+     }
+     self.lastFailedRequest_ = requested;
+@@ -48,36 +79,31 @@ class FixedArenaAllocator {
+ 
+   static void deallocate(void* context, void* ptr) {
+     if (!ptr) return;
+-    auto& self = *static_cast<FixedArenaAllocator*>(context);
+-    (static_cast<Block*>(ptr) - 1)->free = true;
+-    for (Block* block = self.blocks_; block && block->next;) {
+-      if (block->free && block->next->free) {
+-        block->bytes += sizeof(Block) + block->next->bytes;
+-        block->next = block->next->next;
+-      } else {
+-        block = block->next;
+-      }
+-    }
++    static_cast<FixedArenaAllocator*>(context)->benchSync();
++    if (!static_cast<FixedArenaAllocator*>(context)->linked_) return oldDeallocate(context, ptr);
++    static_cast<FixedArenaAllocator*>(context)->release(static_cast<Block*>(ptr) - 1);
+   }
+ 
+   static void* reallocate(void* context, void* ptr, const size_t oldSize, const size_t newSize) {
++    static_cast<FixedArenaAllocator*>(context)->benchSync();
++    if (!static_cast<FixedArenaAllocator*>(context)->linked_) return oldReallocate(context, ptr, oldSize, newSize);
+     if (!ptr) return allocate(context, newSize);
+     if (!newSize) {
+       deallocate(context, ptr);
+       return nullptr;
+     }
+ 
++    auto& self = *static_cast<FixedArenaAllocator*>(context);
+     auto* block = static_cast<Block*>(ptr) - 1;
+     const size_t wanted = aligned(newSize);
+     if (wanted <= block->bytes) {
+-      split(block, wanted);
++      self.split(block, wanted);
+       return ptr;
+     }
+     if (block->next && block->next->free && block->bytes + sizeof(Block) + block->next->bytes >= wanted) {
+-      Block* next = block->next;
+-      block->bytes += sizeof(Block) + next->bytes;
+-      block->next = next->next;
+-      split(block, wanted);
++      self.unlinkFree(block->next);
++      absorbNext(block);
++      self.split(block, wanted);
+       return ptr;
+     }
+ 
+@@ -92,18 +118,83 @@ class FixedArenaAllocator {
+   struct alignas(std::max_align_t) Block {
+     size_t bytes;
+     Block* next;
++    Block* previous;  // Uses the header's alignment padding on ESP32.
+     bool free;
+   };
++  // Stored in the unused bytes of a free block, so it takes no extra memory.
++  struct FreeLinks {
++    Block* next;
++    Block* previous;
++  };
+ 
+   static constexpr size_t Alignment = alignof(std::max_align_t);
++  static_assert(sizeof(void*) != 4 || (sizeof(Block) == 16 && sizeof(FreeLinks) <= Alignment));
+ 
+-  static constexpr size_t aligned(const size_t bytes) { return (bytes + Alignment - 1) & ~(Alignment - 1); }
++  static constexpr size_t aligned(const size_t bytes) {
++    return (std::max(bytes, sizeof(FreeLinks)) + Alignment - 1) & ~(Alignment - 1);
++  }
+ 
+-  static void split(Block* block, const size_t bytes) {
+-    if (block->bytes - bytes < sizeof(Block) + Alignment) return;
++  static void* oldAllocate(void* context, const size_t requested) {
++    auto& self = *static_cast<FixedArenaAllocator*>(context);
++    if (!self.blocks_ || !requested || requested > SIZE_MAX - Alignment) return nullptr;
++    const size_t bytes = aligned(requested);
++    for (Block* block = self.blocks_; block; block = block->next) {
++      if (!block->free || block->bytes < bytes) continue;
++      oldSplit(block, bytes);
++      block->free = false;
++      return block + 1;
++    }
++    self.lastFailedRequest_ = requested;
++    return nullptr;
++  }
++
++  static void oldDeallocate(void* context, void* ptr) {
++    if (!ptr) return;
++    auto& self = *static_cast<FixedArenaAllocator*>(context);
++    (static_cast<Block*>(ptr) - 1)->free = true;
++    for (Block* block = self.blocks_; block && block->next;) {
++      if (block->free && block->next->free) {
++        block->bytes += sizeof(Block) + block->next->bytes;
++        block->next = block->next->next;
++      } else {
++        block = block->next;
++      }
++    }
++  }
++
++  static void* oldReallocate(void* context, void* ptr, const size_t oldSize, const size_t newSize) {
++    if (!ptr) return oldAllocate(context, newSize);
++    if (!newSize) {
++      oldDeallocate(context, ptr);
++      return nullptr;
++    }
++
++    auto* block = static_cast<Block*>(ptr) - 1;
++    const size_t wanted = aligned(newSize);
++    if (wanted <= block->bytes) {
++      oldSplit(block, wanted);
++      return ptr;
++    }
++    if (block->next && block->next->free && block->bytes + sizeof(Block) + block->next->bytes >= wanted) {
++      Block* next = block->next;
++      block->bytes += sizeof(Block) + next->bytes;
++      block->next = next->next;
++      oldSplit(block, wanted);
++      return ptr;
++    }
++
++    void* result = oldAllocate(context, newSize);
++    if (!result) return nullptr;
++    std::memcpy(result, ptr, std::min({block->bytes, oldSize, newSize}));
++    oldDeallocate(context, ptr);
++    return result;
++  }
++
++  static void oldSplit(Block* block, const size_t bytes) {
++    if (block->bytes - bytes < sizeof(Block) + aligned(1)) return;
+     Block* next = block->next;
+     auto* tail =
+-        new (reinterpret_cast<uint8_t*>(block + 1) + bytes) Block{block->bytes - bytes - sizeof(Block), next, true};
++        new (reinterpret_cast<uint8_t*>(block + 1) + bytes) Block{block->bytes - bytes - sizeof(Block), next, nullptr, true};
+     if (next && next->free) {
+       tail->bytes += sizeof(Block) + next->bytes;
+       tail->next = next->next;
+@@ -112,6 +203,57 @@ class FixedArenaAllocator {
+     block->bytes = bytes;
+   }
+ 
++  static FreeLinks* links(Block* block) { return reinterpret_cast<FreeLinks*>(block + 1); }
++
++  void linkFree(Block* block) {
++    Block* previous = nullptr;
++    Block* next = firstFree_;
++    for (; next && next < block; next = links(next)->next) previous = next;
++    new (block + 1) FreeLinks{next, previous};
++    if (next) links(next)->previous = block;
++    (previous ? links(previous)->next : firstFree_) = block;
++  }
++
++  void unlinkFree(Block* block) {
++    const FreeLinks removed = *links(block);
++    if (removed.next) links(removed.next)->previous = removed.previous;
++    (removed.previous ? links(removed.previous)->next : firstFree_) = removed.next;
++  }
++
++  static void absorbNext(Block* block) {
++    Block* next = block->next;
++    block->bytes += sizeof(Block) + next->bytes;
++    block->next = next->next;
++    if (block->next) block->next->previous = block;
++  }
++
++  // Free blocks never touch, so only the two neighbours can need merging.
++  void release(Block* block) {
++    if (block->next && block->next->free) {
++      unlinkFree(block->next);
++      absorbNext(block);
++    }
++    if (block->previous && block->previous->free) {
++      absorbNext(block->previous);  // Already linked, and still at the same address.
++      return;
++    }
++    block->free = true;
++    linkFree(block);
++  }
++
++  // Shortens a block in use and frees what is left over.
++  void split(Block* block, const size_t bytes) {
++    if (block->bytes - bytes < sizeof(Block) + aligned(1)) return;
++    auto* tail = new (reinterpret_cast<uint8_t*>(block + 1) + bytes)
++        Block{block->bytes - bytes - sizeof(Block), block->next, block, false};
++    if (tail->next) tail->next->previous = tail;
++    block->next = tail;
++    block->bytes = bytes;
++    release(tail);
++  }
++
+   Block* blocks_ = nullptr;
++  Block* firstFree_ = nullptr;
+   size_t lastFailedRequest_ = 0;
++  bool linked_ = true;
+ };
+diff --git a/lib/ScalableFont/HalScalableFont.cpp b/lib/ScalableFont/HalScalableFont.cpp
+index 5ddcda36c..39e6fd638 100644
+--- a/lib/ScalableFont/HalScalableFont.cpp
++++ b/lib/ScalableFont/HalScalableFont.cpp
+@@ -7,10 +7,13 @@
+ #include <freertos/task.h>
+ #ifndef SIMULATOR
+ #include <Arduino.h>
++#include <esp_app_desc.h>
++#include <esp_attr.h>
+ #include <esp_task_wdt.h>
+ #endif
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <cstring>
+ #include <new>
+ 
+@@ -207,6 +210,7 @@ struct Runtime {
+   }
+ 
+   void clearCaches() {
++    allocator.benchSync();
+     clearPixels();
+     clearMetrics();
+   }
+@@ -411,6 +415,79 @@ FontByteSummary summarizeFontBytes(const uint8_t* bytes, const size_t size) {
+   digest.add(bytes, size);
+   return {digest.hash(), digest.checksum(), digest.integrityMismatch()};
+ }
++
++// What a wake needs to register a bold or italic reader face without reading
++// its file. RTC memory survives deep sleep and restarts but not power loss, so
++// there is nothing on the card to go stale or be half written.
++struct RememberedFace {
++  uint32_t build;        // Metrics can change with the firmware.
++  uint32_t contentHash;  // Identity from the last complete read.
++  uint32_t fingerprint;  // contentHash plus the render options measured below.
++  uint32_t fileSize;
++  uint32_t modified;
++  uint32_t pathHash;
++  uint32_t stamp;
++  // Line metrics per point size; a descender is stored as its depth.
++  uint8_t ascender[ScalableContentMaxPointSize - ScalableContentMinPointSize + 1];
++  uint8_t descent[ScalableContentMaxPointSize - ScalableContentMinPointSize + 1];
++  uint8_t advanceY[ScalableContentMaxPointSize - ScalableContentMinPointSize + 1];
++  uint8_t reserved;
++  uint32_t checksum;  // Last, so a record cut short by a reset never matches.
++};
++#ifndef SIMULATOR
++RTC_NOINIT_ATTR
++#endif
++RememberedFace rememberedFaces[HalScalableFont::RememberedFaces];
++static_assert(sizeof(rememberedFaces) <= 480, "RTC slow memory is nearly full");
++std::atomic<uint32_t> forgetGeneration{0};
++
++uint32_t fnv(uint32_t hash, const void* bytes, size_t size) {
++  const auto* p = static_cast<const uint8_t*>(bytes);
++  while (size--) hash = (hash ^ *p++) * 16777619u;
++  return hash;
++}
++uint32_t rememberedChecksum(const RememberedFace& face) {
++  return fnv(2166136261u, &face, offsetof(RememberedFace, checksum));
++}
++uint32_t buildIdentity() {
++#ifdef SIMULATOR
++  return AdapterRevision;
++#else
++  return fnv(AdapterRevision, esp_app_get_description()->app_elf_sha256, 32);
++#endif
++}
++// Hashes the table directory, which holds a checksum of every table, and the
++// head table, which holds the whole file's. Any font tool that changes a glyph
++// or a width changes these, even if the file keeps its size and date.
++template <typename Read>
++bool fontStamp(size_t size, Read read, uint32_t& stamp) {
++  uint8_t record[54];
++  if (size < 12 || !read(0, record, 12)) return false;
++  stamp = fnv(2166136261u, record, 12);
++  const unsigned tables = (unsigned(record[4]) << 8) | record[5];
++  if (truetype::u32(record) == 0x74746366u || tables > (size - 12) / 16) return false;
++  size_t head = 0;
++  for (unsigned i = 0; i < tables; ++i) {
++    if (!read(12 + size_t(i) * 16, record, 16)) return false;
++    stamp = fnv(stamp, record, 16);
++    if (truetype::u32(record) == 0x68656164u) head = truetype::u32(record + 8);
++  }
++  if (!head || head > size || size - head < sizeof(record) || !read(head, record, sizeof(record))) return false;
++  stamp = fnv(stamp, record, sizeof(record));
++  return true;
++}
++uint32_t optionsFingerprint(uint32_t hash, const freeink::font::FtFont::RenderOptions& options, const bool streamed) {
++  const auto hashOption = [&hash](const uint32_t value) { hash = (hash ^ value) * 16777619u; };
++  hashOption(static_cast<uint8_t>(options.hinting));
++  hashOption(options.monochrome ? 1u : 0u);
++  hashOption(options.interpreterVersion);
++  hashOption(static_cast<uint32_t>(options.embolden26_6));
++  hashOption(static_cast<uint32_t>(options.slant16_16));
++  hashOption(options.stemDarkening ? 1u : 0u);
++  // Streamed faces skip GPOS: their layout identity must reflect that.
++  hashOption(streamed ? 1u : 0u);
++  return hash;
++}
+ }  // namespace
+ void ScalableFontAccess::configure(SemaphoreHandle_t mutex) { renderMutex = mutex; }
+ ScalableFontAccess::ScalableFontAccess() {
+@@ -478,6 +555,16 @@ bool HalScalableFont::openSource(const uint8_t* bytes, size_t size, const bool s
+     lastLoadError_ = runtime().beginError;
+     return false;
+   }
++  if (!allocateSizes()) return false;
++  if (!startOutlines(bytes, size, streamed, options)) {
++    sizesStorage_.reset();
++    sizes_ = nullptr;
++    return false;
++  }
++  assignIdentity(contentHash, temporary);
++  return true;
++}
++bool HalScalableFont::allocateSizes() {
+   // One bounded PSRAM allocation per face; descriptors stay stable while registered.
+   // Glyph pixels and FreeType scratch still share the existing fixed pools.
+   sizesStorage_ = makeAlignedByteBufferNoThrow(sizeof(Size) * SizeCount, Pool);
+@@ -489,6 +576,10 @@ bool HalScalableFont::openSource(const uint8_t* bytes, size_t size, const bool s
+     LOG_ERR("TTF", "Cannot allocate size descriptors");
+     return false;
+   }
++  return true;
++}
++bool HalScalableFont::startOutlines(const uint8_t* bytes, size_t size, const bool streamed,
++                                    const freeink::font::FtFont::RenderOptions& options) {
+   runtime().allocator.clearFailure();
+   const bool opened =
+       streamed ? font_.initStream(streamRead, this, size, 1) : font_.init(bytes, static_cast<uint32_t>(size), 1);
+@@ -509,8 +600,6 @@ bool HalScalableFont::openSource(const uint8_t* bytes, size_t size, const bool s
+             unsigned(runtime().allocator.lastFailedRequest()), unsigned(runtime().allocator.freeBytes()),
+             unsigned(runtime().allocator.largestFreeBlock()));
+     font_.deinit();
+-    sizesStorage_.reset();
+-    sizes_ = nullptr;
+     return false;
+   }
+   renderOptions_ = options;
+@@ -532,28 +621,21 @@ bool HalScalableFont::openSource(const uint8_t* bytes, size_t size, const bool s
+     ligatureGlyphs_[i] = font_.ligatureGlyphId(sequences[i], length);
+   }
+   font_.releaseLigatureTable();
++  return true;
++}
++void HalScalableFont::assignIdentity(const uint32_t contentHash, const bool temporary) {
+   cacheId_ = runtime().nextCacheId++;
+   if (!cacheId_) cacheId_ = runtime().nextCacheId++;
+   // Temporary dictionary layouts never enter the EPUB cache. A fresh identity
+   // per open prevents stale metrics without scanning every byte of the file.
+   contentHash_ = temporary ? (cacheId_ ^ 0xD1C710A5u) : contentHash;
+-  hash_ = contentHash_;
+-  const auto hashOption = [this](const uint32_t value) { hash_ = (hash_ ^ value) * 16777619u; };
+-  hashOption(static_cast<uint8_t>(options.hinting));
+-  hashOption(options.monochrome ? 1u : 0u);
+-  hashOption(options.interpreterVersion);
+-  hashOption(static_cast<uint32_t>(options.embolden26_6));
+-  hashOption(static_cast<uint32_t>(options.slant16_16));
+-  hashOption(options.stemDarkening ? 1u : 0u);
+-  // Streamed faces skip GPOS: their layout identity must reflect that.
+-  hashOption(streamed_ ? 1u : 0u);
++  hash_ = optionsFingerprint(contentHash_, renderOptions_, streamed_);
+   lastLoadError_ = FontLoadError::None;
+-  return true;
+ }
+ void HalScalableFont::setEmphasized() { cacheId_ |= EmphasisCacheId; }
+ bool HalScalableFont::setRenderOptions(const freeink::font::FtFont::RenderOptions& options) {
+   ScalableFontAccess access;
+-  if (!font_.ready() || !font_.setRenderOptions(options)) return false;
++  if (!loadOutlines() || !font_.setRenderOptions(options)) return false;
+   renderOptions_ = options;
+   runtime().clearCaches();
+   for (size_t i = 0; i < SizeCount; ++i) {
+@@ -564,16 +646,7 @@ bool HalScalableFont::setRenderOptions(const freeink::font::FtFont::RenderOption
+   metricFailureLogged_ = false;
+   streamFailureLogged_ = false;
+   fontDataFailure_ = false;
+-  hash_ = contentHash_;
+-  const auto hashOption = [this](const uint32_t value) { hash_ = (hash_ ^ value) * 16777619u; };
+-  hashOption(static_cast<uint8_t>(options.hinting));
+-  hashOption(options.monochrome ? 1u : 0u);
+-  hashOption(options.interpreterVersion);
+-  hashOption(static_cast<uint32_t>(options.embolden26_6));
+-  hashOption(static_cast<uint32_t>(options.slant16_16));
+-  hashOption(options.stemDarkening ? 1u : 0u);
+-  // Streamed faces skip GPOS: their layout identity must reflect that.
+-  hashOption(streamed_ ? 1u : 0u);
++  hash_ = optionsFingerprint(contentHash_, options, streamed_);
+   return true;
+ }
+ bool HalScalableFont::fileSize(const char* path, size_t& size, size_t limit, FontLoadError* error) {
+@@ -609,6 +682,9 @@ bool HalScalableFont::prepareFamily(size_t bytes, size_t faces) {
+   }
+   return true;
+ }
++size_t HalScalableFont::faceReserve(const size_t pendingFaces) {
++  return ReaderReserveBytes + (pendingFaces + 1) * (sizeof(Size) * SizeCount + StreamBufferBytes);
++}
+ bool HalScalableFont::openFile(const char* path, size_t remainingBytes) {
+   freeink::font::FtFont::RenderOptions options;
+   options.hinting = freeink::font::FtFont::HintingMode::Auto;
+@@ -623,6 +699,8 @@ bool HalScalableFont::openFile(const char* path, size_t remainingBytes,
+   fontDataFailure_ = false;
+   integrityMismatch_ = false;
+   integrityChecksum_ = 0;
++  modified_ = 0;
++  rememberGeneration_ = forgetGeneration.load(std::memory_order_acquire);
+   lastLoadError_ = FontLoadError::Read;
+   if (!runtime().begin()) {
+     lastLoadError_ = runtime().beginError;
+@@ -669,7 +747,7 @@ bool HalScalableFont::openFile(const char* path, size_t remainingBytes,
+     file.close();
+     return false;
+   }
+-  const size_t reserve = ReaderReserveBytes + (pendingFaces + 1) * (sizeof(Size) * SizeCount + StreamBufferBytes);
++  const size_t reserve = faceReserve(pendingFaces);
+   if (heap.free < reserve) {
+     lastLoadError_ = FontLoadError::Memory;
+     LOG_ERR("TTF", "Insufficient memory for TTF face: %s (free=%u required=%u)", path, unsigned(heap.free),
+@@ -693,6 +771,7 @@ bool HalScalableFont::openFile(const char* path, size_t remainingBytes,
+         file.close();
+         return false;
+       }
++      if (mode == FileMode::Auto && std::strlen(path) < sizeof(streamPath_)) modified_ = file.modificationTime();
+       file.close();
+       const bool opened = mode == FileMode::Temporary ? openSource(bytes.get(), size, false, options, 0, true)
+                                                       : openMemory(bytes.get(), size, options);
+@@ -815,6 +894,125 @@ bool HalScalableFont::openFile(const char* path, size_t remainingBytes,
+   return true;
+ }
+ 
++bool HalScalableFont::openRemembered(const unsigned slot, const char* path, const size_t remainingBytes,
++                                     const freeink::font::FtFont::RenderOptions& options, const size_t pendingFaces) {
++  ScalableFontAccess access;
++  if (slot >= RememberedFaces || font_.ready() || sizes_) return false;
++  rememberGeneration_ = forgetGeneration.load(std::memory_order_acquire);
++  // A copy, because another task may forget the slot at any point.
++  const RememberedFace face = rememberedFaces[slot];
++  if (face.checksum != rememberedChecksum(face) || face.build != buildIdentity() ||
++      face.pathHash != fnv(2166136261u, path, std::strlen(path)) ||
++      face.fingerprint != optionsFingerprint(face.contentHash, options, false) || face.fileSize > remainingBytes ||
++      !runtime().begin()) {
++    return false;
++  }
++  // The same test openFile() uses to keep a face resident. A streamed face has
++  // another identity, so the choice must not depend on being remembered.
++  const auto heap = byteHeapSnapshot(Pool);
++  const size_t reserve = faceReserve(pendingFaces);
++  if (heap.free < reserve || face.fileSize > heap.free - reserve || heap.largest < face.fileSize) return false;
++
++  HalFile file = Storage.open(path);
++  uint32_t stamp = 0;
++  const bool unchanged = file && file.size() == face.fileSize && file.modificationTime() == face.modified &&
++                         fontStamp(
++                             face.fileSize,
++                             [&](size_t offset, uint8_t* bytes, size_t count) {
++                               return file.seekSet(offset) && file.read(bytes, count) == static_cast<int>(count);
++                             },
++                             stamp) &&
++                         stamp == face.stamp;
++  file.close();
++  if (!unchanged) {
++    LOG_DBG("TTF", "Font changed since it was remembered: %s", path);
++    return false;
++  }
++  // Take the memory now, so the first bold or italic word cannot run out of it.
++  auto bytes = makeAlignedByteBufferNoThrow(face.fileSize, Pool);
++  if (!bytes || !allocateSizes()) return false;
++  bytes_ = std::move(bytes);
++  fileBytes_ = face.fileSize;
++  modified_ = face.modified;
++  std::strncpy(streamPath_, path, sizeof(streamPath_) - 1);
++  streamPath_[sizeof(streamPath_) - 1] = '\0';
++  renderOptions_ = options;
++  streamed_ = false;
++  integrityMismatch_ = false;
++  outlinesPending_ = true;
++  assignIdentity(face.contentHash, false);
++  for (size_t i = 0; i < SizeCount; ++i)
++    describeSize(sizes_[i], MinPointSize + i, face.ascender[i], -int(face.descent[i]), face.advanceY[i]);
++  LOG_DBG("TTF", "Postponed font: %s (%u bytes; identityHash=%08X)", path, unsigned(fileBytes_),
++          unsigned(contentHash_));
++  return true;
++}
++bool HalScalableFont::loadOutlines() {
++  ScalableFontAccess access;
++  if (!outlinesPending_) return font_.ready();
++  if (outlinesFailed_) return false;
++  bool read = false;
++  for (int attempt = 0; attempt < 2 && !read; ++attempt) {  // One retry for a passing SD error.
++    HalFile file = Storage.open(streamPath_);
++    read = file && file.size() == fileBytes_ && file.read(bytes_.get(), fileBytes_) == int(fileBytes_);
++    file.close();
++  }
++  // The complete read still proves the identity these layouts were built with.
++  const bool same = read && summarizeFontBytes(bytes_.get(), fileBytes_).contentHash == contentHash_;
++  if (!same || !startOutlines(bytes_.get(), fileBytes_, false, renderOptions_)) {
++    LOG_ERR("TTF", "Cannot load postponed font: %s (read=%u unchanged=%u)", streamPath_, unsigned(read),
++            unsigned(same));
++    // Do not reread the file for every letter. The next family load retries.
++    outlinesFailed_ = true;
++    forgetRemembered();
++    return false;
++  }
++  outlinesPending_ = false;
++  LOG_DBG("TTF", "Loaded postponed font: %s (%u bytes)", streamPath_, unsigned(fileBytes_));
++  return true;
++}
++bool HalScalableFont::prepare(void* ctx) { return static_cast<Size*>(ctx)->owner->loadOutlines(); }
++void HalScalableFont::remember(const unsigned slot) const {
++  ScalableFontAccess access;
++  // A postponed or since-loaded face still has the record it came from.
++  if (slot >= RememberedFaces || outlinesPending_ || !font_.ready() || streamed_ || !bytes_ || !modified_ ||
++      drawsIndic_ || integrityChecksum_ != SfntChecksumMagic) {
++    return;
++  }
++  RememberedFace face{};
++  if (!fontStamp(
++          fileBytes_,
++          [this](size_t offset, uint8_t* dest, size_t count) {
++            std::memcpy(dest, bytes_.get() + offset, count);
++            return true;
++          },
++          face.stamp))
++    return;
++  for (size_t i = 0; i < SizeCount; ++i) {
++    const auto& size = sizes_[i];
++    if (!size.owner || size.data.ascender < 0 || size.data.ascender > UINT8_MAX || size.data.descender > 0 ||
++        size.data.descender < -UINT8_MAX)
++      return;
++    face.ascender[i] = uint8_t(size.data.ascender);
++    face.descent[i] = uint8_t(-size.data.descender);
++    face.advanceY[i] = size.data.advanceY;
++  }
++  face.build = buildIdentity();
++  face.contentHash = contentHash_;
++  face.fingerprint = hash_;
++  face.fileSize = fileBytes_;
++  face.modified = modified_;
++  face.pathHash = fnv(2166136261u, streamPath_, std::strlen(streamPath_));
++  face.checksum = rememberedChecksum(face);
++  rememberedFaces[slot] = face;
++  // The file may have been replaced after these bytes were read.
++  if (rememberGeneration_ != forgetGeneration.load(std::memory_order_acquire)) rememberedFaces[slot].checksum ^= 1;
++}
++void HalScalableFont::forgetRemembered() {
++  forgetGeneration.fetch_add(1, std::memory_order_acq_rel);
++  for (auto& face : rememberedFaces) face.checksum = ~rememberedChecksum(face);
++}
++
+ unsigned long HalScalableFont::streamRead(void* ctx, unsigned long offset, unsigned char* buffer, unsigned long count) {
+   auto& self = *static_cast<HalScalableFont*>(ctx);
+   if (!count) return 0;
+@@ -871,7 +1069,7 @@ bool HalScalableFont::copyFamilyName(char* name, const size_t capacity) {
+   ScalableFontAccess access;
+   if (!name || capacity == 0) return false;
+   name[0] = '\0';
+-  if (!font_.ready() || (!streamed_ && !bytes_)) return false;
++  if (!loadOutlines() || (!streamed_ && !bytes_)) return false;
+   freeink::font::FtFont::FaceInfo info;
+   const auto result = streamed_
+                           ? freeink::font::FtFont::inspectStream(streamRead, this, fileBytes_, info, name, capacity)
+@@ -951,51 +1149,57 @@ bool HalScalableFont::inspectFile(const char* path, Info& info, bool* unavailabl
+   info.style = (details.weight >= 600 ? 1 : 0) | (details.italic ? 2 : 0);
+   return info.family[0] != '\0';
+ }
++void HalScalableFont::describeSize(Size& size, const uint8_t points, const int ascender, const int descender,
++                                   const uint8_t advanceY) {
++  size.points = points;
++  auto& d = size.data;
++  d.is2Bit = true;
++  d.sizeFamily = this;
++  d.pointSize = points;
++  d.glyphMissCtx = &size;
++  d.dynamicGlyphHandler = glyph;
++  d.bitmapHandler = bitmap;
++  d.coverageHandler = covers;
++  d.kerningHandler = kerning;
++  d.ligatureHandler = ligature;
++  d.prepareHandler = prepare;
++  if (drawsIndic_ && !size.shaper) {
++    // Only sizes actually used for Indic text own a shaper. The face tables
++    // are shared by ComplexShaper across these small, stable descriptors.
++    size.shaper = makeUniqueNoThrow<ComplexShaper>();
++    if (size.shaper) {
++      size.shaper->setTableSource(loadShapingTable, this);
++      size.shaper->setScale(scalableFontPixelSize26_6(points));
++      if (renderOptions_.embolden26_6) size.shaper->setAdvanceSource(shapingAdvance, &size);
++      d.shapeHandler = shape;
++    } else {
++      LOG_ERR("TTF", "Cannot allocate Indic shaper at %u pt", unsigned(points));
++    }
++  }
++  d.ascender = ascender;
++  d.descender = descender;
++  d.advanceY = advanceY;
++  size.owner = this;
++}
+ const EpdFont* HalScalableFont::atSize(uint8_t points) {
+   ScalableFontAccess access;
+-  if (!font_.ready() || points < MinPointSize || points > MaxPointSize) return nullptr;
++  if ((!font_.ready() && !outlinesPending_) || points < MinPointSize || points > MaxPointSize) return nullptr;
+   auto& size = sizes_[points - MinPointSize];
+   if (!size.owner) {
+-    size.points = points;
+-    auto& d = size.data;
+-    d.is2Bit = true;
+-    d.sizeFamily = this;
+-    d.pointSize = points;
+-    d.glyphMissCtx = &size;
+-    d.dynamicGlyphHandler = glyph;
+-    d.bitmapHandler = bitmap;
+-    d.coverageHandler = covers;
+-    d.kerningHandler = kerning;
+-    d.ligatureHandler = ligature;
+-    if (drawsIndic_ && !size.shaper) {
+-      // Only sizes actually used for Indic text own a shaper. The face tables
+-      // are shared by ComplexShaper across these small, stable descriptors.
+-      size.shaper = makeUniqueNoThrow<ComplexShaper>();
+-      if (size.shaper) {
+-        size.shaper->setTableSource(loadShapingTable, this);
+-        size.shaper->setScale(scalableFontPixelSize26_6(points));
+-        if (renderOptions_.embolden26_6) size.shaper->setAdvanceSource(shapingAdvance, &size);
+-        d.shapeHandler = shape;
+-      } else {
+-        LOG_ERR("TTF", "Cannot allocate Indic shaper at %u pt", unsigned(points));
+-      }
+-    }
+     freeink::font::FtFont::LineMetrics metrics;
+     if (!font_.lineMetrics26_6(scalableFontPixelSize26_6(points), metrics)) {
+       LOG_ERR("TTF", "Line metrics failed at %u pt: %s (size=%u)", unsigned(points), streamPath_,
+               unsigned(scalableFontPixelSize26_6(points)));
+       return nullptr;
+     }
+-    d.ascender = ceil26_6(metrics.ascender26_6);
+-    d.descender = floor26_6(metrics.descender26_6);
+-    d.advanceY = uint8_t(std::clamp(ceil26_6(metrics.height26_6), 1, 255));
+-    size.owner = this;
++    describeSize(size, points, ceil26_6(metrics.ascender26_6), floor26_6(metrics.descender26_6),
++                 uint8_t(std::clamp(ceil26_6(metrics.height26_6), 1, 255)));
+   }
+   return &size.font;
+ }
+ bool HalScalableFont::hasCodepoint(const uint32_t cp) {
+   ScalableFontAccess access;
+-  return font_.ready() && font_.hasGlyph(cp);
++  return loadOutlines() && font_.hasGlyph(cp);
+ }
+ bool HalScalableFont::probeGlyph(const uint32_t cp, const uint8_t points) {
+   if (!atSize(points)) return false;
+@@ -1009,6 +1213,7 @@ const EpdGlyph* HalScalableFont::glyph(void* ctx, uint32_t cp) {
+   auto& s = *static_cast<Size*>(ctx);
+   s.owner->fontDataFailure_ = false;
+   if (shaping::isGlyphToken(cp) && !s.shaper) return nullptr;
++  if (s.owner->outlinesPending_ && !s.owner->loadOutlines()) return nullptr;
+   const auto ligatureGlyph = shaping::isGlyphToken(cp)      ? shaping::glyphTokenId(cp)
+                              : cp >= 0xfb00 && cp <= 0xfb04 ? s.owner->ligatureGlyphs_[cp - 0xfb00]
+                                                             : 0;
+@@ -1132,12 +1337,14 @@ bool HalScalableFont::covers(void* ctx, uint32_t cp) {
+   ScalableFontAccess access;
+   auto& s = *static_cast<Size*>(ctx);
+   if (shaping::isGlyphToken(cp)) return bool(s.shaper);
++  if (s.owner->outlinesPending_ && !s.owner->loadOutlines()) return false;
+   if (cp >= 0xfb00 && cp <= 0xfb04 && s.owner->ligatureGlyphs_[cp - 0xfb00]) return true;
+   return s.owner->font_.hasGlyph(cp);
+ }
+ int8_t HalScalableFont::kerning(void* ctx, uint32_t a, uint32_t b) {
+   ScalableFontAccess access;
+   auto& s = *static_cast<Size*>(ctx);
++  if (s.owner->outlinesPending_ && !s.owner->loadOutlines()) return 0;
+   const auto glyph = [&](uint32_t cp) {
+     const auto ligature = cp >= 0xfb00 && cp <= 0xfb04 ? s.owner->ligatureGlyphs_[cp - 0xfb00] : 0;
+     return ligature ? ligature : s.owner->font_.glyphId(cp);
+@@ -1161,6 +1368,7 @@ uint32_t HalScalableFont::ligature(void* ctx, uint32_t a, uint32_t b) {
+     else if (b == 'l')
+       codepoint = 0xfb04;
+   }
+-  return codepoint && s.owner->ligatureGlyphs_[codepoint - 0xfb00] ? codepoint : 0;
++  if (!codepoint || (s.owner->outlinesPending_ && !s.owner->loadOutlines())) return 0;
++  return s.owner->ligatureGlyphs_[codepoint - 0xfb00] ? codepoint : 0;
+ }
+ #endif
+diff --git a/lib/ScalableFont/HalScalableFont.h b/lib/ScalableFont/HalScalableFont.h
+index b0d0d1429..116a8686a 100644
+--- a/lib/ScalableFont/HalScalableFont.h
++++ b/lib/ScalableFont/HalScalableFont.h
+@@ -76,6 +76,23 @@ class HalScalableFont {
+   // Call after opening a bold or italic face, before using it. Its glyphs then
+   // give way to regular text when the shared glyph caches fill up.
+   void setEmphasized();
++  // Retained-memory slots for the bold, italic and bold-italic reader faces.
++  static constexpr unsigned RememberedFaces = 3;
++  // Opens a face whose file still matches the one remembered in `slot`, leaving
++  // its outlines on the card until the first glyph request. Metrics, identity
++  // and memory are final now. False means nothing was opened: use openFile().
++  bool openRemembered(unsigned slot, const char* path, size_t remainingBytes,
++                      const freeink::font::FtFont::RenderOptions& options, size_t pendingFaces);
++  // Call once every size is registered. Keeps nothing for a face that cannot be
++  // checked cheaply later: streamed, no file date, or a wrong font checksum.
++  void remember(unsigned slot) const;
++  // The font files may have changed. Safe from any task.
++  static void forgetRemembered();
++  // Reads postponed outlines now. True when the face can supply glyphs.
++  bool loadOutlines();
++  // Postponed outlines were unreadable or belong to a different file, so this
++  // face must be opened again before its identity is trusted.
++  bool needsReopen() const { return outlinesFailed_; }
+   static bool fileSize(const char* path, size_t& size, size_t limit = MaxFileBytes, FontLoadError* error = nullptr);
+   static bool prepareFamily(size_t bytes, size_t faces);
+   size_t fileBytes() const { return fileBytes_; }
+@@ -120,6 +137,13 @@ class HalScalableFont {
+   static constexpr size_t StreamBufferBytes = StreamWindowBytes * StreamWindowCount;
+   bool openSource(const uint8_t* bytes, size_t size, bool streamed, const freeink::font::FtFont::RenderOptions& options,
+                   uint32_t contentHash, bool temporary = false);
++  bool startOutlines(const uint8_t* bytes, size_t size, bool streamed,
++                     const freeink::font::FtFont::RenderOptions& options);
++  bool allocateSizes();
++  void assignIdentity(uint32_t contentHash, bool temporary);
++  void describeSize(Size& size, uint8_t points, int ascender, int descender, uint8_t advanceY);
++  static bool prepare(void* ctx);
++  static size_t faceReserve(size_t pendingFaces);
+   static constexpr uint8_t MinPointSize = ScalableContentMinPointSize;
+   static constexpr uint8_t MaxPointSize = ScalableContentMaxPointSize;
+   static constexpr size_t SizeCount = MaxPointSize - MinPointSize + 1;
+@@ -129,6 +153,11 @@ class HalScalableFont {
+   bool streamFailureLogged_ = false;
+   bool integrityMismatch_ = false;
+   bool fontDataFailure_ = false;
++  bool outlinesPending_ = false;
++  bool outlinesFailed_ = false;
++  // FAT date of the resident file; zero when unknown.
++  uint32_t modified_ = 0;
++  uint32_t rememberGeneration_ = 0;
+   FontLoadError lastLoadError_ = FontLoadError::None;
+   uint32_t integrityChecksum_ = 0;
+   uint32_t ligatureGlyphs_[5] = {};
+diff --git a/src/SdCardFontSystem.cpp b/src/SdCardFontSystem.cpp
+index ef4900caf..87adfe609 100644
+--- a/src/SdCardFontSystem.cpp
++++ b/src/SdCardFontSystem.cpp
+@@ -153,6 +153,9 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
+   // contents on disk may have changed (e.g. user re-uploaded a new build).
+   bool registryWasDirty = registryDirty_.load(std::memory_order_acquire) || fontReloadPending_ ||
+                           loadedRegistryRevision_ != registry_.revision();
++#if CROSSINK_SCALABLE_FONTS
++  registryWasDirty = registryWasDirty || manager_.needsReopen();
++#endif
+ 
+   const char* wantedFamily = SETTINGS.sdFontFamilyName;
+   const std::string& currentFamily = manager_.currentFamilyName();
+diff --git a/src/activities/reader/EpubReaderActivity.cpp b/src/activities/reader/EpubReaderActivity.cpp
+index 8caea41af..9a657e797 100644
+--- a/src/activities/reader/EpubReaderActivity.cpp
++++ b/src/activities/reader/EpubReaderActivity.cpp
+@@ -392,11 +392,14 @@ void ensureReaderSdFontLoaded(GfxRenderer& renderer, Epub* epub) {
+     LOG_ERR("READER", "Could not prepare requested embedded styles");
+   }
+   const auto* css = epub ? epub->getCssParser() : nullptr;
+-  const bool useCssSizes =
+-      SETTINGS.embeddedStyle && normalizeRenderMode(SETTINGS.epubRenderMode) != EpubRenderMode::Light;
+-  sdFontSystem.setContentSizeScales(css && useCssSizes && SETTINGS.sdFontFamilyName[0]
+-                                        ? css->contentFontSizeScales()
+-                                        : std::array<uint16_t, 2>{512, 192});
++  const auto renderMode = normalizeRenderMode(SETTINGS.epubRenderMode);
++  const bool useCssSizes = SETTINGS.embeddedStyle && renderMode != EpubRenderMode::Light;
++  // Measure in Light mode too, so changing modes while reading starts at the right size.
++  if (epub && SETTINGS.embeddedStyle) epub->ensureBodyTextScale();
++  sdFontSystem.setContentSizeScales(
++      css && useCssSizes && SETTINGS.sdFontFamilyName[0]
++          ? css->contentFontSizeScales(EpubBodyTextSize::size(epub->bodyTextScale(renderMode)))
++          : std::array<uint16_t, 2>{512, 192});
+   sdFontSystem.ensureLoaded(renderer);
+   // S3 scalable faces are already kept in PSRAM. Keep their small catalog while
+   // reading too, so opening Font Size does not rescan the SD card. Bitmap/C3
+diff --git a/src/activities/reader/ReaderActivity.cpp b/src/activities/reader/ReaderActivity.cpp
+index 96d1423eb..b131f2ed8 100644
+--- a/src/activities/reader/ReaderActivity.cpp
++++ b/src/activities/reader/ReaderActivity.cpp
+@@ -73,6 +73,9 @@ ReaderActivity::EpubOpenResult ReaderActivity::loadEpub(const std::string& path)
+   GfxRenderer::FrameBufferLoan loan(renderer);
+   const bool loaded =
+       epub->load(true, !EpubReaderActivity::needsBookCss(result.readerSettings), Epub::XLocationLoadMode::Reader);
++  // Unpacks chapters the first time, so do it while the memory is still on loan.
++  if (loaded && result.readerSettings.readerSettings.embeddedStyle && !result.readerSettings.hasSafeModeOverride)
++    epub->ensureBodyTextScale();
+   loan.end();
+   // A normal metadata hit may already be close to the first page. Reserve
+   // late feedback for slow opens, leaving a rebuild free to show Indexing.

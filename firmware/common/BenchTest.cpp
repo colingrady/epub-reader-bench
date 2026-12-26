@@ -34,6 +34,9 @@
 #ifndef BENCH_PAGE_ROUNDS
 #define BENCH_PAGE_ROUNDS 3
 #endif
+#ifndef BENCH_FONT_LOADS  // how many times to load the built-in reading font again. CrossInk with PSRAM only
+#define BENCH_FONT_LOADS 0
+#endif
 #ifndef BENCH_PROFILE  // 1 also records which code is running. It slows the test slightly
 #define BENCH_PROFILE 0
 #endif
@@ -182,6 +185,28 @@ void recordProfile(const char* part, const int chapter, const Variant& variant, 
 }
 #endif
 
+#if BENCH_PAGES && BENCH_FONT_LOADS
+// Sizes and pixels of the printable ASCII letters in all four styles.
+uint32_t fontCrc(const GfxRenderer& renderer, const int fontId) {
+  const auto found = renderer.getFontMap().find(fontId);
+  if (found == renderer.getFontMap().end()) return 0;
+  uint32_t value = 0;
+  for (int style = 0; style < 4; ++style) {
+    for (uint32_t letter = '!'; letter <= '~'; ++letter) {
+      EpdGlyph decoded;
+      const auto data = found->second.getGlyphData(decoded, letter, static_cast<EpdFontFamily::Style>(style));
+      if (!data.glyph || !data.fontData || !data.fontData->bitmapHandler) return 0;
+      const EpdGlyph glyph = *data.glyph;
+      const int sizes[] = {glyph.width, glyph.height, glyph.advanceX, glyph.left, glyph.top};
+      value = crc(value, reinterpret_cast<const uint8_t*>(sizes), sizeof(sizes));
+      const auto* pixels = data.fontData->bitmapHandler(data.fontData->glyphMissCtx, &glyph);
+      if (pixels) value = crc(value, pixels, (static_cast<size_t>(glyph.width) * glyph.height + 3) / 4);
+    }
+  }
+  return value;
+}
+#endif
+
 // Every round visits each variant once, in a different order, so drift and
 // background work cannot favour one of them.
 template <size_t N, typename Run>
@@ -315,6 +340,17 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
          spec.viewportHeight);
   if (const auto us = project::fontLoadUs())
     record("font_load variant=any round=0 us=%lu", static_cast<unsigned long>(us));
+#if BENCH_FONT_LOADS
+  rounds(PAGES, BENCH_FONT_LOADS, [&](const Variant& variant, const int round) {
+    const hardware::Misses before = hardware::Misses::now();
+    const bool ok = project::reloadFont(renderer);
+    const auto misses = hardware::Misses::now() - before;
+    record("font_reload variant=%s round=%d us=%lu ok=%d crc=%08lx", variant.name, round,
+           static_cast<unsigned long>(project::fontLoadUs()), ok,
+           static_cast<unsigned long>(fontCrc(renderer, spec.fontId)));
+    recordWork("font", 0, variant, round, misses);
+  });
+#endif
   const size_t bytes = renderer.getBufferSize();
   auto bw = project::allocate(bytes);
   auto lsb = project::allocate(bytes);

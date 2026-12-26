@@ -38,6 +38,7 @@ To time only part of the test, add any of these to the same file:
 | `#define BENCH_OPENING 0` | 1 | Leaves out file lookups and opening books |
 | `#define BENCH_CHAPTERS 3` | 2 | How many chapters to lay out and draw. `timing-text.epub` has three |
 | `#define BENCH_PAGE_ROUNDS 5` | 3 | How many times to lay out and draw each one |
+| `#define BENCH_FONT_LOADS 40` | 0 | How many times to unload the built-in reading font and load it again. CrossInk on an X4 Pro or other ESP32-S3 readers only |
 | `#define BENCH_PROFILE 1` | 0 | Also records which code is running, in the first round. X4 Pro and other ESP32-S3 readers only |
 
 For a change to layout, drawing or fonts, use all four as shown. `timing-text.epub` adds a chapter of ordinary text, and the [regular-text experiment](../experiments/2026-12-25-regular-text-first/BenchVariants.h) does this. Don't use `BENCH_OPENING 0` on an X3 or X4, because opening is all they can time.
@@ -99,7 +100,8 @@ Look in this order:
 | Measurement | What it covers |
 |---|---|
 | Start the SD card | CrossInk only. One sample, from when the reader last started |
-| Load the built-in font | CrossInk only. One sample |
+| Load the built-in font | CrossInk only. One sample, from when the reader first needed it |
+| Load the built-in font again | Only if `BENCH_FONT_LOADS` is set. `identical` means the letters have the same sizes and pixels |
 | Read 256 KB | How quickly flash and PSRAM give up data that is not cached |
 | Look for a missing file | One failed file lookup, in the main folder and in the folder that holds book caches |
 | First open | Reading the book's structure with no cache |

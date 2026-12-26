@@ -8,6 +8,7 @@ import sys
 KINDS = {
     "card_start": ("Start the SD card when the reader starts", ("us",)),
     "font_load": ("Load the built-in font", ("us",)),
+    "font_reload": ("Load the built-in font again", ("us",)),
     "memory": ("Read 256 KB, one word in every 32 bytes, from {from}", ("us",)),
     "lookup": ("Look for a missing file, {folder} folder ({entries} entries)", ("us",)),
     "first_open": ("First open, {book}-chapter book", ("us",)),

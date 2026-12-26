@@ -13,7 +13,8 @@
 
 #if CROSSINK_SCALABLE_FONTS
 void benchClearFontCaches();       // added to HalScalableFont.cpp
-extern uint32_t benchFontLoadUs;  // added to ScalableBuiltins.cpp
+extern uint32_t benchFontLoadUs;  // these two are added to ScalableBuiltins.cpp
+bool benchReloadFont(GfxRenderer& renderer, unsigned family);
 #endif
 
 namespace bench::project {
@@ -28,6 +29,10 @@ inline std::unique_ptr<Section> makeSection(const std::shared_ptr<Epub>& epub, c
   return makeUniqueNoThrow<Section>(epub, spine, renderer, "-timing");
 }
 inline uint32_t fontLoadUs() { return benchFontLoadUs; }
+// Unloads the built-in reading font and loads it again. fontLoadUs() then has the new time.
+inline bool reloadFont(GfxRenderer& renderer) {
+  return benchReloadFont(renderer, SETTINGS.fontFamily == CrossPointSettings::BITTER ? 1 : 0);
+}
 inline auto allocate(const size_t bytes) { return makePsramByteBufferNoThrow(bytes); }
 // .cpfont text does not use these caches.
 inline void clearFontCaches(GfxRenderer&) { benchClearFontCaches(); }

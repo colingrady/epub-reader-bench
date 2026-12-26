@@ -1,0 +1,257 @@
+start project=crossink commit=c5455cda7f device=x4-pro uptime_ms=21961 font=981149517 indexing=0 psram_free=7567088 heap_free=174184
+machine cpu_mhz=240 flash_mode=qio flash_mhz=80 internal_free=174184 internal_largest=106484
+card_start variant=any round=0 us=272234
+memory from=flash variant=any round=0 us=9671
+memory from=flash variant=any round=1 us=9661
+memory from=flash variant=any round=2 us=9762
+memory from=flash variant=any round=3 us=9661
+memory from=flash variant=any round=4 us=9663
+memory from=psram variant=any round=0 us=4539
+memory from=psram variant=any round=1 us=4114
+memory from=psram variant=any round=2 us=4113
+memory from=psram variant=any round=3 us=4207
+memory from=psram variant=any round=4 us=4117
+opening_done uptime_ms=45290
+pages font=1946102955 sd_font=0 viewport=466x765
+font_load variant=any round=0 us=12506
+font_reload variant=old round=0 us=28393 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=0 code=7372 flash=0 psram=21091
+font_reload variant=again round=0 us=32791 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=0 code=17243 flash=0 psram=228167
+font_reload variant=new round=0 us=12972 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=0 code=15496 flash=0 psram=220474
+font_reload variant=new round=1 us=16398 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=1 code=15878 flash=0 psram=220597
+font_reload variant=again round=1 us=29342 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=1 code=16596 flash=0 psram=228036
+font_reload variant=old round=1 us=28443 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=1 code=16466 flash=0 psram=228035
+font_reload variant=new round=2 us=14006 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=2 code=15573 flash=0 psram=220423
+font_reload variant=old round=2 us=32699 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=2 code=17076 flash=0 psram=228173
+font_reload variant=again round=2 us=32798 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=2 code=17198 flash=0 psram=228168
+font_reload variant=again round=3 us=32704 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=3 code=17097 flash=0 psram=228175
+font_reload variant=old round=3 us=29436 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=3 code=16664 flash=0 psram=228182
+font_reload variant=new round=3 us=12973 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=3 code=15493 flash=0 psram=220472
+font_reload variant=again round=4 us=27477 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=4 code=16087 flash=0 psram=228166
+font_reload variant=new round=4 us=10937 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=4 code=14815 flash=0 psram=220378
+font_reload variant=old round=4 us=26944 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=4 code=15932 flash=0 psram=227959
+font_reload variant=old round=5 us=32182 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=5 code=17258 flash=0 psram=228213
+font_reload variant=new round=5 us=15206 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=5 code=15820 flash=0 psram=220448
+font_reload variant=again round=5 us=27496 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=5 code=16166 flash=0 psram=228162
+font_reload variant=old round=6 us=27188 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=6 code=16197 flash=0 psram=227961
+font_reload variant=again round=6 us=27160 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=6 code=16141 flash=0 psram=228059
+font_reload variant=new round=6 us=16410 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=6 code=15957 flash=0 psram=220524
+font_reload variant=new round=7 us=16499 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=7 code=15996 flash=0 psram=220598
+font_reload variant=again round=7 us=31681 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=7 code=17239 flash=0 psram=228181
+font_reload variant=old round=7 us=32701 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=7 code=17097 flash=0 psram=228182
+font_reload variant=new round=8 us=16386 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=8 code=15880 flash=0 psram=220604
+font_reload variant=old round=8 us=27207 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=8 code=16159 flash=0 psram=227955
+font_reload variant=again round=8 us=29638 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=8 code=16830 flash=0 psram=228217
+font_reload variant=again round=9 us=32535 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=9 code=17314 flash=0 psram=228221
+font_reload variant=old round=9 us=27175 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=9 code=16237 flash=0 psram=228068
+font_reload variant=new round=9 us=12997 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=9 code=15627 flash=0 psram=220486
+font_reload variant=again round=10 us=28562 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=10 code=16434 flash=0 psram=228216
+font_reload variant=new round=10 us=13998 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=10 code=15584 flash=0 psram=220408
+font_reload variant=old round=10 us=27193 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=10 code=16202 flash=0 psram=227961
+font_reload variant=old round=11 us=27155 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=11 code=16145 flash=0 psram=228059
+font_reload variant=new round=11 us=16360 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=11 code=15833 flash=0 psram=220605
+font_reload variant=again round=11 us=32695 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=11 code=17095 flash=0 psram=228179
+font_reload variant=old round=12 us=27471 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=12 code=16157 flash=0 psram=228169
+font_reload variant=again round=12 us=27151 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=12 code=16204 flash=0 psram=228068
+font_reload variant=new round=12 us=16279 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=12 code=15771 flash=0 psram=220601
+font_reload variant=new round=13 us=16418 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=13 code=15851 flash=0 psram=220528
+font_reload variant=again round=13 us=27544 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=13 code=16153 flash=0 psram=228156
+font_reload variant=old round=13 us=32894 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=13 code=17358 flash=0 psram=228249
+font_reload variant=new round=14 us=16633 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=14 code=16090 flash=0 psram=220617
+font_reload variant=old round=14 us=27241 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=14 code=16190 flash=0 psram=227964
+font_reload variant=again round=14 us=29575 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=14 code=16774 flash=0 psram=228209
+font_reload variant=again round=15 us=30641 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=15 code=17028 flash=0 psram=228248
+font_reload variant=old round=15 us=32705 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=15 code=17098 flash=0 psram=228180
+font_reload variant=new round=15 us=16641 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=15 code=16097 flash=0 psram=220540
+font_reload variant=again round=16 us=29595 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=16 code=16734 flash=0 psram=228212
+font_reload variant=new round=16 us=14001 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=16 code=15567 flash=0 psram=220405
+font_reload variant=old round=16 us=27182 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=16 code=16422 flash=0 psram=227979
+font_reload variant=old round=17 us=29592 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=17 code=16763 flash=0 psram=228221
+font_reload variant=new round=17 us=16178 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=17 code=15703 flash=0 psram=220607
+font_reload variant=again round=17 us=29627 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=17 code=16803 flash=0 psram=228198
+font_reload variant=old round=18 us=27569 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=18 code=16280 flash=0 psram=228004
+font_reload variant=again round=18 us=29397 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=18 code=16636 flash=0 psram=228035
+font_reload variant=new round=18 us=16638 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=18 code=16086 flash=0 psram=220615
+font_reload variant=new round=19 us=16435 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=19 code=15896 flash=0 psram=220538
+font_reload variant=again round=19 us=31340 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=19 code=17206 flash=0 psram=228177
+font_reload variant=old round=19 us=28544 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=19 code=16472 flash=0 psram=228209
+font_reload variant=new round=20 us=16484 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=20 code=15967 flash=0 psram=220621
+font_reload variant=old round=20 us=27013 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=20 code=16055 flash=0 psram=227889
+font_reload variant=again round=20 us=27317 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=20 code=16438 flash=0 psram=228006
+font_reload variant=again round=21 us=32695 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=21 code=17096 flash=0 psram=228174
+font_reload variant=old round=21 us=29621 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=21 code=16802 flash=0 psram=228202
+font_reload variant=new round=21 us=16518 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=21 code=16223 flash=0 psram=220681
+font_reload variant=again round=22 us=32295 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=22 code=17098 flash=0 psram=228197
+font_reload variant=new round=22 us=13020 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=22 code=15212 flash=0 psram=220398
+font_reload variant=old round=22 us=31684 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=22 code=17234 flash=0 psram=228180
+font_reload variant=old round=23 us=29628 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=23 code=16820 flash=0 psram=228199
+font_reload variant=new round=23 us=12661 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=23 code=15019 flash=0 psram=220380
+font_reload variant=again round=23 us=27099 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=23 code=16422 flash=0 psram=228006
+font_reload variant=old round=24 us=29344 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=24 code=16572 flash=0 psram=228020
+font_reload variant=again round=24 us=32734 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=24 code=17139 flash=0 psram=228245
+font_reload variant=new round=24 us=16535 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=24 code=16004 flash=0 psram=220615
+font_reload variant=new round=25 us=16035 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=25 code=15861 flash=0 psram=220525
+font_reload variant=again round=25 us=30672 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=25 code=17050 flash=0 psram=228251
+font_reload variant=old round=25 us=29627 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=25 code=16807 flash=0 psram=228204
+font_reload variant=new round=26 us=10854 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=26 code=14794 flash=0 psram=220373
+font_reload variant=old round=26 us=27096 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=26 code=15998 flash=0 psram=227971
+font_reload variant=again round=26 us=29339 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=26 code=16532 flash=0 psram=228018
+font_reload variant=again round=27 us=29644 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=27 code=16815 flash=0 psram=228191
+font_reload variant=old round=27 us=29632 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=27 code=16806 flash=0 psram=228197
+font_reload variant=new round=27 us=16553 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=27 code=16037 flash=0 psram=220612
+font_reload variant=again round=28 us=29668 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=28 code=16804 flash=0 psram=228216
+font_reload variant=new round=28 us=16554 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=28 code=16025 flash=0 psram=220610
+font_reload variant=old round=28 us=29335 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=28 code=16572 flash=0 psram=228037
+font_reload variant=old round=29 us=30656 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=29 code=17053 flash=0 psram=228249
+font_reload variant=new round=29 us=16114 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=29 code=15969 flash=0 psram=220541
+font_reload variant=again round=29 us=29335 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=29 code=16538 flash=0 psram=228011
+font_reload variant=old round=30 us=27537 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=30 code=16152 flash=0 psram=228158
+font_reload variant=again round=30 us=27551 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=30 code=16184 flash=0 psram=228169
+font_reload variant=new round=30 us=11993 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=30 code=15157 flash=0 psram=220380
+font_reload variant=new round=31 us=16436 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=31 code=15898 flash=0 psram=220538
+font_reload variant=again round=31 us=29248 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=31 code=16770 flash=0 psram=228143
+font_reload variant=old round=31 us=29582 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=31 code=16804 flash=0 psram=228205
+font_reload variant=new round=32 us=16504 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=32 code=15986 flash=0 psram=220594
+font_reload variant=old round=32 us=29321 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=32 code=16555 flash=0 psram=228002
+font_reload variant=again round=32 us=32377 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=32 code=17150 flash=0 psram=228214
+font_reload variant=again round=33 us=31677 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=33 code=17213 flash=0 psram=228176
+font_reload variant=old round=33 us=27185 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=33 code=16155 flash=0 psram=227953
+font_reload variant=new round=33 us=12993 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=33 code=15519 flash=0 psram=220469
+font_reload variant=again round=34 us=29345 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=34 code=16582 flash=0 psram=228023
+font_reload variant=new round=34 us=11869 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=34 code=15128 flash=0 psram=220319
+font_reload variant=old round=34 us=27161 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=34 code=16138 flash=0 psram=227970
+font_reload variant=old round=35 us=27155 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=35 code=16043 flash=0 psram=227984
+font_reload variant=new round=35 us=16482 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=35 code=16033 flash=0 psram=220609
+font_reload variant=again round=35 us=32785 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=35 code=17167 flash=0 psram=228170
+font_reload variant=old round=36 us=29475 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=36 code=16656 flash=0 psram=228181
+font_reload variant=again round=36 us=29390 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=36 code=16640 flash=0 psram=228036
+font_reload variant=new round=36 us=16410 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=36 code=15916 flash=0 psram=220545
+font_reload variant=new round=37 us=12975 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=37 code=15525 flash=0 psram=220474
+font_reload variant=again round=37 us=28578 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=37 code=16485 flash=0 psram=228206
+font_reload variant=old round=37 us=29628 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=37 code=16831 flash=0 psram=228212
+font_reload variant=new round=38 us=14009 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=38 code=15584 flash=0 psram=220419
+font_reload variant=old round=38 us=29647 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=38 code=16809 flash=0 psram=228198
+font_reload variant=again round=38 us=27128 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=38 code=16017 flash=0 psram=227977
+font_reload variant=again round=39 us=29639 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=again round=39 code=16819 flash=0 psram=228208
+font_reload variant=old round=39 us=29573 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=old round=39 code=16753 flash=0 psram=228210
+font_reload variant=new round=39 us=16481 ok=1 crc=507f42c6
+misses part=font chapter=0 variant=new round=39 code=15973 flash=0 psram=220603
+finished uptime_ms=282534

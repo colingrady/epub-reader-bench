@@ -42,6 +42,13 @@ if "write-flash" in args:
         sys.exit("A fatal error occurred: lost 11:22:33:44:55:66")
     with open(flash, "r+b") as f:
         f.seek(int(at, 16)); f.write(open(path, "rb").read())
+elif "verify-flash" in args:
+    at, path = args[args.index("verify-flash") + 1:]
+    data = open(path, "rb").read()
+    with open(flash, "rb") as f:
+        f.seek(int(at, 16))
+        if f.read(len(data)) != data:
+            sys.exit("A fatal error occurred: Verify failed (digest mismatch).")
 elif "read-flash" in args:
     drops = flash + ".drops"
     if os.path.exists(drops):
@@ -199,6 +206,33 @@ class X4Pro(unittest.TestCase):
                 self.quietly(device.restore, "port", self.folder)
                 self.assertEqual(reader.running(), 0)
                 self.assertEqual(reader.flash(SELECTOR, 0x2000), selector)
+                self.assertFalse((self.folder / "normal-slot.bin").exists(), "not needed any more")
+                with self.assertRaisesRegex(device.Problem, "already back"):
+                    self.quietly(device.restore, "port", self.folder)
+
+    def test_one_copy_serves_several_tests(self):
+        reader = self.reader()
+        self.use(reader)
+        first, second, third = (device.RUNS / name for name in ("1", "2", "3"))
+        for folder in (first, second, third):
+            folder.mkdir(parents=True)
+        self.assertIn("two minutes", self.quietly(device.install, "port", self.test, first))
+        self.quietly(device.restore, "port", first, more=True)
+        with mock.patch.object(device, "PIECE", 0x2000), mock.patch.object(
+            device.Loader, "read_piece", autospec=True, side_effect=device.Loader.read_piece
+        ) as reads:
+            self.assertNotIn("two minutes", self.quietly(device.install, "port", self.test, second))
+            self.assertLess(reads.call_count, 5, "the firmware isn't read again")
+        self.assertEqual([p.parent.name for p in device.RUNS.glob("*/normal-slot.bin")], ["2"])
+        self.assertEqual((second / "normal-slot.bin").read_bytes(), reader.flash(SLOTS[0], SLOT_SIZE))
+        self.quietly(device.restore, "port", second, more=True)
+        self.assertEqual(reader.running(), 0)
+
+        with reader.path.open("r+b") as flash:  # the person updates the reader between the tests
+            flash.seek(SLOTS[0] + SLOT_SIZE - 5)
+            flash.write(b"other")
+        self.assertIn("two minutes", self.quietly(device.install, "port", self.test, third))
+        self.assertEqual((third / "normal-slot.bin").read_bytes(), reader.flash(SLOTS[0], SLOT_SIZE))
 
     def test_nothing_is_written_for_the_wrong_or_unknown_reader(self):
         for board in ("sticky", None):
@@ -373,7 +407,7 @@ class X4Pro(unittest.TestCase):
         (self.folder / "test.bin").write_bytes(self.test)
         return main, argparse.Namespace(
             firmware=self.folder / "test.bin", experiment=None, fonts=None, yes=True, installed=False, keep=False,
-            any_board=False, port=os.ttyname(other), reader=self.answer,
+            any_board=False, more=False, port=os.ttyname(other), reader=self.answer,
         )
 
     @unittest.skipUnless(importlib.util.find_spec("serial") and os.name == "posix", "needs pyserial")

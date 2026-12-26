@@ -88,6 +88,8 @@ To copy a font as well, add `--fonts FOLDER`. The folder holds one family's TTF 
 
 The X3 and X4 share one firmware, so the tool asks which one you have. It puts the answer in the run's folder name, the results' file name and the summary.
 
+The tool first copies the reader's firmware, which takes about two minutes, and deletes the copy once your firmware is back. If you have several tests to run on one reader, add `--more` to every run but the last, so that it is copied only once.
+
 Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the commands that carry on or switch back:
 
 ```bash

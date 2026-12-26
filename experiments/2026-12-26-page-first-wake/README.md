@@ -1,6 +1,6 @@
 # Does the page appear sooner when it is shown before the book opens?
 
-Based on CrossInk `21d86d2d`, with the page-first change. That change hasn't been proposed to CrossInk yet, so the patch holds both the change and the test. Run on an X4 Pro (UC8279 screen) and an X3 on 26 December 2026. **Not run on an X4 yet.**
+Based on CrossInk `21d86d2d`, with the page-first change. That change hasn't been proposed to CrossInk yet, so the patch holds both the change and the test. Run on an X4 Pro (UC8279 screen) and an X3 on 26 December 2026. The X4 Pro run with a built-in font used the same change on newer CrossInk code (`6a53be94`). **Not run on an X4 yet.**
 
 On waking, CrossInk opens the book, loads its font, draws the page and then refreshes the screen. The change saves a picture of the page when the reader goes to sleep. On waking it shows that picture first, and opens the book after that.
 
@@ -15,20 +15,23 @@ Both are in one firmware, which switches between them from one sleep to the next
 
 Middle of 6 wakes each, from the firmware starting:
 
-| | X4 Pro `old` | X4 Pro `new` | X3 `old` | X3 `new` |
+| | Version | X4 Pro, card font | X4 Pro, built-in font | X3, built-in font |
 |---|---|---|---|---|
-| Until the page is on the screen | 4,935 ms | 2,309 ms | 1,993 ms | 1,655 ms |
-| Until the book has drawn its own page | 5,821 ms | 5,747 ms | 4,522 ms | 4,584 ms |
-| Going to sleep | 3,189 ms | 3,310 ms | 3,134 ms | 3,163 ms |
+| Until the page is on the screen | `old` | 4,935 ms | 3,329 ms | 1,993 ms |
+| | `new` | 2,309 ms | 2,309 ms | 1,655 ms |
+| Until the book has drawn its own page | `old` | 5,821 ms | 4,113 ms | 4,522 ms |
+| | `new` | 5,747 ms | 4,055 ms | 4,584 ms |
+| Going to sleep | `old` | 3,189 ms | 3,230 ms | 3,134 ms |
+| | `new` | 3,310 ms | 3,240 ms | 3,163 ms |
 
-- **The page appears 2.6 s sooner on the X4 Pro, and 0.3 s sooner on the X3.** The X4 Pro used a font from the SD card, which takes seconds to load. The X3 used a built-in font. An X3 with a font from the card hasn't been timed.
+- **The page appears 2.6 s sooner on the X4 Pro with a font from the SD card, 1.0 s sooner with a built-in font, and 0.3 s sooner on the X3.** The longer a book takes to open, the more this hides. An X3 with a font from the card hasn't been timed.
 - **The book isn't ready any sooner,** so a page turn may still have to wait.
-- **Going to sleep takes slightly longer,** because the picture is saved: about 0.12 s on the X4 Pro and 0.03 s on the X3. One of the six on the X4 Pro took 0.9 s longer.
-- **The saved picture matched the book's own page** in 11 of the 12 timed wakes. In the other, on the X3, two columns differed.
-- **Slow wakes:** one of the six `new` wakes took 3.3 s on the X4 Pro, and one took 2.7 s on the X3.
-- **Waking with the power button** showed the page after 2,485 ms on the X4 Pro and 2,031 ms on the X3 (one try each). The page looked right, and so did the page turns after it.
+- **Going to sleep takes slightly longer,** because the picture is saved: between 0.01 and 0.12 s. One of the six on the X4 Pro with the card font took 0.9 s longer.
+- **The saved picture matched the book's own page** in 17 of the 18 timed wakes. In the other, on the X3, two columns differed.
+- **Slow wakes:** one of the six `new` wakes took 3.3 s on the X4 Pro with the card font, and one took 2.7 s on the X3.
+- **Waking with the power button** showed the page after about 2,490 ms on the X4 Pro, with either font, and 2,031 ms on the X3 (one try each time). The page looked right, and so did the page turns after it.
 
-Full results: [X4 Pro](results/x4-pro.txt), [X3](results/x3.txt).
+Full results: [X4 Pro with a card font](results/x4-pro.txt), [X4 Pro with a built-in font](results/x4-pro-built-in-font.txt), [X3](results/x3.txt).
 
 On an X3, the first refresh already shows the page. The four after it settle the screen and add the grey edges of the letters.
 
@@ -49,7 +52,7 @@ It also records every refresh, whether a "Loading" or "Indexing" message was sho
 
 ## Run it
 
-Set Sleep Screen to Dark first. Use a separate worktree of CrossInk `21d86d2d`.
+Set Sleep Screen to Dark first, and choose the font in Settings, because opening the book starts the test. Use a separate worktree of CrossInk `21d86d2d`.
 
 ```bash
 git -C ~/path/to/CrossInk apply "$PWD/experiments/2026-12-26-page-first-wake/change.patch"

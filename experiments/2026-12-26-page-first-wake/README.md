@@ -1,6 +1,6 @@
 # Does the page appear sooner when it is shown before the book opens?
 
-Based on CrossInk `53cb8fbe`, a local commit on `21d86d2d`. **Not run on a reader yet.**
+Based on CrossInk `53cb8fbe`, a local commit on `21d86d2d`. Run on an X4 Pro (UC8279 screen) on 26 December 2026. **Not run on an X3 or X4 yet.**
 
 On waking, CrossInk opens the book, loads its font, draws the page and then refreshes the screen. The change saves a picture of the page when the reader goes to sleep. On waking it shows that picture first, and opens the book after that.
 
@@ -10,6 +10,23 @@ On waking, CrossInk opens the book, loads its font, draws the page and then refr
 | `new` | Shows the saved page, then opens the book |
 
 Both are in one firmware, which switches between them from one sleep to the next.
+
+## Results
+
+Middle of 6 wakes each, from the firmware starting:
+
+| | `old` | `new` |
+|---|---|---|
+| Until the page is on the screen | 4,935 ms | 2,309 ms |
+| Until the book has drawn its own page | 5,821 ms | 5,747 ms |
+| Going to sleep | 3,189 ms | 3,310 ms |
+
+- **The page appears 2.6 s sooner.** The book isn't ready any sooner, so a page turn may still have to wait.
+- **Going to sleep takes about 0.1 s longer,** because the picture is saved. One of the six took 0.9 s longer.
+- **The saved picture matched the book's own page exactly** in every timed wake.
+- **Waking with the power button** showed the page after 2,485 ms (one try).
+
+Full results: [this run](results/x4-pro.txt).
 
 ## What it does
 

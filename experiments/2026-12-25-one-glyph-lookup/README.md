@@ -27,7 +27,7 @@ X4 Pro, Lexend Deca. Middle of five runs. We didn't note which SD card was in it
 
 ### What else it showed
 
-- **Locks cost more than the lookups.** With `old`, interrupts were off for 31 to 40% of layout and 20 to 32% of drawing. That mostly means taking and giving locks. Each letter lookup takes two: the font code's own lock, and one hidden in `runtime()` in `HalScalableFont.cpp`. It has a `static` variable inside a function, and this compiler takes a lock every time such a function is called, not only the first time. `SETTINGS` does the same. How much time a fix would save is **not measured**.
+- **Locks cost more than the lookups.** With `old`, interrupts were off for 31 to 40% of layout and 20 to 32% of drawing. That mostly means taking and giving locks. Each letter lookup takes two: the font code's own lock, and one hidden in `runtime()` in `HalScalableFont.cpp`. It has a `static` variable inside a function, and this compiler takes a lock every time such a function is called, not only the first time. `SETTINGS` does the same. The [next test](../2026-12-25-fewer-locks/README.md) measured a fix.
 - **Code has to be fetched from flash often.** Layout waited for code about 2.8 million times in 11.5 seconds. If each wait costs what reading flash does (1.2 µs for 32 bytes), that is about 3 seconds. This is an estimate, not a measurement.
 - **Flash already runs in its fastest mode here,** QIO at 80 MHz, so changing the build's flash mode would not help this reader.
 - **Starting the SD card took 271 ms.** 200 ms of that is fixed waits in the SDK. One sample.

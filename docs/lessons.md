@@ -70,5 +70,5 @@ A fix for one project may not apply to the other. Look at the code before assumi
 - CrossInk's Incremental indexing, the default on an X4 Pro. The test always lays out a whole chapter.
 - OTF fonts, and TTF fonts other than Merriweather.
 - The full wait from tapping a book to seeing its first page. `BENCH_FIRST_PAGE` times most of it, but not the screen refresh or the reader's menus.
-- A real sleep and wake.
+- Sleeping and waking on an X3 or X4, or with other fonts and sizes.
 - Whether faster drawing makes page turns faster, with the screen included.

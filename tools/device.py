@@ -200,6 +200,14 @@ class Loader:
             path.write_bytes(data)
             self.run("write-flash", hex(address), path)
 
+    def matches(self, address, path):
+        """Whether the flash holds this file. The reader works out the checksum itself, so nothing is copied."""
+        try:
+            self.run("verify-flash", hex(address), path)
+            return True
+        except Problem:
+            return False
+
     def reset(self):
         self.run("chip-id", after="hard-reset")
 
@@ -216,9 +224,22 @@ def loader(port, chip):
     tool.reset()
 
 
+def copy_from_earlier(tool, address):
+    """The copy an earlier run kept with --more, if the reader still has exactly that firmware."""
+    start = None
+    for path in sorted(RUNS.glob("*/normal-slot.bin"), reverse=True):
+        if (path.parent / "saved.json").is_file():
+            continue  # that run hasn't put the normal firmware back yet
+        start = start or tool.read(address, SECTOR)
+        with path.open("rb") as copy:
+            same_start = copy.read(SECTOR) == start
+        if same_start and tool.matches(address, path):
+            return path
+    return None
+
+
 def install(port, image, folder, any_board=False):
     chip, board = check_image(image)
-    say("Reading the reader's firmware, to keep a copy. This takes about two minutes.")
     with loader(port, chip) as tool:
         selector_at, slots = read_layout(tool.read(0x8000, 0xC00))
         selector = tool.read(selector_at, 2 * SECTOR)
@@ -226,7 +247,13 @@ def install(port, image, folder, any_board=False):
         normal, spare = slots[current], slots[1 - current]
         if len(image) > spare[1]:
             raise Problem("The test firmware is too big for this reader.")
-        copy = tool.read(*normal)
+        earlier = copy_from_earlier(tool, normal[0])
+        if earlier:
+            say("The reader still has the firmware an earlier run copied, so that copy is used again.")
+            copy = earlier.read_bytes()
+        else:
+            say("Reading the reader's firmware, to keep a copy. This takes about two minutes.")
+            copy = tool.read(*normal)
         running = installed_image(copy)
         if running == image or RESULTS.encode() in running:
             say("Test firmware is already on the reader. Reading its other slot too, which takes as long again.")
@@ -241,7 +268,10 @@ def install(port, image, folder, any_board=False):
                 "If you are sure it is, add --any-board."
             )
         half, entry = select_other(selector)
-        (folder / "normal-slot.bin").write_bytes(copy)
+        if earlier:
+            earlier.replace(folder / "normal-slot.bin")  # so there is only ever one
+        else:
+            (folder / "normal-slot.bin").write_bytes(copy)
         saved = {"chip": chip, "selector_at": selector_at, "selector": selector.hex(), "half": half, "normal_at": normal[0]}
         (folder / "saved.json").write_text(json.dumps(saved, indent=1) + "\n")
         say("Writing the test firmware. Don't unplug the reader.")
@@ -290,9 +320,9 @@ def what_next(selector, other_at, other, board):
     )
 
 
-def restore(port, folder):
+def restore(port, folder, more=False):
     if not (folder / "saved.json").is_file():
-        raise Problem(f"{folder} has no saved.json, so no firmware was installed by that run.")
+        raise Problem(f"{folder} has no saved.json. That run installed nothing, or the normal firmware is already back.")
     saved = json.loads((folder / "saved.json").read_text())
     before, half = bytes.fromhex(saved["selector"]), saved["half"]
     ours = slice(half * SECTOR, (half + 1) * SECTOR)
@@ -306,7 +336,11 @@ def restore(port, folder):
         if now != before:
             tool.write(saved["selector_at"] + half * SECTOR, before[ours])
     (folder / "run.json").unlink(missing_ok=True)  # there is no test left to resume
+    (folder / "saved.json").unlink()
+    if not more:
+        (folder / "normal-slot.bin").unlink()
     say("The normal firmware is back, and the reader is restarting.")
+    say("Its copy is kept for the next test." if more else "Its copy on this computer is deleted.")
 
 
 def find_port(wanted=None):
@@ -656,7 +690,7 @@ def finish(folder, plan, port, ended=False):
         if plan["keep"]:
             say(f"Kept the test firmware. {ways_on(folder)}")
         else:
-            restore(wait_for_port(port), folder)
+            restore(wait_for_port(port), folder, plan.get("more", False))
     say(f"Done. Everything is in {folder}")
 
 
@@ -683,6 +717,7 @@ def run(options):
             with_card(fill_card(books, folder), options.port, reader)
         # From here on, resume can take over.
         plan = {"reader": reader, "before": before, "steps": steps, "collect": RESULTS.encode() in image, "keep": options.keep}
+        plan["more"] = options.more
         (folder / "run.json").write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
         finish(folder, plan, options.port)
 
@@ -715,6 +750,7 @@ def main():
     test.add_argument("--yes", action="store_true", help="the person has agreed; don't ask")
     test.add_argument("--installed", action="store_true", help="the test firmware is already on the reader")
     test.add_argument("--keep", action="store_true", help="leave the test firmware on the reader afterwards")
+    test.add_argument("--more", action="store_true", help="another test follows on this reader; keep its firmware's copy")
     test.add_argument("--any-board", action="store_true", help="install even if the reader's model can't be checked")
     again = actions.add_parser("resume", help="carry on when the test firmware and books are already on the reader")
     again.add_argument("folder", type=pathlib.Path, help="the folder of the run that stopped")

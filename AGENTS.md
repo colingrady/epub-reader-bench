@@ -35,6 +35,8 @@ The person sees your messages, not your terminal. You run the tool and pass on w
 
    The X3 and X4 share one firmware. For either, ask which one it is and add `--reader x3` or `--reader x4`. Results from the reader say only `x3-x4`, so keep the name `device.py` gives the file.
 
+   If another test follows on the same reader, add `--more` to every run but the last. The reader's firmware is then copied once, not before each test. The copy is deleted when the last run puts the normal firmware back.
+
 4. Watch its output. Pass on every `YOUR TURN:` line at once and in full, because the tool waits for it to be done. Don't ask the person to confirm a step: the tool sees it in the reader's log.
 5. When it ends, read `summary.txt` in the run's folder under `build/device/` and report what it says, including "unclear" and "same".
 6. If it stops early, tell the person which firmware is on the reader. Then run the `resume` command it printed to carry on with the same test, or `restore` to put the normal firmware back. Ask first whether the reader is free, as for a new run. If the reader already says "Timing test finished", add `--collect` to `resume`.
@@ -58,7 +60,7 @@ If the book opens as normal, the tool says why: a different book was opened, or 
 - **Look for work in progress.** Run `git status` first. Changes you didn't make may belong to another session, so leave them out of your commits.
 - **Don't save or show reader logs.** They hold book titles and file names. Keep only `[TEST]` lines.
 - **Don't change the test books or a finished experiment's results.** Old and new numbers would no longer compare.
-- **Say what was measured and what wasn't.** The times leave out the screen refresh, so never report one as the wait a person would notice ([why](docs/time-a-change.md#what-the-times-leave-out)). Give times as well as percentages, name the reader and the card, and never present a computer benchmark as a reader result.
+- **Say what was measured and what wasn't.** Most times leave out the screen refresh, so never report one as the wait a person would notice ([why](docs/time-a-change.md#what-the-times-leave-out)). Give times as well as percentages, name the reader and the card, and never present a computer benchmark as a reader result.
 - **Ask before pushing, or posting to either project.** [How each one takes proposals](docs/lessons.md#proposing-a-change).
 
 ## Checks

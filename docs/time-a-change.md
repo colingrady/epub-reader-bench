@@ -88,6 +88,8 @@ To copy a font as well, add `--fonts FOLDER`. The folder holds one family's TTF 
 
 The X3 and X4 share one firmware, so the tool asks which one you have. It puts the answer in the run's folder name, the results' file name and the summary.
 
+The tool first copies the reader's firmware, which takes about two minutes, and deletes the copy once your firmware is back. If you have several tests to run on one reader, add `--more` to every run but the last, so that it is copied only once.
+
 Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the commands that carry on or switch back:
 
 ```bash
@@ -149,7 +151,7 @@ Look in this order:
 
 ### What the times leave out
 
-The test runs the firmware's own code on the reader and times it with the reader's clock. Nothing is estimated. But no time includes the screen refresh, except in [the sleep and wake test](../experiments/2026-12-26-font-load-on-wake/README.md), so don't report one as the wait a person would notice.
+The test runs the firmware's own code on the reader and times it with the reader's clock. Nothing is estimated. But most times leave out the screen refresh, so don't report them as the wait a person would notice. Two tests watch the screen itself and include the whole refresh: [page first on waking](../experiments/2026-12-26-page-first-wake/README.md) and [the reading menus](../experiments/2026-12-26-reader-menus/README.md). [The earlier wake test](../experiments/2026-12-26-font-load-on-wake/README.md) includes part of it.
 
 | Measurement | In normal reading, in CrossInk |
 |---|---|

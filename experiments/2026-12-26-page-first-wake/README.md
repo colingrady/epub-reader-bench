@@ -24,7 +24,7 @@ Middle of 6 wakes each, from the firmware starting:
 - **The page appears 2.6 s sooner.** The book isn't ready any sooner, so a page turn may still have to wait.
 - **Going to sleep takes about 0.1 s longer,** because the picture is saved. One of the six took 0.9 s longer.
 - **The saved picture matched the book's own page exactly** in every timed wake.
-- **Waking with the power button** showed the page after 2,485 ms (one try).
+- **Waking with the power button** showed the page after 2,485 ms (one try). The page looked right, and so did the page turns after it.
 
 Full results: [this run](results/x4-pro.txt).
 

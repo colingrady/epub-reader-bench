@@ -1,6 +1,6 @@
 # Do three changes for TTF fonts and book text size help on a reader?
 
-Based on CrossInk `21d86d2d`. Run on an X4 Pro on 25 December 2026. Not run on an X3 yet.
+Based on CrossInk `21d86d2d`. Run on an X4 Pro on 25 December 2026. The text size change was [timed on an X3](../2026-12-26-text-size-x3/README.md) a day later.
 
 | Name | Version |
 |---|---|

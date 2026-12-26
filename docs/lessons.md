@@ -23,7 +23,7 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 
 - **A saved chapter also records how much memory was free.** So the same pages can give a different checksum when something else uses memory, such as the profile. `summary.py` compares versions within a round for this reason.
 - **A computer hides the cost of locks.** One change saved 7% of layout on a Mac and 16% on an X4 Pro.
-- **A `static` variable inside a function takes a lock on every call,** with the compiler used for the X4 Pro. In code that runs often, keep a pointer to it. [Fixing three such habits](../experiments/2026-12-25-fewer-locks/README.md) cut layout by 30 to 43%.
+- **A `static` variable inside a function takes a lock on every call,** with the compiler used for the X4 Pro. In code that runs often, keep a pointer to it. [Fixing three such habits](../experiments/2026-12-25-fewer-locks-after-merge/README.md) cut layout by 35 to 44%.
 - **Read flash with esptool's `--no-stub`.** On an X4 Pro, esptool 5.3.1's faster way stalled on some parts of the flash every time. `--no-stub` read the same parts correctly.
 
 ## When reporting

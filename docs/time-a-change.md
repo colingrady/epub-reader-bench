@@ -102,7 +102,7 @@ python3 tools/summary.py timing-results.txt
 Look in this order:
 
 1. **Did it finish?** The last line says so.
-2. **Is the output identical?** If not, the two versions did different work, so don't compare the times.
+2. **Is the output identical?** If not, the versions did different work, so don't compare the times. If a change is meant to alter the output, compare only the versions listed after "same output".
 3. **What does each line say?** "Same" means under 2% apart. "Unclear" means the runs overlap too much to tell.
 
 | Measurement | What it covers |

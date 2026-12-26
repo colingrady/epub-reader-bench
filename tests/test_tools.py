@@ -107,6 +107,12 @@ class Summary(unittest.TestCase):
         self.assertIn("output: identical", summary.report(alike))
         self.assertIn("DIFFERENT", summary.report([*alike[:3], line("new", 1, "c")]))
 
+    def test_versions_with_the_same_output_are_named(self):
+        lines = [f"layout chapter=1 variant={name} round=0 us=5000 ok=1 crc={crc}" for name, crc in ("ax", "by", "cy")]
+        text = summary.report(lines)
+        self.assertIn("DIFFERENT", text)
+        self.assertIn("same output: b = c", text)
+
     def test_a_cut_off_line_does_not_stop_the_summary(self):
         self.assertIn("FAILED: reopen", summary.report(self.lines([1000], [900]) + ["reopen book=400 vari"]))
 

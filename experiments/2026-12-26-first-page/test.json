@@ -1,0 +1,8 @@
+{
+  "books": ["timing-text.epub", "timing-size.epub"],
+  "before": ["In the reader's settings, check that a TTF font such as Merriweather is the font for books, at size 10."],
+  "steps": [
+    {"do": "Open the book \"Timing text\". Then leave the reader alone, and plugged in, until I say it is done.", "until": "start"},
+    {"until": "finished"}
+  ]
+}

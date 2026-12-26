@@ -54,8 +54,9 @@ def verdict(base, samples):
 
 
 def read(lines):
-    """Times in ms by label and variant, output checksums by label and round, notes, failures, whether it finished."""
+    """Times in ms by label and variant, output checksums by label and round, the same for each version, notes, failures, whether it finished."""
     times, digests = collections.OrderedDict(), collections.defaultdict(lambda: collections.defaultdict(set))
+    made = collections.defaultdict(dict)  # the checksum of each version in each round
     notes, failures, finished, memory = [], [], False, collections.defaultdict(list)
     for line in lines:
         line = re.sub(r"^.*\[TEST\] ", "", line.strip())  # also accepts a serial log
@@ -85,17 +86,19 @@ def read(lines):
             times.setdefault(label, collections.OrderedDict()).setdefault(variant, []).append(total)
             if "crc" in values:
                 digests[label][values.get("round")].add(values["crc"])
+                made[label][values.get("round"), variant] = values["crc"]
     for name, runs in memory.items():
         notes.append(
             f"First open, {name}: at least {min(int(run['lowest_free']) for run in runs) // 1024} KB of internal memory "
             f"stayed free, extra work {statistics.median(int(run['extra_us']) for run in runs) / 1000:.1f} ms, "
             f"result {', '.join(sorted({run['result'] for run in runs}))}"
         )
-    return times, digests, notes, failures, finished
+    return times, digests, made, notes, failures, finished
 
 
 def report(lines):
-    times, digests, notes, failures, finished = read(lines)
+    times, digests, made, notes, failures, finished = read(lines)
+    width = max([9, *(len(name) + 1 for variants in times.values() for name in variants)])
     out = list(notes)
     for label, variants in times.items():
         # Compare versions within a round. A saved chapter also records how much memory was free,
@@ -104,10 +107,16 @@ def report(lines):
         same = "" if not rounds else "   output: identical"
         if any(len(found) > 1 for found in rounds):
             same = "   output: DIFFERENT, so do not compare the times"
+            # A change may be meant to alter the output. Versions that agree in every round can still be compared.
+            alike = collections.OrderedDict()
+            for name in variants:
+                alike.setdefault(tuple(made[label].get((number, name)) for number in digests[label]), []).append(name)
+            if len(alike) < len(variants):
+                same += "\n  same output: " + "; ".join(" = ".join(names) for names in alike.values() if len(names) > 1)
         out.append(f"\n{label}{same}")
         base = next(iter(variants.values()))  # the first variant is the baseline
         for name, samples in variants.items():
-            text = f"  {name:<9}{statistics.median(samples):>10.1f} ms"
+            text = f"  {name:<{width}}{statistics.median(samples):>10.1f} ms"
             if samples is not base:
                 change, word = verdict(base, samples)
                 text += f"  {change:+6.1f}%  {word:<26}"

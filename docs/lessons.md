@@ -26,6 +26,7 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 - **A `static` variable inside a function takes a lock on every call,** with the compiler used for the X4 Pro. In code that runs often, keep a pointer to it. [Fixing three such habits](../experiments/2026-12-25-fewer-locks-after-merge/README.md) cut layout by 35 to 44%.
 - **Read flash with esptool's `--no-stub`.** On an X4 Pro, esptool 5.3.1's faster way stalled on some parts of the flash every time. `--no-stub` read the same parts correctly.
 
+- **Look at the page you are timing.** We timed a novel's divider page with two words on it, and a font change that saves 0.4 s on a full page seemed to save almost nothing.
 - **Check real books as well.** A change to how a book's text size is chosen passed on 47 mostly small test books. Running 1,025 real ones showed how often it matters: 198 of the 981 with enough text gained the chosen size. It also ruled out a shortcut, because 1,020 of them set an unusual size somewhere.
 
 ## When reporting

@@ -1,6 +1,6 @@
 # How long do the reading menus take to open and close?
 
-Based on CrossInk `21d86d2d` with the `perf/pull-down-menu-refresh` change. **Not run on a reader yet.** X4 Pro only: the X3 and X4 have no touch screen, so they don't have these menus.
+Based on CrossInk `21d86d2d` with the `perf/pull-down-menu-refresh` change. Run on an X4 Pro with a UC8279 screen on 26 December 2026. X4 Pro only: the X3 and X4 have no touch screen, so they don't have these menus.
 
 With text smoothing on, an X4 Pro cleans the whole screen when the first menu appears over a page. The menu that is pushed up from the bottom already avoids this. The change does the same for the menu that is pulled down from the top.
 
@@ -11,6 +11,24 @@ With text smoothing on, an X4 Pro cleans the whole screen when the first menu ap
 | `same` | The bottom menu, which the change doesn't touch |
 
 All are in one firmware, which switches between them from one opening to the next.
+
+## Results
+
+From the reader acting on the swipe until the menu is on the screen. Middle of 5 runs:
+
+| | `old` | `new` | Bottom menu |
+|---|---|---|---|
+| Just after a page appeared | 1,540 ms | 734 ms | 666 ms |
+| After three seconds of rest | 1,626 ms | 820 ms | 700 ms |
+
+- **The change saves about 0.8 s,** all of it in the screen refresh: 1,330 ms before, 558 ms after.
+- **Getting the pull-down menu ready takes 104 ms (soon) and 191 ms (rested).** Most of that is the time until the reading position is saved. The bottom menu needs 41 and 74 ms.
+- **Closing takes about 1.0 s for either menu:** 458 ms is the refresh, about 230 ms is drawing the page again, and the rest is work before the refresh starts.
+- **Two openings with `old` took about 0.7 s longer,** before the menu began to get ready. The change can't affect that part, and the cause isn't known.
+
+- **By hand, afterwards:** both menus looked as expected, with no traces that stood out.
+
+Full results: [this run](results/x4-pro.txt).
 
 ## What it does
 

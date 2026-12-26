@@ -1,0 +1,58 @@
+start project=crossink test=menu steps=36
+machine screen=UC8279 smoothing=1 dark=0 refresh_every=15 card_font=1 stats=1
+menu_extra menu=pull_down when=rested variant=old round=-1 ok=1 seen_us=1771509 work_us=337854 wait_us=203 draw_us=17784 refresh_us=1330008 ready_at_us=45755 saved_at_us=220138 refresh_at_us=441501 refreshes=1
+menu_extra menu=pull_down variant=old round=-1 ok=1 seen_us=1019502 wait_us=51128 draw_us=225524 refresh_us=458001 refresh_at_us=561501 refreshes=1
+menu_extra menu=pull_down when=rested variant=new round=-1 ok=1 seen_us=943500 work_us=314826 wait_us=209 draw_us=18722 refresh_us=558001 ready_at_us=14648 saved_at_us=152544 refresh_at_us=385499 refreshes=1
+menu_extra menu=pull_down variant=new round=-1 ok=1 seen_us=1019501 wait_us=51096 draw_us=223616 refresh_us=456003 refresh_at_us=563498 refreshes=1
+menu_extra menu=bottom when=rested variant=same round=-1 ok=1 seen_us=1011516 work_us=385571 wait_us=230 draw_us=14063 refresh_us=560011 ready_at_us=362720 saved_at_us=385460 refresh_at_us=451505 refreshes=1
+menu_extra menu=pull_down when=soon variant=old round=-1 ok=1 seen_us=1623501 work_us=189250 wait_us=211 draw_us=17645 refresh_us=1330001 ready_at_us=9718 saved_at_us=173071 refresh_at_us=293500 refreshes=1
+menu_extra menu=pull_down when=soon variant=new round=-1 ok=1 seen_us=723499 work_us=96247 wait_us=210 draw_us=17559 refresh_us=558000 ready_at_us=9673 saved_at_us=79390 refresh_at_us=165499 refreshes=1
+menu_extra menu=bottom when=soon variant=same round=-1 ok=1 seen_us=659511 work_us=33056 wait_us=232 draw_us=15241 refresh_us=558010 ready_at_us=15522 saved_at_us=32954 refresh_at_us=101501 refreshes=1
+menu_open menu=bottom when=soon variant=same round=0 ok=1 seen_us=659511 work_us=33046 wait_us=232 draw_us=15245 refresh_us=558011 ready_at_us=15491 saved_at_us=32939 refresh_at_us=101500 refreshes=1
+menu_open menu=pull_down when=soon variant=new round=0 ok=1 seen_us=723499 work_us=95248 wait_us=210 draw_us=17650 refresh_us=559999 ready_at_us=9669 saved_at_us=79310 refresh_at_us=163500 refreshes=1
+menu_open menu=pull_down when=soon variant=old round=0 ok=1 seen_us=1529501 work_us=95255 wait_us=210 draw_us=17639 refresh_us=1330000 ready_at_us=9672 saved_at_us=79250 refresh_at_us=199501 refreshes=1
+menu_close menu=pull_down variant=old round=0 ok=1 seen_us=1009501 wait_us=49025 draw_us=216486 refresh_us=458000 refresh_at_us=551501 refreshes=1
+menu_open menu=bottom when=rested variant=same round=0 ok=1 seen_us=695509 work_us=69404 wait_us=249 draw_us=16401 refresh_us=558007 ready_at_us=51917 saved_at_us=69305 refresh_at_us=137502 refreshes=1
+menu_close menu=bottom variant=same round=0 ok=1 seen_us=975501 wait_us=1879 draw_us=225670 refresh_us=458001 refresh_at_us=517500 refreshes=1
+menu_open menu=pull_down when=rested variant=new round=0 ok=1 seen_us=951499 work_us=323971 wait_us=203 draw_us=17785 refresh_us=558000 ready_at_us=14919 saved_at_us=208758 refresh_at_us=393499 refreshes=1
+menu_close menu=pull_down variant=new round=0 ok=1 seen_us=1031500 wait_us=51101 draw_us=237710 refresh_us=455991 refresh_at_us=575509 refreshes=1
+menu_open menu=pull_down when=rested variant=old round=0 ok=1 seen_us=2367497 work_us=934088 wait_us=199 draw_us=18607 refresh_us=1328001 ready_at_us=660044 saved_at_us=814931 refresh_at_us=1039496 refreshes=1
+menu_close menu=pull_down variant=old round=0 ok=1 seen_us=1053501 wait_us=49173 draw_us=236420 refresh_us=475994 refresh_at_us=577507 refreshes=1
+menu_open menu=pull_down when=rested variant=old round=1 ok=1 seen_us=1679984 work_us=246042 wait_us=207 draw_us=17847 refresh_us=1330003 ready_at_us=27866 saved_at_us=220416 refresh_at_us=349981 refreshes=1
+menu_close menu=pull_down variant=old round=1 ok=1 seen_us=1043518 wait_us=51154 draw_us=242775 refresh_us=458017 refresh_at_us=585501 refreshes=1
+menu_open menu=pull_down when=rested variant=new round=1 ok=1 seen_us=819500 work_us=190705 wait_us=204 draw_us=17840 refresh_us=560000 ready_at_us=9694 saved_at_us=164955 refresh_at_us=259500 refreshes=1
+menu_close menu=pull_down variant=new round=1 ok=1 seen_us=1027514 wait_us=49196 draw_us=228292 refresh_us=458007 refresh_at_us=569507 refreshes=1
+menu_open menu=bottom when=rested variant=same round=1 ok=1 seen_us=699516 work_us=73483 wait_us=241 draw_us=14131 refresh_us=560010 ready_at_us=46446 saved_at_us=73376 refresh_at_us=139506 refreshes=1
+menu_open menu=pull_down when=soon variant=old round=1 ok=1 seen_us=1591504 work_us=156730 wait_us=204 draw_us=18532 refresh_us=1330004 ready_at_us=9690 saved_at_us=133096 refresh_at_us=261500 refreshes=1
+menu_open menu=pull_down when=soon variant=new round=1 ok=1 seen_us=733500 work_us=105742 wait_us=209 draw_us=17825 refresh_us=558000 ready_at_us=9700 saved_at_us=81774 refresh_at_us=175500 refreshes=1
+menu_open menu=bottom when=soon variant=same round=1 ok=1 seen_us=667509 work_us=40682 wait_us=228 draw_us=16443 refresh_us=558009 ready_at_us=15579 saved_at_us=40578 refresh_at_us=109500 refreshes=1
+menu_open menu=bottom when=soon variant=same round=2 ok=1 seen_us=665502 work_us=40651 wait_us=229 draw_us=14092 refresh_us=557982 ready_at_us=15588 saved_at_us=40548 refresh_at_us=107520 refreshes=1
+menu_open menu=pull_down when=soon variant=new round=2 ok=1 seen_us=733500 work_us=105746 wait_us=210 draw_us=17819 refresh_us=558000 ready_at_us=9702 saved_at_us=81781 refresh_at_us=175500 refreshes=1
+menu_open menu=pull_down when=soon variant=old round=2 ok=1 seen_us=1539524 work_us=105727 wait_us=212 draw_us=17784 refresh_us=1330024 ready_at_us=9700 saved_at_us=81885 refresh_at_us=209500 refreshes=1
+menu_close menu=pull_down variant=old round=2 ok=1 seen_us=1031509 wait_us=51312 draw_us=230245 refresh_us=456001 refresh_at_us=575508 refreshes=1
+menu_open menu=bottom when=rested variant=same round=2 ok=1 seen_us=699516 work_us=73553 wait_us=228 draw_us=14102 refresh_us=560009 ready_at_us=46474 saved_at_us=73447 refresh_at_us=139507 refreshes=1
+menu_close menu=bottom variant=same round=2 ok=1 seen_us=983513 wait_us=1871 draw_us=227499 refresh_us=458012 refresh_at_us=525501 refreshes=1
+menu_open menu=pull_down when=rested variant=new round=2 ok=1 seen_us=815500 work_us=187698 wait_us=208 draw_us=17879 refresh_us=558000 ready_at_us=9714 saved_at_us=161708 refresh_at_us=257500 refreshes=1
+menu_close menu=pull_down variant=new round=2 ok=1 seen_us=1045512 wait_us=49348 draw_us=228299 refresh_us=474006 refresh_at_us=571506 refreshes=1
+menu_open menu=pull_down when=rested variant=old round=2 ok=1 seen_us=1623504 work_us=189676 wait_us=208 draw_us=17849 refresh_us=1330004 ready_at_us=9709 saved_at_us=163422 refresh_at_us=293500 refreshes=1
+menu_close menu=pull_down variant=old round=2 ok=1 seen_us=1031518 wait_us=51409 draw_us=229873 refresh_us=456016 refresh_at_us=575502 refreshes=1
+menu_open menu=pull_down when=rested variant=old round=3 ok=1 seen_us=1623501 work_us=190691 wait_us=203 draw_us=17852 refresh_us=1328000 ready_at_us=9715 saved_at_us=165213 refresh_at_us=295501 refreshes=1
+menu_close menu=pull_down variant=old round=3 ok=1 seen_us=1025514 wait_us=49254 draw_us=226577 refresh_us=456006 refresh_at_us=569508 refreshes=1
+menu_open menu=pull_down when=rested variant=new round=3 ok=1 seen_us=817500 work_us=189709 wait_us=206 draw_us=17812 refresh_us=558000 ready_at_us=9718 saved_at_us=164143 refresh_at_us=259500 refreshes=1
+menu_close menu=pull_down variant=new round=3 ok=1 seen_us=1031508 wait_us=51312 draw_us=229140 refresh_us=458003 refresh_at_us=573505 refreshes=1
+menu_open menu=bottom when=rested variant=same round=3 ok=1 seen_us=699505 work_us=73531 wait_us=228 draw_us=14117 refresh_us=559999 ready_at_us=46473 saved_at_us=73420 refresh_at_us=139506 refreshes=1
+menu_open menu=pull_down when=soon variant=old round=3 ok=1 seen_us=2272501 work_us=838052 wait_us=209 draw_us=17169 refresh_us=1330001 ready_at_us=624886 saved_at_us=747829 refresh_at_us=942500 refreshes=2
+menu_open menu=pull_down when=soon variant=new round=3 ok=1 seen_us=731502 work_us=103746 wait_us=209 draw_us=17820 refresh_us=558002 ready_at_us=9701 saved_at_us=79729 refresh_at_us=173500 refreshes=1
+menu_open menu=bottom when=soon variant=same round=3 ok=1 seen_us=667511 work_us=40640 wait_us=230 draw_us=16615 refresh_us=558010 ready_at_us=15574 saved_at_us=40537 refresh_at_us=109501 refreshes=1
+menu_open menu=bottom when=soon variant=same round=4 ok=1 seen_us=665505 work_us=40632 wait_us=229 draw_us=14089 refresh_us=560001 ready_at_us=15571 saved_at_us=40528 refresh_at_us=105504 refreshes=1
+menu_open menu=pull_down when=soon variant=new round=4 ok=1 seen_us=733500 work_us=103709 wait_us=216 draw_us=18475 refresh_us=559999 ready_at_us=9700 saved_at_us=79770 refresh_at_us=173501 refreshes=1
+menu_open menu=pull_down when=soon variant=old round=4 ok=1 seen_us=1537511 work_us=103754 wait_us=210 draw_us=17687 refresh_us=1330010 ready_at_us=9706 saved_at_us=79823 refresh_at_us=207501 refreshes=1
+menu_close menu=pull_down variant=old round=4 ok=1 seen_us=1047499 wait_us=49341 draw_us=230215 refresh_us=476000 refresh_at_us=571499 refreshes=1
+menu_open menu=bottom when=rested variant=same round=4 ok=1 seen_us=699504 work_us=73549 wait_us=228 draw_us=14107 refresh_us=559998 ready_at_us=46508 saved_at_us=73442 refresh_at_us=139506 refreshes=1
+menu_close menu=bottom variant=same round=4 ok=1 seen_us=985512 wait_us=1870 draw_us=230611 refresh_us=456012 refresh_at_us=529500 refreshes=1
+menu_open menu=pull_down when=rested variant=new round=4 ok=1 seen_us=819500 work_us=190698 wait_us=204 draw_us=17852 refresh_us=559999 ready_at_us=9717 saved_at_us=165216 refresh_at_us=259501 refreshes=1
+menu_close menu=pull_down variant=new round=4 ok=1 seen_us=1027513 wait_us=51461 draw_us=227226 refresh_us=456003 refresh_at_us=571510 refreshes=1
+menu_open menu=pull_down when=rested variant=old round=4 ok=1 seen_us=1625500 work_us=191706 wait_us=207 draw_us=17808 refresh_us=1330001 ready_at_us=9714 saved_at_us=166005 refresh_at_us=295499 refreshes=1
+menu_close menu=pull_down variant=old round=4 ok=1 seen_us=1029517 wait_us=49254 draw_us=229619 refresh_us=458011 refresh_at_us=571506 refreshes=1
+automatic_done uptime_ms=419444 spine=1 at=10
+finished uptime_ms=526641

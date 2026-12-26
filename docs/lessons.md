@@ -25,7 +25,7 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 
 ## When reporting
 
-14. **Give times, not only percentages,** and say what they leave out. Ours leave out the screen refresh.
+14. **Give times, not only percentages,** and say what they leave out. Ours leave out the screen refresh, and on an X4 Pro CrossInk normally draws the next page during it. So an 18% faster drawing time doesn't mean 18% faster page turns. See [what the times leave out](time-a-change.md#what-the-times-leave-out).
 15. **Say whether anyone would notice.** Saving 120 ms on a 400-chapter book is real, but few people read one.
 16. **Label worst cases.** A chapter that changes style every four words showed a 66% drawing gain. The same text with a few italic words showed 18%. `timing-text.epub` has both, so time both.
 17. **Say what wasn't tested.**
@@ -60,6 +60,7 @@ A fix for one project may not apply to the other. Look at the code before assumi
 
 - Anything on a real reader running CrossPoint.
 - Layout and drawing on readers without PSRAM.
-- CrossInk's default Incremental indexing. The test always lays out a whole chapter.
+- CrossInk's Incremental indexing, the default on an X4 Pro. The test always lays out a whole chapter.
 - TTF and OTF fonts.
 - The time from tapping a book to seeing its first page.
+- Whether faster drawing makes page turns faster, with the screen included.

@@ -4,6 +4,8 @@ Tools for timing EPUB changes on e-readers that run [CrossInk](https://github.co
 
 One test firmware holds both the old and the new code. You open one book, and the reader switches between them by itself, times each one, and saves the results to its SD card.
 
+The times are real, measured on the reader, but they leave out the screen refresh. They show which code is faster, not how much sooner a page appears. [What the times leave out](docs/time-a-change.md#what-the-times-leave-out) explains the difference.
+
 ## What works today
 
 | | CrossInk | CrossPoint |
@@ -13,6 +15,7 @@ One test firmware holds both the old and the new code. You open one book, and th
 | Installs over USB and guides the test | Installing and switching back work on an X4 Pro. The rest is not yet tried | **Not yet** |
 | Times opening a book | yes | yes |
 | Times layout and drawing | readers with PSRAM | readers with PSRAM |
+| Times the wait until a page is on the screen | no | no |
 | Computer benchmark: SD card work | yes | yes, opening only |
 | Computer benchmark: layout and drawing | yes | no |
 

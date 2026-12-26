@@ -16,6 +16,8 @@
 
 Middle values. Every version produced identical output.
 
+**These times leave out the screen refresh.** They show which code is faster, not how much sooner a page appears. [What the times leave out](../../docs/time-a-change.md#what-the-times-leave-out) has more.
+
 **X4 Pro, clean card, built-in Lexend Deca**
 
 | | Old | Best single change | All |

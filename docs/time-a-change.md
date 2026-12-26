@@ -40,6 +40,8 @@ To time only part of the test, add any of these to the same file:
 | `#define BENCH_PAGE_ROUNDS 5` | 3 | How many times to lay out and draw each one |
 | `#define BENCH_FONT_LOADS 40` | 0 | How many times to unload the built-in reading font and load it again. CrossInk on an X4 Pro or other ESP32-S3 readers only |
 | `#define BENCH_CARD_FONTS 12` | 0 | How many times to load the TTF or OTF reading font from the card, draw a page with it, and unload it. CrossInk on an X4 Pro or other ESP32-S3 readers only, with `timing-text.epub` |
+| `#define BENCH_FIRST_PAGE 5` | 0 | How many times to go from opening a new book to drawing a page of it, with the two books for the opening tests. A TTF or OTF font from the card is unloaded first each time. Readers with PSRAM only |
+| `#define BENCH_FIRST_PAGE_VARIANTS PAGES` | `OPENING` | Which list of versions that test compares |
 | `#define BENCH_SKIP_CSS 0` | 1 | Also reads the book's styles in the opening tests |
 | `#define BENCH_AFTER_OPEN(epub) ...` | nothing | Extra work to time as part of opening a book. `BENCH_OPEN_RESULT(epub)` can be a number that shows whether it worked |
 | `#define BENCH_OPENING_BOOK "a.epub"` | `BENCH_BOOK` | A different first book for the opening tests. Set `BENCH_OPENING_CHAPTERS` too, and `BENCH_SECOND_BOOK` and `BENCH_SECOND_CHAPTERS` for the other one |
@@ -114,6 +116,7 @@ Look in this order:
 | Reopen | The same, with a cache |
 | First open: internal memory | The least that was free at any moment during a first open |
 | Load the card's font and draw a page | Only if `BENCH_CARD_FONTS` is set. What a wake into a saved page has to do, without the screen refresh. The rows below it are its parts |
+| From opening a new book to its first page | Only if `BENCH_FIRST_PAGE` is set. Opening it, loading the card's font, laying out two pages from the middle of the book, and drawing one. The rows below it are its parts. It leaves out the screen refresh and the reader's menus |
 | Unpack a new chapter | Finding and unpacking one chapter |
 | Lay out chapter 1 / 2 / 3 | About 60,000 characters each. Chapter 1 has no bold or italic, chapter 2 changes style every four words, and chapter 3 is ordinary text with a few italic words. Only `timing-text.epub` has chapter 3 as real text |
 | Draw text per page | Preparing letters and drawing the text, without the screen refresh |

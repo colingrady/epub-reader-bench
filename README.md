@@ -26,7 +26,7 @@ python3 tools/bench.py check ~/path/to/checkout
 
 - **Time a change on a reader:** [docs/time-a-change.md](docs/time-a-change.md)
 - **Work here with a coding agent:** [AGENTS.md](AGENTS.md)
-- **Count SD card work or time code on a computer:** [computer/README.md](computer/README.md)
+- **Count SD card work, time code on a computer, or check a change on your own books:** [computer/README.md](computer/README.md)
 - **Avoid the mistakes we made:** [docs/lessons.md](docs/lessons.md)
 - **See finished examples, with results:** [five speed changes](experiments/2026-12-25-crossink-epub-speed/README.md), [regular text first in the font cache](experiments/2026-12-25-regular-text-first/README.md), and [fewer locks](experiments/2026-12-25-fewer-locks-after-merge/README.md)
 

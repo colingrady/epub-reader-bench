@@ -22,7 +22,7 @@ def load(path):
     return module
 
 
-bench, summary, record, books, profile, compare = (
+bench, summary, record, books, profile, compare, library = (
     load(ROOT / name)
     for name in (
         "tools/bench.py",
@@ -31,6 +31,7 @@ bench, summary, record, books, profile, compare = (
         "books/make_books.py",
         "tools/profile.py",
         "tools/compare.py",
+        "tools/library.py",
     )
 )
 
@@ -86,6 +87,18 @@ class Summary(unittest.TestCase):
         self.assertIn("30-chapter book, size: at least 40 KB of internal memory stayed free", text)
         self.assertIn("result 228", text)
 
+    def test_a_first_page_line_gives_the_whole_wait_and_each_part(self):
+        def line(variant, layout, crc="a"):
+            return (
+                f"first_page book=30 variant={variant} round=0 ok=1 open_us=400000 font_us=600000 "
+                f"layout_us={layout} draw_us=100000 crc={crc}"
+            )
+
+        text = summary.report([line("old", 900000), line("new", 400000)])
+        self.assertRegex(text, r"new 30-chapter book to its first page +output: identical\n +old +2000\.0 ms.*\n +new +1500\.0 ms")
+        self.assertRegex(text, r"Only laying out.*\n +old +900\.0 ms.*\n +new +400\.0 ms")
+        self.assertIn("DIFFERENT", summary.report([line("old", 1), line("new", 1, crc="b")]))
+
     def test_output_is_compared_within_a_round(self):
         def line(variant, number, crc):
             return f"layout chapter=1 variant={variant} round={number} us=5000 ok=1 crc={crc}"
@@ -108,6 +121,46 @@ class Summary(unittest.TestCase):
         )
         self.assertIn("flash_mode=dio", text)
         self.assertRegex(text, r"from flash\n +any +9\.0 ms")
+
+
+class Library(unittest.TestCase):
+    def result(self, digest, size, words=1000):
+        return library.read(
+            f"work lookups=90 calls=1000 commands=200 written=5\nsizes {size}:{words} 14:20\nlayout pages=9 digest={digest}\n"
+        )
+
+    def test_books_are_counted_by_what_changed(self):
+        text = library.report(
+            {
+                "aaaa": (self.result("1", 10), self.result("1", 10)),
+                "bbbb": (self.result("2", 9), self.result("3", 10)),
+                "cccc": (self.result("4", 9, 50), self.result("4", 9, 50)),
+                "dddd": (self.result("5", 10), None),
+                "eeee": (None, None),
+            },
+            10,
+        )
+        self.assertIn("5 books, 3 laid out by both builds", text)
+        self.assertIn("Only the new build failed on 1: dddd", text)
+        self.assertIn("Same pages: 2   Different: 1 ", text)
+        self.assertIn("in the 2 books with enough text", text)
+        self.assertRegex(text, r"\n +9 pt +1 +0\n +10 pt +1 +2\n")
+
+    def test_a_failed_book_is_not_a_result(self):
+        self.assertIsNone(library.read("unreadable\n"))
+
+    def test_no_book_name_is_printed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = pathlib.Path(folder)
+            (folder / "A private title.epub").write_bytes(b"book")
+            program = folder / "layout_check"
+            program.write_text('#!/bin/sh\necho "$1"\necho "sizes 10:900"\necho "layout pages=1 digest=ab"\n')
+            program.chmod(0o755)
+            done = subprocess.run(
+                [sys.executable, ROOT / "tools/library.py", program, program, folder], capture_output=True, text=True
+            )
+            self.assertIn("Same pages: 1 ", done.stdout, done.stderr)
+            self.assertNotIn("private", done.stdout + done.stderr)
 
 
 class Profile(unittest.TestCase):

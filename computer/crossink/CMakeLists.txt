@@ -85,4 +85,17 @@ if(EXISTS ${ARDUINO_JSON}/ArduinoJson.h)
   # ARDUINO_ARCH_ESP32 enables the real PSRAM checks, answered by esp_heap_caps.h.
   target_compile_definitions(open_benchmark PRIVATE ${READER_DEFINES} ARDUINO_ARCH_ESP32=1)
   target_compile_options(open_benchmark PRIVATE -g -w)
+
+  # Lays out chapters of any book. tools/library.py runs it on a folder of them.
+  set(CHECK_SOURCES ${READER_SOURCES})
+  list(REMOVE_ITEM CHECK_SOURCES OpenBenchmark.cpp)
+  add_executable(layout_check EXCLUDE_FROM_ALL ${CHECK_SOURCES} LayoutCheck.cpp)
+  get_target_property(CHECK_INCLUDES open_benchmark INCLUDE_DIRECTORIES)
+  target_include_directories(layout_check PRIVATE ${CHECK_INCLUDES})
+  target_compile_definitions(layout_check PRIVATE ${READER_DEFINES} ARDUINO_ARCH_ESP32=1)
+  set(AFTER_OPEN "" CACHE STRING "A call on `epub` that the app makes after opening a book, if a change adds one")
+  if(AFTER_OPEN)
+    target_compile_definitions(layout_check PRIVATE "AFTER_OPEN=${AFTER_OPEN}")
+  endif()
+  target_compile_options(layout_check PRIVATE -O2 -w)
 endif()

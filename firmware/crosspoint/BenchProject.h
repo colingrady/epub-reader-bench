@@ -37,6 +37,8 @@ inline bool choseCardFont() { return false; }
 
 #if BENCH_PAGES
 inline bool usesCardFont() { return false; }  // not timed in CrossPoint
+inline void loadCardFont(GfxRenderer&) {}
+inline void releaseCardFont(GfxRenderer&) {}
 // Opens the book again under the test's own cache folder, so the layout being read stays untouched.
 inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, const char* cacheDir) {
   auto epub = std::make_shared<Epub>(reading->getPath(), cacheDir);

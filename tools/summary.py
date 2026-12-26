@@ -19,11 +19,20 @@ KINDS = {
     "card_page": ("Only drawing the page, {text} text, {families} font families", ("page_us",)),
     "card_styles": ("After that, the first bold and italic letters, {text} text, {families} font families", ("styles_us",)),
     "card_unload": ("Unload the card's font, {text} text, {families} font families", ("unload_us",)),
+    "first_page": ("From opening a new {book}-chapter book to its first page", ("open_us", "font_us", "layout_us", "draw_us")),
+    "first_page_open": ("Only opening it, {book}-chapter book", ("open_us",)),
+    "first_page_font": ("Only loading the card's font, {book}-chapter book", ("font_us",)),
+    "first_page_layout": ("Only laying out the first pages, {book}-chapter book", ("layout_us",)),
+    "first_page_draw": ("Only drawing the page, {book}-chapter book", ("draw_us",)),
     "layout": ("Lay out chapter {chapter}", ("us",)),
     "draw": ("Draw text per page, chapter {chapter}", ("prepare_us", "bw_us", "gray_us")),
 }
 # One recorded line that holds several measurements.
-PARTS = {"reopen": ("reopen", "unpack"), "card_font": ("card_wake", "card_load", "card_page", "card_styles", "card_unload")}
+PARTS = {
+    "reopen": ("reopen", "unpack"),
+    "card_font": ("card_wake", "card_load", "card_page", "card_styles", "card_unload"),
+    "first_page": ("first_page", "first_page_open", "first_page_font", "first_page_layout", "first_page_draw"),
+}
 SMALL = 2.0  # percent; a smaller difference is not worth acting on
 
 

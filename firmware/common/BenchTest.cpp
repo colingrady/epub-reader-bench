@@ -40,6 +40,12 @@
 #ifndef BENCH_CARD_FONTS  // how many times to load a TTF or OTF font from the card. CrossInk with PSRAM only
 #define BENCH_CARD_FONTS 0
 #endif
+#ifndef BENCH_FIRST_PAGE  // how many times to go from opening a new book to drawing a page. Readers with PSRAM only
+#define BENCH_FIRST_PAGE 0
+#endif
+#ifndef BENCH_FIRST_PAGE_VARIANTS  // the list of versions that test compares
+#define BENCH_FIRST_PAGE_VARIANTS OPENING
+#endif
 #ifndef BENCH_OPENING_BOOK  // the two books for the opening tests, and how many chapters each has
 #define BENCH_OPENING_BOOK BENCH_BOOK
 #define BENCH_OPENING_CHAPTERS "400"
@@ -399,6 +405,87 @@ void openingRounds(GfxRenderer& renderer, const std::string& path, const char* b
   });
   Epub(path, CACHE_DIR).clearCache();
 }
+
+#if BENCH_PAGES && BENCH_FIRST_PAGE
+// Everything between choosing a new book and having a page ready to show: open it, load the font if it comes from
+// the card, lay out the start of a chapter in the middle, and draw its second page. A person also waits for the
+// screen to refresh.
+std::unique_ptr<Page> secondPage(GfxRenderer& renderer, const std::shared_ptr<Epub>& book, const int spine,
+                                 const ReaderRenderSpec& spec) {
+  GfxRenderer::FrameBufferLoan loan(renderer);
+  const auto section = project::makeSection(book, spine, renderer);
+  bool ok = section && section->startBuild(spec);
+  while (ok && section->isBuilding() && section->pageCount < 2) ok = section->buildSomeMore(1);
+  auto page = ok && section->pageCount > 1 ? section->loadPage(1) : nullptr;
+  loan.end();
+  return page;
+}
+
+void firstPageRounds(GfxRenderer& renderer, const std::string& path, const char* name, const ReaderRenderSpec& spec,
+                     const int top, const int left) {
+  auto pixels = project::allocate(renderer.getBufferSize());
+  auto* fonts = renderer.getFontCacheManager();
+  if (!pixels || !fonts || !Storage.exists(path.c_str())) {
+    record("skipped first page, book=%s", name);
+    return;
+  }
+  // Books have title pages and dividers in the middle too. Find a chapter with real text first, untimed.
+  Epub(path, CACHE_DIR).clearCache();
+  int spine = -1;
+  if (const auto book = std::make_shared<Epub>(path, CACHE_DIR); project::load(*book, BENCH_SKIP_CSS)) {
+    const int count = book->getSpineItemsCount();
+    for (int tried = 0; spine < 0 && tried < 5 && count / 2 + tried < count; ++tried) {
+      const auto page = secondPage(renderer, book, count / 2 + tried, spec);
+      if (page && project::hasText(*page)) spine = count / 2 + tried;
+    }
+  }
+  if (spine < 0) {
+    record("skipped first page, book=%s: no text in the middle", name);
+    return;
+  }
+  const bool cardFont = project::usesCardFont();
+  rounds(BENCH_FIRST_PAGE_VARIANTS, BENCH_FIRST_PAGE, [&](const Variant& variant, const int round) {
+    Epub(path, CACHE_DIR).clearCache();
+    if (cardFont) project::releaseCardFont(renderer);
+    project::clearFontCaches(renderer);
+    const Timer timer;
+    const auto book = std::make_shared<Epub>(path, CACHE_DIR);
+    bool ok = false;
+    {
+      GfxRenderer::FrameBufferLoan loan(renderer);
+      ok = project::load(*book, BENCH_SKIP_CSS);
+      if (ok) {
+        BENCH_AFTER_OPEN(*book);
+      }
+      loan.end();
+    }
+    const auto opened = timer.us();
+    if (cardFont) project::loadCardFont(renderer);
+    ok = ok && renderer.getFontMap().count(spec.fontId);
+    const auto fontLoaded = timer.us();
+    const auto page = ok ? secondPage(renderer, book, spine, spec) : nullptr;
+    const auto laidOut = timer.us();
+    ok = ok && page;
+    if (ok) {
+      auto scope = fonts->createPrewarmScope();
+      project::drawText(renderer, *page, spec.fontId, left, top, false);
+      scope.endScanAndPrewarm();
+      renderer.beginStripTarget(pixels.get(), 0, renderer.getDisplayHeight());
+      renderer.clearScreen(0xFF);
+      project::drawText(renderer, *page, spec.fontId, left, top, true);
+      renderer.endStripTarget();
+    }
+    const auto took = timer.us();
+    record("first_page book=%s variant=%s round=%d ok=%d open_us=%lu font_us=%lu layout_us=%lu draw_us=%lu crc=%08lx",
+           name, variant.name, round, ok, opened, fontLoaded - opened, laidOut - fontLoaded, took - laidOut,
+           ok ? static_cast<unsigned long>(crc(0, pixels.get(), renderer.getBufferSize())) : 0ul);
+    // Unload it while this version is still on: a change to font memory may arrange it differently.
+    if (cardFont) project::releaseCardFont(renderer);
+  });
+  Epub(path, CACHE_DIR).clearCache();
+  if (cardFont) project::loadCardFont(renderer);
+}
+#endif
 }  // namespace
 
 bool wanted(const std::string& path) {
@@ -472,6 +559,14 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
            static_cast<unsigned long>(fontCrc(renderer, spec.fontId)));
     recordWork("font", 0, variant, round, misses);
   });
+#endif
+#if BENCH_FIRST_PAGE
+  {
+    const auto& path = reading->getPath();
+    const auto folder = path.substr(0, path.size() - strlen(BOOK));
+    firstPageRounds(renderer, folder + BENCH_OPENING_BOOK, BENCH_OPENING_CHAPTERS, spec, top, left);
+    firstPageRounds(renderer, folder + BENCH_SECOND_BOOK, BENCH_SECOND_CHAPTERS, spec, top, left);
+  }
 #endif
 #if BENCH_CARD_FONTS
   cardFontRounds(renderer, project::pageBook(reading, CACHE_DIR), spec, top, left);

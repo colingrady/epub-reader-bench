@@ -14,6 +14,7 @@ One test firmware holds both the old and the new code. You open one book, and th
 | Times opening a book | yes | yes |
 | Times layout and drawing | readers with PSRAM | readers with PSRAM |
 | Times a whole first open, up to a drawn page | yes | readers with PSRAM |
+| Times a small piece of code by itself | yes | yes |
 | Computer benchmark: SD card work | yes | yes, opening only |
 | Computer benchmark: layout and drawing | yes | no |
 

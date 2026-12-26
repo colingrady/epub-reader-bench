@@ -112,6 +112,13 @@ class Summary(unittest.TestCase):
         unknown = "first_page_memory book=57 variant=old round=0 result=1 lowest_free=0"  # the reader couldn't measure it
         self.assertNotIn("internal memory", summary.report([unknown]))
 
+    def test_a_small_piece_of_code_is_compared(self):
+        text = summary.report(
+            [f"repeat count=10000 variant=old round={i} us=20000 ok=1" for i in range(7)]
+            + [f"repeat count=10000 variant=new round={i} us=5000 ok=1" for i in range(7)]
+        )
+        self.assertRegex(text, r"small piece of code 10000 times\n +old +20\.0 ms.*\n +new +5\.0 ms +-75\.0% +faster")
+
     def test_output_is_compared_within_a_round(self):
         def line(variant, number, crc):
             return f"layout chapter=1 variant={variant} round={number} us=5000 ok=1 crc={crc}"

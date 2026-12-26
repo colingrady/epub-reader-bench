@@ -11,6 +11,7 @@ KINDS = {
     "font_reload": ("Load the built-in font again", ("us",)),
     "memory": ("Read 256 KB, one word in every 32 bytes, from {from}", ("us",)),
     "lookup": ("Look for a missing file, {folder} folder ({entries} entries)", ("us",)),
+    "repeat": ("Run the small piece of code {count} times", ("us",)),
     "first_open": ("First open, {book}-chapter book", ("us",)),
     "reopen": ("Reopen, {book}-chapter book", ("us",)),
     "unpack": ("Unpack a new chapter, {book}-chapter book", ("unpack_us",)),

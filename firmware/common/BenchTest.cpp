@@ -40,6 +40,9 @@
 #ifndef BENCH_CARD_FONTS  // how many times to load a TTF or OTF font from the card. CrossInk with PSRAM only
 #define BENCH_CARD_FONTS 0
 #endif
+#ifndef BENCH_REPEAT_COUNT  // how many times to run BENCH_REPEAT, a small piece of code to time by itself
+#define BENCH_REPEAT_COUNT 10000
+#endif
 #ifndef BENCH_FIRST_PAGE  // how many times to go from opening a new book to drawing a page
 #define BENCH_FIRST_PAGE 0
 #endif
@@ -546,6 +549,15 @@ void runOpening(GfxRenderer& renderer, const std::string& path) {
   while (millis() < 45000) delay(100);
   Storage.mkdir(CACHE_DIR);
   hardwareRounds();
+#ifdef BENCH_REPEAT
+  rounds(OPENING, 7, [&](const Variant& variant, const int round) {
+    const Timer timer;
+    for (int i = 0; i < BENCH_REPEAT_COUNT; ++i) {
+      BENCH_REPEAT;
+    }
+    record("repeat count=%d variant=%s round=%d us=%lu ok=1", BENCH_REPEAT_COUNT, variant.name, round, timer.us());
+  });
+#endif
   if constexpr (BENCH_OPENING) {
     lookupRounds("root", "/");
     lookupRounds("books", "/.crosspoint");

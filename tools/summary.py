@@ -27,6 +27,15 @@ KINDS = {
     "first_page_draw": ("Only drawing the page, {book}-chapter book", ("draw_us",)),
     "wake": ("From the firmware starting to a page of the book, waking from deep sleep, {page} page", ("shown_us",)),
     "wake_font": ("Only loading the card's font on waking, {page} page", ("font_us",)),
+    "menu_open_seen": ("Open the {menu} menu, {when}, until it is on the screen", ("seen_us",)),
+    "menu_open_work": ("Only getting it ready, {menu} menu, {when}", ("work_us",)),
+    "menu_open_wait": ("Only waiting for the screen and other work, {menu} menu, {when}", ("wait_us",)),
+    "menu_open_draw": ("Only drawing it, {menu} menu, {when}", ("draw_us",)),
+    "menu_open_refresh": ("Only the screen refresh, {menu} menu, {when}", ("refresh_us",)),
+    "menu_close_seen": ("Close the {menu} menu, until the page is back on the screen", ("seen_us",)),
+    "menu_close_wait": ("Only the work before drawing the page, closing the {menu} menu", ("wait_us",)),
+    "menu_close_draw": ("Only drawing the page, closing the {menu} menu", ("draw_us",)),
+    "menu_close_refresh": ("Only the screen refresh, closing the {menu} menu", ("refresh_us",)),
     "layout": ("Lay out chapter {chapter}", ("us",)),
     "draw": ("Draw text per page, chapter {chapter}", ("prepare_us", "bw_us", "gray_us")),
 }
@@ -35,6 +44,8 @@ PARTS = {
     "reopen": ("reopen", "unpack"),
     "card_font": ("card_wake", "card_load", "card_page", "card_styles", "card_unload"),
     "wake": ("wake", "wake_font"),
+    "menu_open": ("menu_open_seen", "menu_open_work", "menu_open_wait", "menu_open_draw", "menu_open_refresh"),
+    "menu_close": ("menu_close_seen", "menu_close_wait", "menu_close_draw", "menu_close_refresh"),
     "first_page": ("first_page", "first_page_open", "first_page_font", "first_page_layout", "first_page_draw"),
 }
 MEMORY = {"open_memory": "First open", "first_page_memory": "From opening a new book to its first page"}
@@ -76,7 +87,7 @@ def read(lines):
                 f"{values['files_read']} font files read, {values['postponed']} left on the card, "
                 f"{values['read_later']} of those needed by the page, {values['layouts']} chapters laid out"
             ] += 1
-        if kind in ("start", "machine", "pages", "skipped", "wake_extra", "new_font_date"):
+        if kind in ("start", "machine", "pages", "skipped", "wake_extra", "menu_extra", "new_font_date"):
             notes.append(line)
         if values.get("ok") == "0":
             failures.append(line)

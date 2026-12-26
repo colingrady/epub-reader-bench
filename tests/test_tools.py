@@ -129,6 +129,22 @@ class Summary(unittest.TestCase):
         self.assertIn(extra, text)
         self.assertIn("DIFFERENT", summary.report([line("old", 0, 2000, 4, 0), line("new", 0, 2000, 1, 3, "b")]))
 
+    def test_opening_and_closing_menus_is_compared(self):
+        parts = "work_us=90000 wait_us=1000 draw_us=60000"
+        lines = [
+            line
+            for i in range(5)
+            for variant, refresh in (("old", 1720000), ("new", 556000))
+            for line in (
+                f"menu_open menu=pull_down when=rested variant={variant} round={i} ok=1 seen_us={refresh + 200000} {parts} refresh_us={refresh}",
+                f"menu_close menu=pull_down variant={variant} round={i} ok=1 seen_us=900000 {parts} refresh_us=556000",
+            )
+        ]
+        text = summary.report(lines)
+        self.assertRegex(text, r"Open the pull_down menu, rested.*\n +old +1920\.0 ms.*\n +new +756\.0 ms.*faster")
+        self.assertRegex(text, r"Only the screen refresh, pull_down menu, rested\n +old +1720\.0 ms")
+        self.assertRegex(text, r"Close the pull_down menu.*\n +old +900\.0 ms.*\n +new +900\.0 ms.*same")
+
     def test_a_small_piece_of_code_is_compared(self):
         text = summary.report(
             [f"repeat count=10000 variant=old round={i} us=20000 ok=1" for i in range(7)]

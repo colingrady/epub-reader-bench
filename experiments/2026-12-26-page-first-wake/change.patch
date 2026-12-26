@@ -1,0 +1,787 @@
+diff --git a/lib/Epub/Epub/Section.cpp b/lib/Epub/Epub/Section.cpp
+index c44c95545..9b295b358 100644
+--- a/lib/Epub/Epub/Section.cpp
++++ b/lib/Epub/Epub/Section.cpp
+@@ -1,5 +1,7 @@
+ #include "Section.h"
+ 
++#include <WakeTest.h>
++
+ #include <Arduino.h>
+ #if defined(ESP_PLATFORM) || defined(SIMULATOR)
+ #include <AssetFlashLayout.h>
+@@ -824,6 +826,7 @@ bool Section::discardRelayoutPreview() const {
+ bool Section::createSectionFile(const ReaderRenderSpec& spec, const std::function<void()>& popupFn,
+                                 bool* imagesWereSuppressed, bool* layoutAbortedForLowMemory,
+                                 const SectionBuildOptions buildOptions) {
++  ++waketest::layouts;
+   const bool relayoutPreview = buildOptions.relayoutPreviewParagraph != 0;
+   if (relayoutPreview &&
+       (!buildOptions.previewMaxPages || buildOptions.previewAnchor || !hasHtmlCache() || !discardRelayoutPreview()))
+@@ -1292,6 +1295,7 @@ bool Section::createSectionFile(const ReaderRenderSpec& spec, const std::functio
+ 
+ bool Section::startBuild(const ReaderRenderSpec& spec, const SectionBuildOptions buildOptions,
+                          const std::function<void()>& popupFn) {
++  ++waketest::layouts;
+   const bool relayoutPreview = buildOptions.relayoutPreviewParagraph != 0;
+   // A partial preview is readable while its parser is paused, but it must have
+   // its own cache key and never unpack or replace the canonical chapter XHTML.
+diff --git a/lib/Memory/WakeTest.h b/lib/Memory/WakeTest.h
+new file mode 100644
+index 000000000..68c373a06
+--- /dev/null
++++ b/lib/Memory/WakeTest.h
+@@ -0,0 +1,15 @@
++#pragma once
++// Test firmware only: sleeps and wakes the reader by itself, with and without the saved page.
++#include <cstdint>
++
++namespace waketest {
++inline bool newCode = true;     // false behaves like the code before the change
++inline bool active = false;     // keeps the reader from falling asleep on its own
++inline uint32_t sleepUs = 0;    // how long the next deep sleep lasts; 0 waits for the button
++inline uint32_t displayUs = 0;  // when the screen was ready for its first refresh
++inline uint32_t saveUs = 0;     // time to save the page while going to sleep
++inline bool savedPage = false;  // this wake showed the saved page first
++inline bool notice = false;     // "Loading" or "Indexing" was shown
++inline uint8_t layouts = 0;     // chapters laid out
++inline int64_t sleepBegan = 0;
++}  // namespace waketest
+diff --git a/lib/hal/HalDisplay.cpp b/lib/hal/HalDisplay.cpp
+index 55f2e307e..061a37b1d 100644
+--- a/lib/hal/HalDisplay.cpp
++++ b/lib/hal/HalDisplay.cpp
+@@ -205,14 +205,19 @@ bool HalDisplay::restoreVisibleFrame() {
+ }
+ 
+ #if FREEINK_FB_PSRAM && !defined(SIMULATOR)
+-bool HalDisplay::tryStartBootLogo() {
++bool HalDisplay::tryStartFrame(const RefreshMode mode) {
+   HalSpiBus::Lock spiLock;
+   // Keep a complete snapshot for the driver's post-refresh baseline write.
+   // Leave another frame of headroom beyond the normal EPUB reserve.
+   const size_t bytes = getBufferSize();
+   if (!einkDisplay.supportsAsyncShadowRefresh() || !MemoryBudget::canAllocatePsram(2 * bytes)) return false;
+   rejectPlainUiBaseline();
+-  einkDisplay.displayBufferAsync(EInkDisplay::FAST_REFRESH);
++  einkDisplay.displayBufferAsync(convertRefreshMode(mode));
++  return true;
++}
++
++bool HalDisplay::tryStartBootLogo() {
++  if (!tryStartFrame(FAST_REFRESH)) return false;
+   bootLogo = einkDisplay.isRefreshPending();
+   return true;
+ }
+diff --git a/lib/hal/HalDisplay.h b/lib/hal/HalDisplay.h
+index e1a4879e8..2302fd14a 100644
+--- a/lib/hal/HalDisplay.h
++++ b/lib/hal/HalDisplay.h
+@@ -108,6 +108,9 @@ class HalDisplay {
+   // false where it falls back to a blocking refresh.
+   bool supportsAsyncRefresh() const;
+ #if FREEINK_FB_PSRAM && !defined(SIMULATOR)
++  // Start refreshing the current frame and return, keeping a copy so the caller
++  // can reuse the framebuffer. False means nothing was drawn.
++  bool tryStartFrame(RefreshMode mode);
+   bool tryStartBootLogo();
+   bool bootLogoPending() const { return bootLogo && isRefreshPending(); }
+ #endif
+diff --git a/lib/hal/HalGPIO.cpp b/lib/hal/HalGPIO.cpp
+index 92ffd1f6d..0402fb6dc 100644
+--- a/lib/hal/HalGPIO.cpp
++++ b/lib/hal/HalGPIO.cpp
+@@ -502,7 +502,8 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
+   }
+ #endif
+   if (resetReason == ESP_RST_DEEPSLEEP &&
+-      (wakeupCause == ESP_SLEEP_WAKEUP_GPIO || wakeupCause == ESP_SLEEP_WAKEUP_EXT1)) {
++      (wakeupCause == ESP_SLEEP_WAKEUP_GPIO || wakeupCause == ESP_SLEEP_WAKEUP_EXT1 ||
++       wakeupCause == ESP_SLEEP_WAKEUP_TIMER)) {
+     return WakeupReason::PowerButton;
+   }
+   if (wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED && resetReason == ESP_RST_POWERON && !usbConnected &&
+diff --git a/lib/hal/HalPowerManager.cpp b/lib/hal/HalPowerManager.cpp
+index 648e09ae4..73a5dce2e 100644
+--- a/lib/hal/HalPowerManager.cpp
++++ b/lib/hal/HalPowerManager.cpp
+@@ -1,5 +1,6 @@
+ #include "HalPowerManager.h"
+ 
++#include <WakeTest.h>
+ #include <BoardConfig.h>
+ #include <Logging.h>
+ #include <PowerManager.h>
+@@ -257,6 +258,7 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
+   esp_sleep_config_gpio_isolate();
+   freeink::PowerManager::armPowerButtonWakeup();
+   gpio_deep_sleep_hold_en();
++  if (waketest::sleepUs) esp_sleep_enable_timer_wakeup(waketest::sleepUs);
+   esp_deep_sleep_start();
+ #endif
+ }
+diff --git a/src/CrossPointState.cpp b/src/CrossPointState.cpp
+index c0a44fff6..5f73ed8f5 100644
+--- a/src/CrossPointState.cpp
++++ b/src/CrossPointState.cpp
+@@ -149,6 +149,7 @@ void CrossPointState::toJson(JsonDocument& doc) const {
+   doc["pendingBookmarkParagraphIndex"] = pendingBookmarkParagraphIndex;
+   doc["pendingClippingIndex"] = pendingClippingIndex;
+   doc["showBootScreen"] = showBootScreen;
++  doc["sleepPageSaved"] = sleepPageSaved;
+   doc["quickLockResumePending"] = quickLockResumePending;
+   doc["quickLockRestoreFrontlight"] = quickLockRestoreFrontlight;
+   doc["releaseNotesSeen"] = releaseNotesSeen;
+@@ -207,6 +208,7 @@ bool CrossPointState::fromJson(JsonVariantConst doc) {
+   pendingBookmarkParagraphIndex = doc["pendingBookmarkParagraphIndex"] | static_cast<uint16_t>(UINT16_MAX);
+   pendingClippingIndex = doc["pendingClippingIndex"] | static_cast<uint16_t>(UINT16_MAX);
+   showBootScreen = doc["showBootScreen"] | true;
++  sleepPageSaved = doc["sleepPageSaved"] | false;
+   quickLockResumePending = doc["quickLockResumePending"] | false;
+   quickLockRestoreFrontlight = doc["quickLockRestoreFrontlight"] | false;
+   releaseNotesSeen = doc["releaseNotesSeen"] | static_cast<uint16_t>(0);
+diff --git a/src/CrossPointState.h b/src/CrossPointState.h
+index de81fa5f4..77c35941e 100644
+--- a/src/CrossPointState.h
++++ b/src/CrossPointState.h
+@@ -39,6 +39,8 @@ class CrossPointState : public PersistableStore<CrossPointState> {
+   }
+   bool lastSleepFromReader = false;
+   bool showBootScreen = true;
++  // True when SavedPage holds the reader page from the current sleep.
++  bool sleepPageSaved = false;
+   // One-shot marker set when a Quick Lock timeout puts the device to sleep.
+   // The next boot uses it only to discard Quick Lock's temporary frontlight state.
+   bool quickLockResumePending = false;
+diff --git a/src/WakeTestSteps.cpp b/src/WakeTestSteps.cpp
+new file mode 100644
+index 000000000..b2788360c
+--- /dev/null
++++ b/src/WakeTestSteps.cpp
+@@ -0,0 +1,257 @@
++#include "WakeTestSteps.h"
++
++#include <Arduino.h>
++#include <BoardConfig.h>
++#include <GfxRenderer.h>
++#include <HalStorage.h>
++#include <Logging.h>
++#include <driver/gpio.h>
++#include <esp_attr.h>
++#include <esp_system.h>
++#include <esp_timer.h>
++
++#include <atomic>
++#include <cstdarg>
++#include <cstring>
++
++#include "CrossPointSettings.h"
++
++namespace waketest {
++namespace {
++constexpr int WARM_UP = 2, TIMED = 12, STEPS = WARM_UP + TIMED;
++constexpr uint32_t SETTLE_MS = 5000, SLEEP_US = 2000000, MAGIC = 0x57414B46;
++
++// Each step is one sleep and the wake after it: old new, then old new new old ...
++bool isNew(const int index) { return index < WARM_UP ? index == 1 : ((index - WARM_UP + 1) / 2) % 2 == 1; }
++
++// Survives deep sleep and restarts, but not a power loss.
++struct Retained {
++  uint32_t magic, step, restarts, sleepMs, saveMs, check;
++  uint32_t expected() const {
++    return magic ^ (step * 2654435761u) ^ (restarts * 40503u) ^ (sleepMs * 977u) ^ (saveMs * 31u) ^ 0xA5A5A5A5u;
++  }
++  bool valid() const { return magic == MAGIC && check == expected() && step <= STEPS; }
++};
++RTC_NOINIT_ATTR Retained retained;
++void keep(const uint32_t step, const uint32_t restarts, const uint32_t sleepMs, const uint32_t saveMs) {
++  retained = {MAGIC, step, restarts, sleepMs, saveMs, 0};
++  retained.check = retained.expected();
++}
++
++int step = -1;  // -1: the book was opened by hand
++bool byButton = false, finished = false, unexpected = false, recorded = false;
++std::atomic<bool> pageShown{false};
++unsigned long shownMs = 0;
++uint32_t shownUs = 0;
++int shownSpine = -1, shownPage = -1;
++
++// The screen holds its BUSY pin during a refresh. Watching it shows when a refresh really ends.
++constexpr int MAX_EDGES = 96;
++struct Edge {
++  uint32_t us;
++  uint8_t level;
++};
++Edge edges[MAX_EDGES];
++std::atomic<int> edgeCount{0};
++std::atomic<bool> watching{false};
++void watchScreen(void*) {
++  int last = -1;
++  while (watching.load()) {
++    const int pin = BoardConfig::ACTIVE.display.busy;
++    // Quiet until the screen is ready: its start-up is not a refresh.
++    if (pin >= 0 && displayUs) {
++      const int level = gpio_get_level(static_cast<gpio_num_t>(pin));
++      const int n = edgeCount.load();
++      if (level != last && n < MAX_EDGES) {
++        edges[n] = {static_cast<uint32_t>(esp_timer_get_time()), static_cast<uint8_t>(level)};
++        edgeCount.store(n + 1);
++        last = level;
++      }
++    }
++    vTaskDelay(pdMS_TO_TICKS(2));
++  }
++  vTaskDelete(nullptr);
++}
++
++// A checksum for each column of bytes, to say how much of the screen differs without keeping a copy.
++constexpr int MAX_COLUMNS = 128;
++uint32_t savedColumns[MAX_COLUMNS];
++bool haveColumns = false;
++void columns(GfxRenderer& renderer, uint32_t* out) {
++  const int width = renderer.getDisplayWidthBytes(), rows = renderer.getDisplayHeight();
++  const uint8_t* at = renderer.getFrameBuffer();
++  for (int x = 0; x < width && x < MAX_COLUMNS; ++x) out[x] = 2166136261u;
++  for (int y = 0; y < rows; ++y, at += width)
++    for (int x = 0; x < width && x < MAX_COLUMNS; ++x) out[x] = (out[x] ^ at[x]) * 16777619u;
++}
++int differingColumns = -1;
++
++__attribute__((format(printf, 1, 2))) void record(const char* format, ...) {
++  char line[256];
++  va_list args;
++  va_start(args, format);
++  vsnprintf(line, sizeof(line), format, args);
++  va_end(args);
++  LOG_INF("TEST", "%s", line);
++  auto file = Storage.open(RESULTS, O_WRONLY | O_CREAT | O_APPEND);
++  if (!file) {
++    LOG_ERR("TEST", "Could not save a result");
++    return;
++  }
++  file.write(line, strlen(line));
++  file.write("\n", 1);
++  file.close();
++}
++
++void recordWake() {
++  watching.store(false);
++  const bool manual = step >= STEPS;
++  const int n = edgeCount.load();
++  // The screen is idle now, so any other level was a refresh.
++  const int idle = n ? edges[n - 1].level : 0;
++  uint32_t seenUs = 0, firstStart = 0;
++  int refreshes = 0;
++  char list[96] = "";
++  for (int i = 0; i + 1 < n; ++i) {
++    const uint32_t length = edges[i + 1].us - edges[i].us;
++    if (edges[i].level == idle || length < 150000) continue;
++    const size_t used = strlen(list);
++    snprintf(list + used, sizeof(list) - used, "%s%lu-%lu", refreshes ? "," : "",
++             static_cast<unsigned long>(edges[i].us / 1000), static_cast<unsigned long>(edges[i + 1].us / 1000));
++    // A notice is a refresh of its own, before the page.
++    if (refreshes == (notice ? 1 : 0)) {
++      firstStart = edges[i].us;
++      seenUs = edges[i + 1].us;
++    }
++    ++refreshes;
++  }
++  const bool timed = !unexpected && !manual && step >= WARM_UP;
++  const char* variant = newCode ? "new" : "old";
++  const bool ok = !unexpected && seenUs && n < MAX_EDGES && (!manual || byButton) && savedPage == newCode;
++  record(
++      "%s page=regular kind=%s variant=%s round=%d ok=%d shown_us=%lu seen_us=%lu refresh_start_us=%lu saved_page=%d "
++      "notice=%d layouts=%u",
++      timed ? "page_wake" : "wake_extra",
++      unexpected ? "restarted"
++      : manual   ? "button"
++      : timed    ? "timed"
++                 : "warm_up",
++      variant, timed ? (step - WARM_UP) / 2 : 0, ok, static_cast<unsigned long>(shownUs),
++      static_cast<unsigned long>(seenUs), static_cast<unsigned long>(firstStart), savedPage, notice, layouts);
++  record(
++      "wake_extra kind=screen variant=%s refreshes_ms=%s display_ready_ms=%lu different_columns=%d spine=%d at=%d "
++      "heap_free=%u",
++      variant, refreshes ? list : "none", static_cast<unsigned long>(displayUs / 1000), differingColumns, shownSpine,
++      shownPage, static_cast<unsigned>(ESP.getFreeHeap()));
++  if (retained.valid() && retained.sleepMs)
++    record("%s page=regular variant=%s round=%d ok=%d sleep_us=%lu save_us=%lu", timed ? "page_sleep" : "wake_extra",
++           variant, timed ? (step - WARM_UP) / 2 : 0, !unexpected, static_cast<unsigned long>(retained.sleepMs * 1000),
++           static_cast<unsigned long>(retained.saveMs * 1000));
++}
++}  // namespace
++
++void boot(const bool fromDeepSleep, const bool byTimer) {
++  if (!retained.valid()) return;
++  step = static_cast<int>(retained.step);
++  active = step < STEPS;
++  unexpected = !fromDeepSleep;
++  byButton = fromDeepSleep && !byTimer;
++  newCode = step >= STEPS || isNew(step);
++  if (unexpected) {
++    // A crash, or the computer restarted the reader. Three in a row end the test.
++    if (retained.restarts >= 2) {
++      retained.magic = 0;
++      active = false;
++    } else {
++      keep(retained.step, retained.restarts + 1, 0, 0);
++    }
++  }
++  watching.store(true);
++  if (xTaskCreate(watchScreen, "watch", 2048, nullptr, 5, nullptr) != pdPASS) watching.store(false);
++}
++
++void opening(const std::string& path) {
++  const std::string_view name(BOOK);
++  const bool ours = path.size() >= name.size() && path.compare(path.size() - name.size(), name.size(), BOOK) == 0;
++  if (step >= 0 && ours) return;
++  retained.magic = 0;
++  active = false;
++  step = -1;
++  if (!ours || Storage.exists(RESULTS)) {
++    LOG_INF("TEST", "not_started reason=%s", ours ? "results_on_card" : "other_book");
++    return;
++  }
++  active = true;
++  record("start project=crossink test=wake steps=%d", STEPS);
++  record("machine sleep_screen=%u refresh_every=%d font_size=%u card_font=%d", SETTINGS.sleepScreen,
++         SETTINGS.getRefreshFrequency(), static_cast<unsigned>(SETTINGS.getEffectiveReaderFontSize()), SETTINGS.sdFontFamilyName[0] != 0);
++}
++
++void loaded(GfxRenderer& renderer) {
++  savedPage = true;
++  columns(renderer, savedColumns);
++  haveColumns = true;
++}
++
++void shown(GfxRenderer& renderer, const int spine, const int page) {
++  if ((!active && !(step == STEPS && !finished)) || pageShown.load()) return;
++  shownUs = static_cast<uint32_t>(esp_timer_get_time());
++  shownSpine = spine;
++  shownPage = page;
++  if (haveColumns) {
++    static uint32_t now[MAX_COLUMNS];
++    columns(renderer, now);
++    differingColumns = 0;
++    for (int x = 0; x < renderer.getDisplayWidthBytes() && x < MAX_COLUMNS; ++x)
++      differingColumns += now[x] != savedColumns[x];
++  }
++  shownMs = millis();
++  pageShown.store(true);
++}
++
++bool sleepDue() {
++  if (!pageShown.load() || millis() - shownMs < SETTLE_MS) return false;
++  if (step >= 0 && !recorded) {
++    recorded = true;
++    recordWake();
++    if (step >= STEPS && byButton) {
++      finished = true;
++      record("finished uptime_ms=%lu", millis());
++      retained.magic = 0;
++    }
++  }
++  if (step >= STEPS) {
++    // The computer may connect after a line was sent, so say it again. The card has it once.
++    static unsigned long saidMs = 0;
++    if ((finished || !byButton) && millis() - saidMs > 3000 && millis() - shownMs < 600000) {
++      saidMs = millis();
++      LOG_INF("TEST", "%s", finished ? "finished again" : "automatic_done again");
++    }
++    return false;
++  }
++  if (!active) return false;
++  if (step + 1 == STEPS) {  // The rest is for the person.
++    step = STEPS;
++    active = false;
++    newCode = true;
++    keep(STEPS, 0, 0, 0);
++    record("automatic_done uptime_ms=%lu", millis());
++    return false;
++  }
++  // Going to sleep already differs, so switch to the next step's code now.
++  const int next = unexpected ? step : step + 1;
++  newCode = isNew(next);
++  sleepBegan = esp_timer_get_time();
++  return true;
++}
++
++void beforeSleep() {
++  if (!active || !pageShown.load()) {
++    sleepUs = 0;
++    return;
++  }
++  keep(unexpected ? step : step + 1, unexpected ? retained.restarts : 0,
++       static_cast<uint32_t>((esp_timer_get_time() - sleepBegan) / 1000), saveUs / 1000);
++  sleepUs = SLEEP_US;
++}
++}  // namespace waketest
+diff --git a/src/WakeTestSteps.h b/src/WakeTestSteps.h
+new file mode 100644
+index 000000000..7aaf4e52b
+--- /dev/null
++++ b/src/WakeTestSteps.h
+@@ -0,0 +1,18 @@
++#pragma once
++#include <WakeTest.h>
++
++#include <cstdint>
++#include <string>
++
++class GfxRenderer;
++
++namespace waketest {
++constexpr char BOOK[] = "timing-text.epub";
++constexpr char RESULTS[] = "/timing-results.txt";
++void boot(bool fromDeepSleep, bool byTimer);             // before the screen starts
++void opening(const std::string& path);                   // the reader opens a book
++void loaded(GfxRenderer& renderer);                      // the saved page is in the framebuffer
++void shown(GfxRenderer& renderer, int spine, int page);  // the book has drawn its page
++bool sleepDue();                                         // main loop
++void beforeSleep();                                      // the reader has closed, the card is still on
++}  // namespace waketest
+diff --git a/src/activities/ActivityManager.cpp b/src/activities/ActivityManager.cpp
+index 49d7e1610..815e39d33 100644
+--- a/src/activities/ActivityManager.cpp
++++ b/src/activities/ActivityManager.cpp
+@@ -1,5 +1,8 @@
+ #include "ActivityManager.h"
+ 
++#include <WakeTest.h>
++#include <esp_timer.h>
++
+ #include <utility>
+ 
+ #include "HapticFeedback.h"
+@@ -68,6 +71,7 @@
+ #include "util/FrontlightPanelActivity.h"
+ #include "util/FullScreenMessageActivity.h"
+ #include "util/PluginEvents.h"
++#include "util/SavedPage.h"
+ #include "util/SwipeAdjustment.h"
+ #include "util/TwoFingerSwipe.h"
+ 
+@@ -1329,6 +1333,14 @@ bool ActivityManager::goToSleep(SleepRequest request, ChargingBookPreparation* r
+   auto sleepActivity =
+       makeUniqueNoThrow<SleepActivity>(renderer, mappedInput, readerPage, getCurrentBookPath(), allowTimeoutQuickResume,
+                                        renderer.getOrientation(), preserveSleepFrame);
++  // Keep the page for the next wake before any sleep feedback is drawn over it.
++  // Quick Resume leaves the page on screen, so it does not need this copy.
++  if (!request.isCableBoot()) {
++    const int64_t saveBegan = esp_timer_get_time();
++    APP_STATE.sleepPageSaved = waketest::newCode && readerPage && !quickResume && canUpdateBackdropInPlace() &&
++                               !currentActivity->blocksGlobalInput() && SavedPage::save(renderer);
++    waketest::saveUs = static_cast<uint32_t>(esp_timer_get_time() - saveBegan);
++  }
+   // Image viewers can repaint on exit. Only these activities retain an early final frame.
+   const bool fromReaderOrHome = readerPage || isHomeActivity();
+   const bool earlyMoon = !preserveSleepFrame && !preparation && sleepActivity && quickResume && fromReaderOrHome;
+diff --git a/src/activities/reader/BookLoadingFeedback.cpp b/src/activities/reader/BookLoadingFeedback.cpp
+index 9796933b5..af37781f1 100644
+--- a/src/activities/reader/BookLoadingFeedback.cpp
++++ b/src/activities/reader/BookLoadingFeedback.cpp
+@@ -1,5 +1,7 @@
+ #include "BookLoadingFeedback.h"
+ 
++#include <WakeTest.h>
++
+ #include <Arduino.h>
+ #include <GfxRenderer.h>
+ #include <I18n.h>
+@@ -22,6 +24,7 @@ bool BookLoadingFeedback::showIfPending(GfxRenderer& renderer) {
+   finish();
+   // A prior notice may have a different size or orientation. Replace its pixels.
+   renderer.clearScreen();
++  waketest::notice = true;
+   GUI.drawPopup(renderer, tr(STR_LOADING));
+   return true;
+ }
+@@ -59,6 +62,7 @@ bool BookLoadingFeedback::showIndexing(GfxRenderer& renderer) {
+   if (delayed && static_cast<uint32_t>(millis() - startedAt) < INDEXING_DELAY_MS) return false;
+   openingIndexingShown = openingEpub;
+   renderer.clearScreen();
++  waketest::notice = true;
+   GUI.drawPopup(renderer, tr(STR_INDEXING));
+   return true;
+ }
+diff --git a/src/activities/reader/EpubReaderActivity.cpp b/src/activities/reader/EpubReaderActivity.cpp
+index 8caea41af..807522257 100644
+--- a/src/activities/reader/EpubReaderActivity.cpp
++++ b/src/activities/reader/EpubReaderActivity.cpp
+@@ -1,5 +1,7 @@
+ #include "EpubReaderActivity.h"
+ 
++#include "WakeTestSteps.h"
++
+ #include <Arduino.h>
+ #include <BidiUtils.h>
+ #include <BookKey.h>
+@@ -8619,6 +8621,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
+     lastPresentedPage = section->currentPage;
+     lastRelayoutEmbeddedStyle = SETTINGS.embeddedStyle;
+     lastPresentedFittedSpacing = fittedSpacing;
++    waketest::shown(renderer, currentSpineIndex, section->currentPage);
+ #if CROSSINK_SCALABLE_FONTS
+     if (!activeFootnotePreview) {
+       idleTtfSection = section.get();
+diff --git a/src/activities/reader/EpubReaderActivity.h b/src/activities/reader/EpubReaderActivity.h
+index 437cb05d1..075319161 100644
+--- a/src/activities/reader/EpubReaderActivity.h
++++ b/src/activities/reader/EpubReaderActivity.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <WakeTest.h>
+ #include <Epub.h>
+ #include <Epub/FootnoteEntry.h>
+ #include <Epub/Section.h>
+@@ -865,7 +866,7 @@ class EpubReaderActivity final : public Activity {
+     cleanImageBasePending = true;
+     return true;
+   }
+-  bool preventAutoSleep() override { return automaticPageTurnActive; }
++  bool preventAutoSleep() override { return automaticPageTurnActive || waketest::active; }
+   // Caller holds RenderLock. Distant partial-cache replay on PSRAM is optional idle work.
+   bool sectionBuildNeedsFastTick() const {
+     return section && section->isBuilding() &&
+diff --git a/src/activities/reader/ReaderActivity.cpp b/src/activities/reader/ReaderActivity.cpp
+index 96d1423eb..a99b10f00 100644
+--- a/src/activities/reader/ReaderActivity.cpp
++++ b/src/activities/reader/ReaderActivity.cpp
+@@ -1,5 +1,7 @@
+ #include "ReaderActivity.h"
+ 
++#include "WakeTestSteps.h"
++
+ #include <FsHelpers.h>
+ #include <HalStorage.h>
+ #include <I18n.h>
+@@ -217,6 +219,7 @@ void ReaderActivity::onEnter() {
+     }
+     onGoToTxtReader(std::move(txt));
+   } else {
++    waketest::opening(initialBookPath);
+     // Prefer one opening notice: Loading for slow cached work, Indexing for rebuilds.
+ #ifdef SIMULATOR
+     const bool usablePsram = ESP.getPsramSize() > 0;
+diff --git a/src/main.cpp b/src/main.cpp
+index 0fb375d43..c186126d6 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -156,6 +156,9 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
+ #include "util/DictionaryRegistry.h"
+ #include "util/DoublePress.h"
+ #include "util/FrontlightSchedule.h"
++#include "util/SavedPage.h"
++#include "WakeTestSteps.h"
++#include <esp_timer.h>
+ #include "util/ScreenshotUtil.h"
+ #include "util/SdDebugLog.h"
+ #include "util/SleepWakePolicy.h"
+@@ -1189,6 +1192,15 @@ static bool loadSleepFrameBuffer(bool consume = true) {
+   return true;
+ }
+ 
++// Show the framebuffer with a clean refresh, over whatever the sleep screen left.
++static void showSavedPage() {
++#if FREEINK_FB_PSRAM && !defined(SIMULATOR)
++  // The book can load while the panel refreshes.
++  if (renderer.supportsAsyncRefresh() && display.tryStartFrame(HalDisplay::HALF_REFRESH)) return;
++#endif
++  renderer.displayBuffer(HalDisplay::HALF_REFRESH);
++}
++
+ static bool preflightSleepFrameBuffer() {
+   if (!Storage.exists(SLEEP_FRAME_FILE)) return false;
+ 
+@@ -1439,7 +1451,7 @@ static void sleepWithChargingPreparation(SleepRequest request) {
+   // Plugin delivery and Sync on Sleep can take a while. Darken the screen now,
+   // but let the outgoing activity save the user's chosen light state.
+   Frontlight.setOutputSuspended(true);
+-  const bool prepare = deviceSupportsChargePreparation() && !APP_STATE.chargePreparationFolder.empty() &&
++  const bool prepare = !waketest::active && deviceSupportsChargePreparation() && !APP_STATE.chargePreparationFolder.empty() &&
+                        Storage.ready() && ChargingBookPreparation::hasExternalPower();
+   SleepSyncBook* sleepSync = nullptr;
+   void (*beforePreparation)(const SleepSyncBook&) = nullptr;
+@@ -1489,6 +1501,7 @@ static void sleepWithChargingPreparation(SleepRequest request) {
+   // Last chance to sample: startDeepSleep() cuts the SD rail on X3, so nothing
+   // can be written again until the next wake.
+   BatteryDiagnosticLog::record(BatteryDiagnosticLog::Event::Sleep, BoardConfig::ACTIVE.name);
++  waketest::beforeSleep();
+   std::optional<RenderLock> storageSleepLock;
+   if (!RenderLock::heldByCurrentTask()) storageSleepLock.emplace();
+   SdDebugLog::beforeSleep();
+@@ -1722,6 +1735,8 @@ void setup() {
+   const bool rebootedFromPanic = HalSystem::isRebootFromPanic();
+   LOG_INF("BOOT", "Reset diagnostic: reset=%d(%s) sleepWake=%d(%s)", static_cast<int>(rawResetReason),
+           resetReasonName(rawResetReason), static_cast<int>(rawWakeupCause), wakeupCauseName(rawWakeupCause));
++  const bool timerWake = rawResetReason == ESP_RST_DEEPSLEEP && rawWakeupCause == ESP_SLEEP_WAKEUP_TIMER;
++  waketest::boot(rawResetReason == ESP_RST_DEEPSLEEP, timerWake);
+ 
+   // Read-and-clear so a panic later in setup() doesn't loop into silent reboot.
+   // Validate the target too — RTC_NOINIT memory is uninitialized on cold boot.
+@@ -1776,7 +1791,7 @@ void setup() {
+   const auto wakeupReason = usbSleepWake ? HalGPIO::WakeupReason::PowerButton : gpio.getWakeupReason();
+ #ifndef SIMULATOR
+   const bool shortPressWakes = readWakeShortPressFromNvs();
+-  if (!pending_firmware_boot::pending() && wakeupReason == HalGPIO::WakeupReason::PowerButton && !usbSleepWake &&
++  if (!pending_firmware_boot::pending() && wakeupReason == HalGPIO::WakeupReason::PowerButton && !usbSleepWake && !timerWake &&
+       !FREEINK_DEVICE_METALIO_EINK4_PLUS && !(FREEINK_DEVICE_PICCO && gpio.isUsbConnected()) &&
+       !gpio.verifyPowerButtonWakeup(shortPressWakes, CrossPointSettings::POWER_BUTTON_LONG_PRESS_MS)) {
+     LOG_DBG("MAIN", "Power-button wake not held through verification, sleeping");
+@@ -1831,7 +1846,7 @@ void setup() {
+ 
+   bool cablePreparation = false;
+   LOG_INF("BOOT", "Wake route: %s", wakeupRouteName(wakeupReason));
+-  wakePowerReleasePending = wakeupReason == HalGPIO::WakeupReason::PowerButton;
++  wakePowerReleasePending = wakeupReason == HalGPIO::WakeupReason::PowerButton && !timerWake;
+ #if FREEINK_DEVICE_PICCO && !defined(SIMULATOR)
+   // A Picco cold boot can report Other even when Power is physically held.
+   if (wakeupReason == HalGPIO::WakeupReason::Other && gpio.isPowerButtonPhysicallyPressed()) {
+@@ -2093,6 +2108,7 @@ void setup() {
+   setupDisplayAndFonts(SleepWakePolicy::shouldInitializeSeamlessly(resume, isUc8279X3, hasValidSleepFrame),
+                        resume != BootResume::Network, useReaderRenderStack);
+   logBootHeap("display and font resolver ready");
++  waketest::displayUs = static_cast<uint32_t>(esp_timer_get_time());
+ 
+   const auto resumeBook = [] {
+     return !APP_STATE.openEpubPath.empty() && APP_STATE.lastSleepFromReader &&
+@@ -2100,6 +2116,7 @@ void setup() {
+   };
+ 
+   bool splashRearmSaveDeferred = false;
++  std::string guardedReaderPath;
+   switch (resume) {
+     case BootResume::Silent:
+       // Splash skipped: the routing block below picks the target activity; the
+@@ -2122,7 +2139,21 @@ void setup() {
+       splashRearmSaveDeferred = SleepWakePolicy::canCombineSplashRearmWithReaderGuard(
+           resumeBook(), pending_firmware_boot::pending(), rebootedFromPanic, shouldRestoreSleepFrame, recoverSleepFrame,
+           clearWakeGhosting);
++      const bool hasSavedPage = splashRearmSaveDeferred && APP_STATE.sleepPageSaved && waketest::newCode;
++      APP_STATE.sleepPageSaved = false;
+       if (!splashRearmSaveDeferred) APP_STATE.saveToFile();
++      if (hasSavedPage) {
++        // Save the crash guard before painting, as every other paint here does.
++        guardedReaderPath = APP_STATE.takeReaderResumePath();
++        if (SavedPage::load(renderer)) {
++          waketest::loaded(renderer);
++          showSavedPage();
++          // Like Quick Resume, the page is now readable while its book opens.
++          quickResumeFrameVisible = true;
++          allowFastInitialReaderRefresh = true;
++        }
++        break;
++      }
+       if (shouldRestoreSleepFrame && loadSleepFrameBuffer()) {
+         quickResumeFrameVisible = true;
+         if (gpio.deviceIsX3()) {
+@@ -2169,8 +2200,9 @@ void setup() {
+   }
+ 
+   const bool firmwareBootPending = pending_firmware_boot::pending();
+-  const bool shouldResumeReader = !firmwareBootPending && !rebootedFromPanic && resume != BootResume::Network &&
+-                                  resume != BootResume::Silent && resumeBook();
++  const bool shouldResumeReader =
++      !guardedReaderPath.empty() || (!firmwareBootPending && !rebootedFromPanic && resume != BootResume::Network &&
++                                     resume != BootResume::Silent && resumeBook());
+   // If the destination changed (such as Back being held), persist the re-arm
+   // before handing control to any other activity. Otherwise takeReaderResumePath
+   // saves both the re-arm and the reader load counter in one durable snapshot.
+@@ -2289,7 +2321,8 @@ void setup() {
+   } else {
+     // Keep a restored Quick Resume page intact; otherwise use the normal loading delay.
+     const auto notice = quickResumeFrameVisible ? ReaderOpeningNotice::Disabled : ReaderOpeningNotice::Delayed;
+-    activityManager.goToReader(APP_STATE.takeReaderResumePath(), false, allowFastInitialReaderRefresh, false, notice);
++    if (guardedReaderPath.empty()) guardedReaderPath = APP_STATE.takeReaderResumePath();
++    activityManager.goToReader(std::move(guardedReaderPath), false, allowFastInitialReaderRefresh, false, notice);
+   }
+ 
+   if (resume == BootResume::Silent || resume == BootResume::Network) {
+@@ -2428,6 +2461,10 @@ void loop() {
+   // hardware input frame. A shortcut may open an activity that never queries
+   // the originating button, so its one-shot release guard must still expire.
+   mappedInputManager.update();
++  if (waketest::sleepDue()) {
++    enterDeepSleep();
++    return;
++  }
+ #ifdef SIMULATOR
+   simulatorHomeKeyInput.update();
+ #endif
+diff --git a/src/simulator/SimulatorSmokeTest.cpp b/src/simulator/SimulatorSmokeTest.cpp
+index dfa6b6518..1aa4e06cd 100644
+--- a/src/simulator/SimulatorSmokeTest.cpp
++++ b/src/simulator/SimulatorSmokeTest.cpp
+@@ -38,6 +38,7 @@
+ #include "util/DictionaryRegistry.h"
+ #include "util/FolderBookIterator.h"
+ #include "util/ImageDisplayMode.h"
++#include "util/SavedPage.h"
+ #include "util/SdDebugLog.h"
+ #include "util/WordSelectNavigator.h"
+ #if CROSSINK_SCALABLE_FONTS
+@@ -12576,6 +12577,12 @@ class SimulatorSmokeTest {
+             (frameAtPreparation != frameAtExit || finalFrame == frameAtExit))
+           fail("Reading Stats must paint after reader saves");
+         if (overlay && finalFrame != pageFrame) fail("Page Overlay retained the popup or lost its backdrop");
++        // The next wake shows this page first, so it must not include the sleep popup or screen.
++        if (APP_STATE.sleepPageSaved != (readerPage && !quickResume))
++          fail("Wrong decision to keep the page for waking");
++        if (APP_STATE.sleepPageSaved &&
++            (!SavedPage::load(renderer) || hashBytes(renderer.getFrameBuffer(), renderer.getBufferSize()) != pageFrame))
++          fail("The page kept for waking differs from the page that was on screen");
+       }
+     }
+ 
+diff --git a/src/util/SavedPage.cpp b/src/util/SavedPage.cpp
+new file mode 100644
+index 000000000..6fcf17b7f
+--- /dev/null
++++ b/src/util/SavedPage.cpp
+@@ -0,0 +1,27 @@
++#include "SavedPage.h"
++
++#include <GfxRenderer.h>
++#include <HalStorage.h>
++#include <Logging.h>
++
++#include "InPlaceFileWrite.h"
++
++namespace {
++constexpr char PATH[] = "/.crosspoint/sleep_page.bin";
++}
++
++bool SavedPage::save(const GfxRenderer& renderer) {
++  // Reuse the file between sleeps, so saving does not have to find free space.
++  return renderer.hasFrameBuffer() &&
++         writeFileInPlace("SLP", PATH, renderer.getFrameBuffer(), renderer.getBufferSize());
++}
++
++bool SavedPage::load(const GfxRenderer& renderer) {
++  HalFile file;
++  if (!renderer.hasFrameBuffer() || !Storage.openFileForRead("SLP", PATH, file)) return false;
++  const size_t size = renderer.getBufferSize();
++  const bool loaded = file.fileSize() == size && file.read(renderer.getFrameBuffer(), size) == static_cast<int>(size);
++  file.close();
++  if (!loaded) LOG_ERR("SLP", "Could not read the saved page");
++  return loaded;
++}
+diff --git a/src/util/SavedPage.h b/src/util/SavedPage.h
+new file mode 100644
+index 000000000..6219bd83f
+--- /dev/null
++++ b/src/util/SavedPage.h
+@@ -0,0 +1,13 @@
++#pragma once
++
++class GfxRenderer;
++
++// The reader page that was on screen when the device went to sleep. Waking
++// paints it straight away, then opens the book behind it.
++// APP_STATE.sleepPageSaved says whether the file belongs to the current sleep.
++namespace SavedPage {
++// Copies the framebuffer to the SD card. Call while it still holds only the page.
++bool save(const GfxRenderer& renderer);
++// Reads the page back into the framebuffer. False leaves the framebuffer undefined.
++bool load(const GfxRenderer& renderer);
++}  // namespace SavedPage

@@ -1,0 +1,48 @@
+start project=crossink test=wake steps=14
+machine sleep_screen=0 refresh_every=15 font_size=0 card_font=1
+wake_extra page=regular kind=warm_up variant=old round=0 ok=1 shown_us=5813483 seen_us=4931180 refresh_start_us=3559178 saved_page=0 notice=0 layouts=1
+wake_extra kind=screen variant=old refreshes_ms=3559-4931,5223-5717 display_ready_ms=770 different_columns=-1 spine=1 at=13 heap_free=122316
+wake_extra page=regular variant=old round=0 ok=1 sleep_us=3281000 save_us=0
+wake_extra page=regular kind=warm_up variant=new round=0 ok=1 shown_us=5736450 seen_us=2303179 refresh_start_us=933178 saved_page=1 notice=0 layouts=1
+wake_extra kind=screen variant=new refreshes_ms=933-2303,5183-5641 display_ready_ms=747 different_columns=0 spine=1 at=13 heap_free=132192
+wake_extra page=regular variant=new round=0 ok=1 sleep_us=3234000 save_us=52000
+page_wake page=regular kind=timed variant=old round=0 ok=1 shown_us=5798545 seen_us=4915182 refresh_start_us=3545178 saved_page=0 notice=0 layouts=1
+wake_extra kind=screen variant=old refreshes_ms=3545-4915,5209-5705 display_ready_ms=755 different_columns=-1 spine=1 at=13 heap_free=122324
+page_sleep page=regular variant=old round=0 ok=1 sleep_us=3232000 save_us=0
+page_wake page=regular kind=timed variant=new round=0 ok=1 shown_us=6708575 seen_us=3277179 refresh_start_us=1947178 saved_page=1 notice=0 layouts=1
+wake_extra kind=screen variant=new refreshes_ms=1947-3277,6157-6613 display_ready_ms=1268 different_columns=0 spine=1 at=13 heap_free=133952
+page_sleep page=regular variant=new round=0 ok=1 sleep_us=4079000 save_us=294000
+page_wake page=regular kind=timed variant=new round=1 ok=1 shown_us=5917614 seen_us=2487178 refresh_start_us=1157185 saved_page=1 notice=0 layouts=1
+wake_extra kind=screen variant=new refreshes_ms=1157-2487,5365-5821 display_ready_ms=849 different_columns=0 spine=1 at=13 heap_free=133952
+page_sleep page=regular variant=new round=1 ok=1 sleep_us=3364000 save_us=89000
+page_wake page=regular kind=timed variant=old round=1 ok=1 shown_us=5989553 seen_us=5105185 refresh_start_us=3775184 saved_page=0 notice=0 layouts=1
+wake_extra kind=screen variant=old refreshes_ms=3775-5105,5401-5895 display_ready_ms=852 different_columns=-1 spine=1 at=13 heap_free=131632
+page_sleep page=regular variant=old round=1 ok=1 sleep_us=3272000 save_us=0
+page_wake page=regular kind=timed variant=old round=2 ok=1 shown_us=5807497 seen_us=4923184 refresh_start_us=3553180 saved_page=0 notice=0 layouts=1
+wake_extra kind=screen variant=old refreshes_ms=3553-4923,5217-5711 display_ready_ms=747 different_columns=-1 spine=1 at=13 heap_free=122304
+page_sleep page=regular variant=old round=2 ok=1 sleep_us=3192000 save_us=0
+page_wake page=regular kind=timed variant=new round=2 ok=1 shown_us=5737432 seen_us=2303178 refresh_start_us=973180 saved_page=1 notice=0 layouts=1
+wake_extra kind=screen variant=new refreshes_ms=973-2303,5185-5641 display_ready_ms=746 different_columns=0 spine=1 at=13 heap_free=132504
+page_sleep page=regular variant=new round=2 ok=1 sleep_us=3222000 save_us=35000
+page_wake page=regular kind=timed variant=new round=3 ok=1 shown_us=5748677 seen_us=2315179 refresh_start_us=945179 saved_page=1 notice=0 layouts=1
+wake_extra kind=screen variant=new refreshes_ms=945-2315,5197-5655 display_ready_ms=758 different_columns=0 spine=1 at=13 heap_free=122764
+page_sleep page=regular variant=new round=3 ok=1 sleep_us=3283000 save_us=35000
+page_wake page=regular kind=timed variant=old round=3 ok=1 shown_us=5820464 seen_us=4935180 refresh_start_us=3563178 saved_page=0 notice=0 layouts=1
+wake_extra kind=screen variant=old refreshes_ms=3563-4935,5229-5723 display_ready_ms=758 different_columns=-1 spine=1 at=13 heap_free=122324
+page_sleep page=regular variant=old round=3 ok=1 sleep_us=3185000 save_us=0
+page_wake page=regular kind=timed variant=old round=4 ok=1 shown_us=5826541 seen_us=4947181 refresh_start_us=3577182 saved_page=0 notice=0 layouts=1
+wake_extra kind=screen variant=old refreshes_ms=3577-4947,5237-5733 display_ready_ms=770 different_columns=-1 spine=1 at=13 heap_free=120688
+page_sleep page=regular variant=old round=4 ok=1 sleep_us=3186000 save_us=0
+page_wake page=regular kind=timed variant=new round=4 ok=1 shown_us=5734393 seen_us=2301178 refresh_start_us=931177 saved_page=1 notice=0 layouts=1
+wake_extra kind=screen variant=new refreshes_ms=931-2301,5181-5639 display_ready_ms=746 different_columns=0 spine=1 at=13 heap_free=122764
+page_sleep page=regular variant=new round=4 ok=1 sleep_us=3337000 save_us=40000
+page_wake page=regular kind=timed variant=new round=5 ok=1 shown_us=5746139 seen_us=2303178 refresh_start_us=933178 saved_page=1 notice=0 layouts=1
+wake_extra kind=screen variant=new refreshes_ms=933-2303,5193-5649 display_ready_ms=748 different_columns=0 spine=1 at=13 heap_free=122740
+page_sleep page=regular variant=new round=5 ok=1 sleep_us=3227000 save_us=35000
+page_wake page=regular kind=timed variant=old round=5 ok=1 shown_us=5821420 seen_us=4935183 refresh_start_us=3605183 saved_page=0 notice=0 layouts=1
+wake_extra kind=screen variant=old refreshes_ms=3605-4935,5231-5725 display_ready_ms=756 different_columns=-1 spine=1 at=13 heap_free=125376
+page_sleep page=regular variant=old round=5 ok=1 sleep_us=3183000 save_us=0
+automatic_done uptime_ms=10864
+wake_extra page=regular kind=button variant=new round=0 ok=1 shown_us=6063014 seen_us=2485180 refresh_start_us=1115179 saved_page=1 notice=0 layouts=0
+wake_extra kind=screen variant=new refreshes_ms=1115-2485,5333-5789 display_ready_ms=928 different_columns=2 spine=1 at=13 heap_free=152380
+finished uptime_ms=11121

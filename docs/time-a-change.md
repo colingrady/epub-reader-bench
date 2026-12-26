@@ -151,7 +151,7 @@ Look in this order:
 
 ### What the times leave out
 
-The test runs the firmware's own code on the reader and times it with the reader's clock. Nothing is estimated. But no time includes the screen refresh, except in [the sleep and wake test](../experiments/2026-12-26-font-load-on-wake/README.md), so don't report one as the wait a person would notice.
+The test runs the firmware's own code on the reader and times it with the reader's clock. Nothing is estimated. But most times leave out the screen refresh, so don't report them as the wait a person would notice. Two tests watch the screen itself and include the whole refresh: [page first on waking](../experiments/2026-12-26-page-first-wake/README.md) and [the reading menus](../experiments/2026-12-26-reader-menus/README.md). [The earlier wake test](../experiments/2026-12-26-font-load-on-wake/README.md) includes part of it.
 
 | Measurement | In normal reading, in CrossInk |
 |---|---|

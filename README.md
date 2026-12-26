@@ -4,7 +4,7 @@ Tools for timing EPUB changes on e-readers that run [CrossInk](https://github.co
 
 One test firmware holds both the old and the new code. You open one book, and the reader switches between them by itself, times each one, and saves the results to its SD card.
 
-The times are real, measured on the reader, but they leave out the screen refresh. They show which code is faster, not how much sooner a page appears. [What the times leave out](docs/time-a-change.md#what-the-times-leave-out) explains the difference.
+The times are real, measured on the reader, but most of them leave out the screen refresh. They show which code is faster, not how much sooner a page appears. [What the times leave out](docs/time-a-change.md#what-the-times-leave-out) explains the difference.
 
 ## What works today
 
@@ -33,7 +33,7 @@ python3 tools/bench.py check ~/path/to/checkout
 - **Work here with a coding agent:** [AGENTS.md](AGENTS.md)
 - **Count SD card work, time code on a computer, or check a change on your own books:** [computer/README.md](computer/README.md)
 - **Avoid the mistakes we made:** [docs/lessons.md](docs/lessons.md)
-- **See finished examples, with results:** [five speed changes](experiments/2026-12-25-crossink-epub-speed/README.md), [regular text first in the font cache](experiments/2026-12-25-regular-text-first/README.md), [fewer locks](experiments/2026-12-25-fewer-locks-after-merge/README.md), [a whole first open](experiments/2026-12-26-first-page/README.md), [waking from deep sleep](experiments/2026-12-26-font-load-on-wake/README.md), and two on an X3: [matching a book's text size](experiments/2026-12-26-text-size-x3/README.md) and [settings without a lock](experiments/2026-12-26-settings-lock-x3/README.md)
+- **See finished examples, with results:** [five speed changes](experiments/2026-12-25-crossink-epub-speed/README.md), [regular text first in the font cache](experiments/2026-12-25-regular-text-first/README.md), [fewer locks](experiments/2026-12-25-fewer-locks-after-merge/README.md), [a whole first open](experiments/2026-12-26-first-page/README.md), [waking from deep sleep](experiments/2026-12-26-font-load-on-wake/README.md), [showing the page first on waking](experiments/2026-12-26-page-first-wake/README.md), [opening and closing the reading menus](experiments/2026-12-26-reader-menus/README.md), and two on an X3: [matching a book's text size](experiments/2026-12-26-text-size-x3/README.md) and [settings without a lock](experiments/2026-12-26-settings-lock-x3/README.md)
 
 ## What is here
 

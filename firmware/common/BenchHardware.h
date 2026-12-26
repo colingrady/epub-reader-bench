@@ -55,6 +55,24 @@ inline void readAll(const uint8_t* data, const size_t bytes) {
   for (size_t i = 0; i < bytes / sizeof(uint32_t); i += 8) (void)words[i];
 }
 
+// The least internal memory that was free at any moment since this was made.
+class LowestFree {
+  bool active = heap_caps_monitor_local_minimum_free_size_start() == ESP_OK;
+
+ public:
+  size_t stop() {
+    if (!active) return 0;
+    active = false;
+    const size_t lowest = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    heap_caps_monitor_local_minimum_free_size_stop();
+    return lowest;
+  }
+  LowestFree() = default;
+  ~LowestFree() { stop(); }
+  LowestFree(const LowestFree&) = delete;
+  LowestFree& operator=(const LowestFree&) = delete;
+};
+
 // How often the processor waited for code or data that was not in its cache. Counted by the ESP32-S3
 // itself, for both cores, so work in the background is included.
 struct Misses {

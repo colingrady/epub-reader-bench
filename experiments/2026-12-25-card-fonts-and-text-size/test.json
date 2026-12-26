@@ -1,0 +1,10 @@
+{
+  "books": ["timing-text.epub", "timing-auto.epub", "timing-size.epub"],
+  "before": [
+    "On an X4 Pro only: in the reader's settings, choose Merriweather as the font for books, at size 10."
+  ],
+  "steps": [
+    {"do": "Open the book \"Timing text\". Then leave the reader alone, and plugged in, until I say it is done.", "until": "start"},
+    {"until": "finished"}
+  ]
+}

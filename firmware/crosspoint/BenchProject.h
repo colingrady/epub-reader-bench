@@ -31,9 +31,12 @@ inline const char* device() {
 #endif
 }
 inline int indexing() { return -1; }  // CrossPoint has no such setting.
-inline bool load(Epub& epub) { return epub.load(true, true); }
+inline bool load(Epub& epub, const bool skipCss) { return epub.load(true, skipCss); }
+
+inline bool choseCardFont() { return false; }
 
 #if BENCH_PAGES
+inline bool usesCardFont() { return false; }  // not timed in CrossPoint
 // Opens the book again under the test's own cache folder, so the layout being read stays untouched.
 inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, const char* cacheDir) {
   auto epub = std::make_shared<Epub>(reading->getPath(), cacheDir);

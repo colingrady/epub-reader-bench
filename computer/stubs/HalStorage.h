@@ -27,6 +27,7 @@ class HalFile : public Print {
   bool allocationFailed() const { return false; }
   size_t size() const { return data_ ? data_->size() : 0; }
   size_t fileSize() const { return size(); }
+  uint32_t modificationTime() const { return 0x5a5a0001; }
   int available() const {
     ++storageReadCalls;
     return data_ ? int(data_->size() - cursor_) : 0;

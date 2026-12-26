@@ -12,6 +12,9 @@
 #define BENCH_PAGES CROSSINK_SCALABLE_FONTS  // set for the readers with PSRAM
 
 #if CROSSINK_SCALABLE_FONTS
+#include <ScalableBuiltins.h>
+
+#include "SdCardFontSystem.h"
 void benchClearFontCaches();       // added to HalScalableFont.cpp
 extern uint32_t benchFontLoadUs;  // these two are added to ScalableBuiltins.cpp
 bool benchReloadFont(GfxRenderer& renderer, unsigned family);
@@ -20,9 +23,13 @@ bool benchReloadFont(GfxRenderer& renderer, unsigned family);
 namespace bench::project {
 inline const char* device() { return CROSSINK_FIRMWARE_DEVICE_TYPE; }
 inline int indexing() { return SETTINGS.indexingMethod; }
-inline bool load(Epub& epub) { return epub.load(true, true, Epub::XLocationLoadMode::Reader); }
+inline bool load(Epub& epub, const bool skipCss) { return epub.load(true, skipCss, Epub::XLocationLoadMode::Reader); }
+
+// Whether a font from the card is selected, and whether a TTF or OTF one is loaded.
+inline bool choseCardFont() { return SETTINGS.sdFontFamilyName[0] != '\0'; }
 
 #if BENCH_PAGES
+inline bool usesCardFont() { return sdFontSystem.hasResidentScalableFamily(SETTINGS.sdFontFamilyName); }
 inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, const char*) { return reading; }
 // The suffix keeps the test's layout apart from the one being read.
 inline std::unique_ptr<Section> makeSection(const std::shared_ptr<Epub>& epub, const int spine, GfxRenderer& renderer) {
@@ -32,6 +39,23 @@ inline uint32_t fontLoadUs() { return benchFontLoadUs; }
 // Unloads the built-in reading font and loads it again. fontLoadUs() then has the new time.
 inline bool reloadFont(GfxRenderer& renderer) {
   return benchReloadFont(renderer, SETTINGS.fontFamily == CrossPointSettings::BITTER ? 1 : 0);
+}
+inline void loadCardFont(GfxRenderer& renderer) { sdFontSystem.ensureLoaded(renderer); }
+inline void releaseCardFont(GfxRenderer& renderer) { sdFontSystem.releaseLoadedFont(renderer); }
+// Prepares one letter in bold, italic and both. A font that is still partly on the card has to be read now.
+inline void useEveryStyle(const GfxRenderer& renderer, const int fontId) {
+  const auto found = renderer.getFontMap().find(fontId);
+  if (found == renderer.getFontMap().end()) return;
+  for (const auto style : {EpdFontFamily::BOLD, EpdFontFamily::ITALIC, EpdFontFamily::BOLD_ITALIC}) {
+    EpdGlyph decoded;
+    found->second.getGlyphData(decoded, 'n', style);
+  }
+}
+// Loads built-in Bitter and prepares its letters with `use`, which returns 0 if they are missing.
+inline bool useAnotherFamily(GfxRenderer& renderer, uint32_t (*use)(const GfxRenderer&, int)) {
+  constexpr unsigned BITTER = 1;
+  ensureScalableBuiltinFamily(renderer, BITTER);
+  return use(renderer, scalableBuiltinReaderFontId(BITTER, 10)) != 0;
 }
 inline auto allocate(const size_t bytes) { return makePsramByteBufferNoThrow(bytes); }
 // .cpfont text does not use these caches.

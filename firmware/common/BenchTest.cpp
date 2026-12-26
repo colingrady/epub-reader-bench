@@ -37,6 +37,26 @@
 #ifndef BENCH_FONT_LOADS  // how many times to load the built-in reading font again. CrossInk with PSRAM only
 #define BENCH_FONT_LOADS 0
 #endif
+#ifndef BENCH_CARD_FONTS  // how many times to load a TTF or OTF font from the card. CrossInk with PSRAM only
+#define BENCH_CARD_FONTS 0
+#endif
+#ifndef BENCH_OPENING_BOOK  // the two books for the opening tests, and how many chapters each has
+#define BENCH_OPENING_BOOK BENCH_BOOK
+#define BENCH_OPENING_CHAPTERS "400"
+#endif
+#ifndef BENCH_SECOND_BOOK
+#define BENCH_SECOND_BOOK "timing-small.epub"
+#define BENCH_SECOND_CHAPTERS "40"
+#endif
+#ifndef BENCH_SKIP_CSS  // 0 also reads the book's styles when it opens, as the reader does with Embedded Style on
+#define BENCH_SKIP_CSS 1
+#endif
+#ifndef BENCH_AFTER_OPEN  // extra work that belongs to opening a book, such as code a change adds
+#define BENCH_AFTER_OPEN(epub)
+#endif
+#ifndef BENCH_OPEN_RESULT  // a number that shows whether that extra work succeeded
+#define BENCH_OPEN_RESULT(epub) 0
+#endif
 #ifndef BENCH_PROFILE  // 1 also records which code is running. It slows the test slightly
 #define BENCH_PROFILE 0
 #endif
@@ -71,7 +91,6 @@ namespace {
 constexpr char RESULTS[] = "/timing-results.txt";
 constexpr char CACHE_DIR[] = "/.crosspoint/timing";
 constexpr char BOOK[] = BENCH_BOOK;
-constexpr char SMALL_BOOK[] = "timing-small.epub";
 bool pending = false;
 
 __attribute__((format(printf, 1, 2))) void record(const char* format, ...) {
@@ -185,7 +204,7 @@ void recordProfile(const char* part, const int chapter, const Variant& variant, 
 }
 #endif
 
-#if BENCH_PAGES && BENCH_FONT_LOADS
+#if BENCH_PAGES && (BENCH_FONT_LOADS || BENCH_CARD_FONTS)
 // Sizes and pixels of the printable ASCII letters in all four styles.
 uint32_t fontCrc(const GfxRenderer& renderer, const int fontId) {
   const auto found = renderer.getFontMap().find(fontId);
@@ -223,6 +242,95 @@ void rounds(const Variant (&variants)[N], const int count, const Run& run) {
   }
 }
 
+#if BENCH_PAGES && BENCH_CARD_FONTS
+// What happens when a reader wakes into a saved page: the font is read from the card, then one page is drawn
+// with it. After that, the first letter in each other style, and unloading the font again.
+void cardFontRounds(GfxRenderer& renderer, const std::shared_ptr<Epub>& epub, const ReaderRenderSpec& spec,
+                    const int top, const int left) {
+  if (!epub || !project::usesCardFont()) {
+    record("skipped card fonts: the reading font is not a TTF or OTF font from the card");
+    return;
+  }
+  const size_t bytes = renderer.getBufferSize();
+  auto pixels = project::allocate(bytes * 3);
+  auto* fonts = renderer.getFontCacheManager();
+  if (!pixels || !fonts) {
+    record("skipped card fonts: no memory");
+    return;
+  }
+  // The third page of plain text, and of ordinary text with a few italic words.
+  std::unique_ptr<Page> pages[2];
+  constexpr const char* TEXT[] = {"plain", "ordinary"};
+  for (int i = 0; i < 2; ++i) {
+    const auto section = project::makeSection(epub, i * 2, renderer);
+    if (section) {
+      GfxRenderer::FrameBufferLoan loan(renderer);
+      section->clearCache();
+      if (!section->createSectionFile(spec)) {
+        record("skipped card fonts: no layout");
+        return;
+      }
+    }
+    if (section) pages[i] = section->loadPage(2);
+    if (section) section->clearCache();
+    if (!pages[i] || !project::hasText(*pages[i])) {
+      record("skipped card fonts: no page");
+      return;
+    }
+  }
+  // With another family in use, more letters compete for the same font memory.
+  for (int others = 0; others < 2; ++others) {
+    if (others && !project::useAnotherFamily(renderer, fontCrc)) {
+      record("skipped card fonts: no second family");
+      break;
+    }
+    for (int text = 0; text < 2; ++text) {
+      // Load once untimed, so that anything a variant remembers about the font is there from the first round.
+      project::releaseCardFont(renderer);
+      project::loadCardFont(renderer);
+      rounds(PAGES, BENCH_CARD_FONTS, [&](const Variant& variant, const int round) {
+        project::releaseCardFont(renderer);
+        project::clearFontCaches(renderer);
+        const Timer loadTimer;
+        project::loadCardFont(renderer);
+        const auto loaded = loadTimer.us();
+        const bool ok = project::usesCardFont() && renderer.getFontMap().count(spec.fontId);
+        const Timer pageTimer;
+        if (ok) {
+          auto scope = fonts->createPrewarmScope();
+          project::drawText(renderer, *pages[text], spec.fontId, left, top, false);
+          scope.endScanAndPrewarm();
+          renderer.beginStripTarget(pixels.get(), 0, renderer.getDisplayHeight());
+          renderer.clearScreen(0xFF);
+          project::drawText(renderer, *pages[text], spec.fontId, left, top, true);
+          renderer.endStripTarget();
+          renderer.setRenderMode(GfxRenderer::GRAYSCALE_LSB);
+          project::beginGray(renderer, pixels.get() + bytes, pixels.get() + bytes * 2);
+          renderer.clearScreen(0x00);
+          project::drawText(renderer, *pages[text], spec.fontId, left, top, false);
+          renderer.endStripTarget();
+          renderer.setRenderMode(GfxRenderer::BW);
+        }
+        const auto drawn = pageTimer.us();
+        const auto digest = crc(0, pixels.get(), bytes * 3);
+        const Timer styleTimer;
+        if (ok) project::useEveryStyle(renderer, spec.fontId);
+        const auto styles = styleTimer.us();
+        const auto letters = ok ? fontCrc(renderer, spec.fontId) : 0;
+        const Timer unloadTimer;
+        project::releaseCardFont(renderer);
+        const auto unloaded = unloadTimer.us();
+        record("card_font text=%s families=%d variant=%s round=%d ok=%d load_us=%lu page_us=%lu styles_us=%lu "
+               "unload_us=%lu crc=%08lx-%08lx",
+               TEXT[text], others + 1, variant.name, round, ok, loaded, drawn, styles, unloaded,
+               static_cast<unsigned long>(digest), static_cast<unsigned long>(letters));
+      });
+      project::loadCardFont(renderer);
+    }
+  }
+}
+#endif
+
 // Finding a file means reading its folder from the start, so a card with many
 // books costs more per file. Record it, or two cards cannot be compared.
 void lookupRounds(const char* name, const char* folder) {
@@ -257,19 +365,26 @@ void openingRounds(GfxRenderer& renderer, const std::string& path, const char* b
       GfxRenderer::FrameBufferLoan loan(renderer);
       const Timer timer;
       Epub first(path, CACHE_DIR);
-      const bool ok = project::load(first);
+      hardware::LowestFree lowest;
+      const bool ok = project::load(first, BENCH_SKIP_CSS);
+      const auto loaded = timer.us();
+      BENCH_AFTER_OPEN(first);
       const auto took = timer.us();
+      const auto lowestFree = lowest.stop();
       loan.end();
       record("first_open book=%s variant=%s round=%d us=%lu ok=%d chapters=%d crc=%08lx", book, variant.name, round,
              took, ok, first.getSpineItemsCount(),
              static_cast<unsigned long>(fileCrc(first.getCachePath() + "/book.bin")));
+      record("open_memory book=%s variant=%s round=%d extra_us=%lu result=%d lowest_free=%u", book, variant.name, round,
+             took - loaded, static_cast<int>(BENCH_OPEN_RESULT(first)), static_cast<unsigned>(lowestFree));
       if (!ok) return;
     }
     for (int again = 0; again < 3; ++again) {
       GfxRenderer::FrameBufferLoan loan(renderer);
       const Timer timer;
       Epub epub(path, CACHE_DIR);
-      const bool ok = project::load(epub);
+      const bool ok = project::load(epub, BENCH_SKIP_CSS);
+      BENCH_AFTER_OPEN(epub);
       const auto opened = timer.us();
       // Unpacking a chapter that has never been read looks it up in the ZIP file.
       CountingSink sink;
@@ -295,6 +410,12 @@ bool wanted(const std::string& path) {
 bool pagesPending() { return pending; }
 
 void runOpening(GfxRenderer& renderer, const std::string& path) {
+  if (BENCH_CARD_FONTS && BENCH_PAGES && !project::choseCardFont()) {
+    GUI.drawPopup(renderer, "Choose a TTF font for books, then open this again.");
+    LOG_INF("TEST", "wrong_font");
+    delay(4000);
+    return;
+  }
   HalPowerManager::Lock power;
   running = true;
   GUI.drawPopup(renderer, BENCH_PAGES ? "Timing test 1 of 2. Please wait." : "Timing test. Please wait.");
@@ -310,8 +431,9 @@ void runOpening(GfxRenderer& renderer, const std::string& path) {
   if constexpr (BENCH_OPENING) {
     lookupRounds("root", "/");
     lookupRounds("books", "/.crosspoint");
-    openingRounds(renderer, path, "400", 5);
-    openingRounds(renderer, path.substr(0, path.size() - strlen(BOOK)) + SMALL_BOOK, "40", 5);
+    const auto folder = path.substr(0, path.size() - strlen(BOOK));
+    openingRounds(renderer, folder + BENCH_OPENING_BOOK, BENCH_OPENING_CHAPTERS, 5);
+    openingRounds(renderer, folder + BENCH_SECOND_BOOK, BENCH_SECOND_CHAPTERS, 5);
   }
   Storage.removeDir(CACHE_DIR);
   record("opening_done uptime_ms=%lu", millis());
@@ -336,8 +458,8 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
   HalPowerManager::Lock power;
   running = true;
   GUI.drawPopup(renderer, "Timing test 2 of 2. Please wait.");
-  record("pages font=%d sd_font=%d viewport=%ux%u", spec.fontId, renderer.isSdCardFont(spec.fontId), spec.viewportWidth,
-         spec.viewportHeight);
+  record("pages font=%d sd_font=%d card_ttf=%d viewport=%ux%u", spec.fontId, renderer.isSdCardFont(spec.fontId),
+         project::usesCardFont(), spec.viewportWidth, spec.viewportHeight);
   if (const auto us = project::fontLoadUs())
     record("font_load variant=any round=0 us=%lu", static_cast<unsigned long>(us));
 #if BENCH_FONT_LOADS
@@ -350,6 +472,9 @@ void runPages(GfxRenderer& renderer, const std::shared_ptr<Epub>& reading, const
            static_cast<unsigned long>(fontCrc(renderer, spec.fontId)));
     recordWork("font", 0, variant, round, misses);
   });
+#endif
+#if BENCH_CARD_FONTS
+  cardFontRounds(renderer, project::pageBook(reading, CACHE_DIR), spec, top, left);
 #endif
   const size_t bytes = renderer.getBufferSize();
   auto bw = project::allocate(bytes);

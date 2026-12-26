@@ -379,6 +379,7 @@ class MountedFiles:
         return path.read_bytes() if path.is_file() else None
 
     def write(self, name, data):
+        (self.folder / name).parent.mkdir(parents=True, exist_ok=True)
         (self.folder / name).write_bytes(data)
         if (self.folder / name).read_bytes() != data:
             raise Problem(f"{name} was not copied correctly.")
@@ -494,6 +495,14 @@ def read_plan(image, experiment):
     return books, plan.get("before", []), steps
 
 
+def read_fonts(folder):
+    """A font family to copy: every TTF or OTF file in a folder, which gives the family its name on the reader."""
+    files = [p for p in sorted(folder.glob("*")) if p.suffix.lower() in (".ttf", ".otf")] if folder.is_dir() else []
+    if not files:
+        raise Problem(f"{folder} has no TTF or OTF files.")
+    return {f"fonts/{folder.resolve().name}/{p.name}": p.read_bytes() for p in files}
+
+
 def fill_card(books, folder):
     def action(files):
         earlier = files.read(RESULTS)
@@ -558,6 +567,8 @@ def run(options):
     if options.experiment and not options.experiment.is_dir():
         raise Problem(f"{options.experiment} is not a folder")
     books, before, steps = read_plan(image, options.experiment)
+    if options.fonts:
+        books.update(read_fonts(options.fonts))
     if not options.yes:
         if not sys.stdin.isatty():
             raise Problem("Ask the person whether the reader is free to use, then add --yes.")
@@ -605,6 +616,7 @@ def main():
     test = actions.add_parser("run", help="install test firmware, guide the test and collect the results")
     test.add_argument("firmware", type=pathlib.Path)
     test.add_argument("--experiment", type=pathlib.Path, help="a folder that may hold test.json")
+    test.add_argument("--fonts", type=pathlib.Path, help="a folder of TTF or OTF files to copy to the card as one family")
     test.add_argument("--reader", choices=("x3", "x4"), help="which one it is, for firmware the X3 and X4 share")
     test.add_argument("--yes", action="store_true", help="the person has agreed; don't ask")
     test.add_argument("--installed", action="store_true", help="the test firmware is already on the reader")

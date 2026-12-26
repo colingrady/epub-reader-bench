@@ -14,9 +14,16 @@ KINDS = {
     "first_open": ("First open, {book}-chapter book", ("us",)),
     "reopen": ("Reopen, {book}-chapter book", ("us",)),
     "unpack": ("Unpack a new chapter, {book}-chapter book", ("unpack_us",)),
+    "card_wake": ("Load the card's font and draw a page, {text} text, {families} font families in use", ("load_us", "page_us")),
+    "card_load": ("Only loading it, {text} text, {families} font families", ("load_us",)),
+    "card_page": ("Only drawing the page, {text} text, {families} font families", ("page_us",)),
+    "card_styles": ("After that, the first bold and italic letters, {text} text, {families} font families", ("styles_us",)),
+    "card_unload": ("Unload the card's font, {text} text, {families} font families", ("unload_us",)),
     "layout": ("Lay out chapter {chapter}", ("us",)),
     "draw": ("Draw text per page, chapter {chapter}", ("prepare_us", "bw_us", "gray_us")),
 }
+# One recorded line that holds several measurements.
+PARTS = {"reopen": ("reopen", "unpack"), "card_font": ("card_wake", "card_load", "card_page", "card_styles", "card_unload")}
 SMALL = 2.0  # percent; a smaller difference is not worth acting on
 
 
@@ -40,18 +47,20 @@ def verdict(base, samples):
 def read(lines):
     """Times in ms by label and variant, output checksums by label and round, notes, failures, whether it finished."""
     times, digests = collections.OrderedDict(), collections.defaultdict(lambda: collections.defaultdict(set))
-    notes, failures, finished = [], [], False
+    notes, failures, finished, memory = [], [], False, collections.defaultdict(list)
     for line in lines:
         line = re.sub(r"^.*\[TEST\] ", "", line.strip())  # also accepts a serial log
         kind = line.split(" ", 1)[0]
         values = dict(re.findall(r"(\w+)=(\S+)", line))
         finished |= kind == "finished"
+        if kind == "open_memory" and values.get("lowest_free", "0") != "0":
+            memory[f"{values.get('book')}-chapter book, {values.get('variant')}"].append(values)
         if kind in ("start", "machine", "pages", "skipped"):
             notes.append(line)
         if values.get("ok") == "0":
             failures.append(line)
             continue
-        for name in ("reopen", "unpack") if kind == "reopen" else (kind,):
+        for name in PARTS.get(kind, (kind,)):
             if name not in KINDS:
                 continue
             label, keys = KINDS[name]
@@ -67,6 +76,12 @@ def read(lines):
             times.setdefault(label, collections.OrderedDict()).setdefault(variant, []).append(total)
             if "crc" in values:
                 digests[label][values.get("round")].add(values["crc"])
+    for name, runs in memory.items():
+        notes.append(
+            f"First open, {name}: at least {min(int(run['lowest_free']) for run in runs) // 1024} KB of internal memory "
+            f"stayed free, extra work {statistics.median(int(run['extra_us']) for run in runs) / 1000:.1f} ms, "
+            f"result {', '.join(sorted({run['result'] for run in runs}))}"
+        )
     return times, digests, notes, failures, finished
 
 

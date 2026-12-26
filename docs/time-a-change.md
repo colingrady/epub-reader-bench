@@ -39,6 +39,10 @@ To time only part of the test, add any of these to the same file:
 | `#define BENCH_CHAPTERS 3` | 2 | How many chapters to lay out and draw. `timing-text.epub` has three |
 | `#define BENCH_PAGE_ROUNDS 5` | 3 | How many times to lay out and draw each one |
 | `#define BENCH_FONT_LOADS 40` | 0 | How many times to unload the built-in reading font and load it again. CrossInk on an X4 Pro or other ESP32-S3 readers only |
+| `#define BENCH_CARD_FONTS 12` | 0 | How many times to load the TTF or OTF reading font from the card, draw a page with it, and unload it. CrossInk on an X4 Pro or other ESP32-S3 readers only, with `timing-text.epub` |
+| `#define BENCH_SKIP_CSS 0` | 1 | Also reads the book's styles in the opening tests |
+| `#define BENCH_AFTER_OPEN(epub) ...` | nothing | Extra work to time as part of opening a book. `BENCH_OPEN_RESULT(epub)` can be a number that shows whether it worked |
+| `#define BENCH_OPENING_BOOK "a.epub"` | `BENCH_BOOK` | A different first book for the opening tests. Set `BENCH_OPENING_CHAPTERS` too, and `BENCH_SECOND_BOOK` and `BENCH_SECOND_CHAPTERS` for the other one |
 | `#define BENCH_PROFILE 1` | 0 | Also records which code is running, in the first round. X4 Pro and other ESP32-S3 readers only |
 
 For a change to layout, drawing or fonts, use all four as shown. `timing-text.epub` adds a chapter of ordinary text, and the [regular-text experiment](../experiments/2026-12-25-regular-text-first/BenchVariants.h) does this. Don't use `BENCH_OPENING 0` on an X3 or X4, because opening is all they can time.
@@ -62,6 +66,8 @@ python3 tools/device.py run path/to/firmware.bin
 ```
 
 It installs the test firmware, copies the right books, tells you what to do on the reader, collects the results, and puts your normal firmware back. Add `--experiment FOLDER` if you have one.
+
+To copy a font as well, add `--fonts FOLDER`. The folder holds one family's TTF or OTF files, and its name becomes the family's name.
 
 The X3 and X4 share one firmware, so the tool asks which one you have. It puts the answer in the run's folder name, the results' file name and the summary.
 
@@ -106,6 +112,8 @@ Look in this order:
 | Look for a missing file | One failed file lookup, in the main folder and in the folder that holds book caches |
 | First open | Reading the book's structure with no cache |
 | Reopen | The same, with a cache |
+| First open: internal memory | The least that was free at any moment during a first open |
+| Load the card's font and draw a page | Only if `BENCH_CARD_FONTS` is set. What a wake into a saved page has to do, without the screen refresh. The rows below it are its parts |
 | Unpack a new chapter | Finding and unpacking one chapter |
 | Lay out chapter 1 / 2 / 3 | About 60,000 characters each. Chapter 1 has no bold or italic, chapter 2 changes style every four words, and chapter 3 is ordinary text with a few italic words. Only `timing-text.epub` has chapter 3 as real text |
 | Draw text per page | Preparing letters and drawing the text, without the screen refresh |

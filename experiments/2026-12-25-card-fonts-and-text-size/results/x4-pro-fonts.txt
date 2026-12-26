@@ -1,0 +1,353 @@
+start project=crossink commit=21d86d2d1d device=x4-pro uptime_ms=228188 font=-342997862 indexing=0 psram_free=4366316 heap_free=165500
+machine cpu_mhz=240 flash_mode=qio flash_mhz=80 internal_free=165500 internal_largest=90100
+card_start variant=any round=0 us=283106
+memory from=flash variant=any round=0 us=9727
+memory from=flash variant=any round=1 us=9765
+memory from=flash variant=any round=2 us=9726
+memory from=flash variant=any round=3 us=9756
+memory from=flash variant=any round=4 us=9715
+memory from=psram variant=any round=0 us=4627
+memory from=psram variant=any round=1 us=4295
+memory from=psram variant=any round=2 us=4319
+memory from=psram variant=any round=3 us=4289
+memory from=psram variant=any round=4 us=4217
+opening_done uptime_ms=228425
+pages font=-342997862 sd_font=0 card_ttf=1 viewport=466x765
+font_load variant=any round=0 us=21105
+card_font text=plain families=1 variant=old round=0 ok=1 load_us=633401 page_us=481502 styles_us=1492095 unload_us=1594278 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=0 ok=1 load_us=630380 page_us=479455 styles_us=1492565 unload_us=1593148 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=0 ok=1 load_us=562102 page_us=430193 styles_us=44846 unload_us=16215 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=0 ok=1 load_us=221055 page_us=464356 styles_us=1889079 unload_us=1602965 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=1 ok=1 load_us=224921 page_us=466434 styles_us=1889359 unload_us=1603189 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=1 ok=1 load_us=554358 page_us=429779 styles_us=44205 unload_us=18604 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=1 ok=1 load_us=635712 page_us=479559 styles_us=1492547 unload_us=1592599 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=1 ok=1 load_us=636943 page_us=479329 styles_us=1493572 unload_us=1592265 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=2 ok=1 load_us=562955 page_us=429091 styles_us=43881 unload_us=14475 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=2 ok=1 load_us=226218 page_us=466540 styles_us=1888024 unload_us=1602800 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=2 ok=1 load_us=634940 page_us=467143 styles_us=1490580 unload_us=1592801 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=2 ok=1 load_us=634519 page_us=480200 styles_us=1493795 unload_us=1597154 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=3 ok=1 load_us=637732 page_us=477705 styles_us=1492835 unload_us=1592582 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=3 ok=1 load_us=630356 page_us=484870 styles_us=1493931 unload_us=1592638 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=3 ok=1 load_us=219104 page_us=462729 styles_us=1891526 unload_us=1602855 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=3 ok=1 load_us=560050 page_us=432679 styles_us=44926 unload_us=18032 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=4 ok=1 load_us=634982 page_us=480275 styles_us=1490220 unload_us=1592181 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=4 ok=1 load_us=634014 page_us=471591 styles_us=1493814 unload_us=1594225 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=4 ok=1 load_us=557125 page_us=430010 styles_us=44091 unload_us=14941 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=4 ok=1 load_us=224963 page_us=466422 styles_us=1889373 unload_us=1602188 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=5 ok=1 load_us=225823 page_us=472591 styles_us=1883527 unload_us=1603566 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=5 ok=1 load_us=561842 page_us=436641 styles_us=42775 unload_us=14384 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=5 ok=1 load_us=636741 page_us=478494 styles_us=1492588 unload_us=1593484 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=5 ok=1 load_us=636054 page_us=477844 styles_us=1490833 unload_us=1592008 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=6 ok=1 load_us=562835 page_us=435402 styles_us=44252 unload_us=18550 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=6 ok=1 load_us=224284 page_us=467295 styles_us=1889839 unload_us=1603432 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=6 ok=1 load_us=636008 page_us=474119 styles_us=1493354 unload_us=1592000 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=6 ok=1 load_us=634088 page_us=476437 styles_us=1494134 unload_us=1594269 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=7 ok=1 load_us=628188 page_us=486571 styles_us=1493716 unload_us=1596850 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=7 ok=1 load_us=634843 page_us=477941 styles_us=1490209 unload_us=1591925 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=7 ok=1 load_us=221052 page_us=461791 styles_us=1887017 unload_us=1602458 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=7 ok=1 load_us=563958 page_us=431164 styles_us=44733 unload_us=18320 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=8 ok=1 load_us=635837 page_us=478347 styles_us=1493176 unload_us=1592514 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=8 ok=1 load_us=635891 page_us=482528 styles_us=1493051 unload_us=1591920 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=8 ok=1 load_us=563524 page_us=432340 styles_us=44060 unload_us=18546 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=8 ok=1 load_us=225261 page_us=464680 styles_us=1885161 unload_us=1601621 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=9 ok=1 load_us=224924 page_us=467838 styles_us=1888721 unload_us=1600793 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=9 ok=1 load_us=562951 page_us=430376 styles_us=43698 unload_us=14679 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=9 ok=1 load_us=633888 page_us=480086 styles_us=1493347 unload_us=1597164 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=9 ok=1 load_us=634479 page_us=474275 styles_us=1494867 unload_us=1595405 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=10 ok=1 load_us=563851 page_us=427164 styles_us=45059 unload_us=16234 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=10 ok=1 load_us=220987 page_us=466675 styles_us=1882691 unload_us=1601927 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=10 ok=1 load_us=634945 page_us=475266 styles_us=1490879 unload_us=1597034 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=10 ok=1 load_us=634953 page_us=467043 styles_us=1493447 unload_us=1597416 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=again round=11 ok=1 load_us=634880 page_us=482500 styles_us=1492566 unload_us=1592636 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=old round=11 ok=1 load_us=634018 page_us=480332 styles_us=1493992 unload_us=1597442 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=load round=11 ok=1 load_us=225378 page_us=465392 styles_us=1884120 unload_us=1600116 crc=9506713e-562c96f1
+card_font text=plain families=1 variant=glyphs round=11 ok=1 load_us=562944 page_us=435369 styles_us=44131 unload_us=14689 crc=9506713e-562c96f1
+card_font text=ordinary families=1 variant=old round=0 ok=1 load_us=629583 page_us=838259 styles_us=1215955 unload_us=1581752 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=0 ok=1 load_us=635838 page_us=835813 styles_us=1217176 unload_us=1583114 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=0 ok=1 load_us=561971 page_us=482071 styles_us=29912 unload_us=18093 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=0 ok=1 load_us=218999 page_us=910885 styles_us=1520123 unload_us=1596459 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=1 ok=1 load_us=225687 page_us=898668 styles_us=1519156 unload_us=1592264 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=1 ok=1 load_us=563692 page_us=470510 styles_us=32112 unload_us=18597 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=1 ok=1 load_us=634889 page_us=838850 styles_us=1217642 unload_us=1583168 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=1 ok=1 load_us=631034 page_us=839608 styles_us=1216831 unload_us=1583083 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=2 ok=1 load_us=560103 page_us=481555 styles_us=26974 unload_us=16278 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=2 ok=1 load_us=224965 page_us=903432 styles_us=1521802 unload_us=1592109 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=2 ok=1 load_us=635972 page_us=843370 styles_us=1217437 unload_us=1583455 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=2 ok=1 load_us=635980 page_us=841743 styles_us=1214353 unload_us=1582963 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=3 ok=1 load_us=634856 page_us=842985 styles_us=1213769 unload_us=1583169 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=3 ok=1 load_us=635865 page_us=832321 styles_us=1219617 unload_us=1582971 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=3 ok=1 load_us=226003 page_us=905648 styles_us=1517498 unload_us=1592652 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=3 ok=1 load_us=557790 page_us=478409 styles_us=32062 unload_us=16077 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=4 ok=1 load_us=633957 page_us=836588 styles_us=1213766 unload_us=1583203 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=4 ok=1 load_us=635693 page_us=833786 styles_us=1218495 unload_us=1582985 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=4 ok=1 load_us=560849 page_us=482955 styles_us=27063 unload_us=18400 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=4 ok=1 load_us=224968 page_us=906153 styles_us=1519817 unload_us=1595444 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=5 ok=1 load_us=219871 page_us=901866 styles_us=1516170 unload_us=1597267 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=5 ok=1 load_us=560952 page_us=490076 styles_us=27109 unload_us=15503 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=5 ok=1 load_us=636839 page_us=835257 styles_us=1214188 unload_us=1578580 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=5 ok=1 load_us=635948 page_us=830270 styles_us=1215584 unload_us=1583170 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=6 ok=1 load_us=555863 page_us=477149 styles_us=30071 unload_us=14555 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=6 ok=1 load_us=221106 page_us=910767 styles_us=1519072 unload_us=1595023 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=6 ok=1 load_us=636054 page_us=843333 styles_us=1217841 unload_us=1582963 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=6 ok=1 load_us=636963 page_us=834904 styles_us=1214911 unload_us=1583212 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=7 ok=1 load_us=635908 page_us=838961 styles_us=1214968 unload_us=1583177 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=7 ok=1 load_us=638477 page_us=841230 styles_us=1217444 unload_us=1583166 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=7 ok=1 load_us=224021 page_us=906099 styles_us=1520355 unload_us=1598166 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=7 ok=1 load_us=562957 page_us=476373 styles_us=26836 unload_us=16294 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=8 ok=1 load_us=635828 page_us=841882 styles_us=1218495 unload_us=1582423 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=8 ok=1 load_us=635870 page_us=837468 styles_us=1218474 unload_us=1583163 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=8 ok=1 load_us=562876 page_us=482480 styles_us=27013 unload_us=18564 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=8 ok=1 load_us=223292 page_us=908468 styles_us=1519921 unload_us=1597318 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=9 ok=1 load_us=225068 page_us=913695 styles_us=1519415 unload_us=1595272 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=9 ok=1 load_us=560993 page_us=482352 styles_us=27220 unload_us=18618 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=9 ok=1 load_us=634803 page_us=841670 styles_us=1214006 unload_us=1582195 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=9 ok=1 load_us=636889 page_us=843061 styles_us=1213543 unload_us=1583100 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=10 ok=1 load_us=561073 page_us=485051 styles_us=26869 unload_us=18607 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=10 ok=1 load_us=225255 page_us=910354 styles_us=1517777 unload_us=1593375 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=10 ok=1 load_us=634798 page_us=839776 styles_us=1214269 unload_us=1583204 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=10 ok=1 load_us=630444 page_us=844605 styles_us=1213519 unload_us=1583184 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=again round=11 ok=1 load_us=627937 page_us=837855 styles_us=1214965 unload_us=1583178 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=old round=11 ok=1 load_us=634922 page_us=841079 styles_us=1219153 unload_us=1582916 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=load round=11 ok=1 load_us=219908 page_us=902988 styles_us=1519226 unload_us=1595023 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=1 variant=glyphs round=11 ok=1 load_us=561739 page_us=487855 styles_us=26609 unload_us=18648 crc=6e6cb2fd-562c96f1
+card_font text=plain families=2 variant=old round=0 ok=1 load_us=661443 page_us=606386 styles_us=3340802 unload_us=4150195 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=0 ok=1 load_us=661524 page_us=608011 styles_us=3341059 unload_us=4153862 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=0 ok=1 load_us=556698 page_us=434138 styles_us=43999 unload_us=18498 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=0 ok=1 load_us=236627 page_us=558964 styles_us=3818421 unload_us=4153523 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=1 ok=1 load_us=236710 page_us=565040 styles_us=3809143 unload_us=4155877 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=1 ok=1 load_us=561954 page_us=428947 styles_us=43886 unload_us=16233 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=1 ok=1 load_us=663600 page_us=607927 styles_us=3340194 unload_us=4154416 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=1 ok=1 load_us=662527 page_us=605132 styles_us=3340251 unload_us=4154449 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=2 ok=1 load_us=559954 page_us=431960 styles_us=44057 unload_us=15092 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=2 ok=1 load_us=236880 page_us=557025 styles_us=3806348 unload_us=4155121 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=2 ok=1 load_us=662950 page_us=605596 styles_us=3340963 unload_us=4151232 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=2 ok=1 load_us=663396 page_us=611688 styles_us=3341642 unload_us=4153761 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=3 ok=1 load_us=670009 page_us=606560 styles_us=3338335 unload_us=4152729 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=3 ok=1 load_us=672427 page_us=605007 styles_us=3335108 unload_us=4154348 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=3 ok=1 load_us=235329 page_us=562255 styles_us=3811771 unload_us=4155935 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=3 ok=1 load_us=559580 page_us=430553 styles_us=44235 unload_us=17753 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=4 ok=1 load_us=671001 page_us=605799 styles_us=3340094 unload_us=4153743 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=4 ok=1 load_us=666305 page_us=606827 styles_us=3339486 unload_us=4151366 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=4 ok=1 load_us=565079 page_us=427621 styles_us=44327 unload_us=19079 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=4 ok=1 load_us=235247 page_us=555831 styles_us=3808488 unload_us=4153608 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=5 ok=1 load_us=235583 page_us=556639 styles_us=3812703 unload_us=4155356 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=5 ok=1 load_us=562852 page_us=434923 styles_us=43645 unload_us=19067 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=5 ok=1 load_us=665385 page_us=599555 styles_us=3337749 unload_us=4151212 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=5 ok=1 load_us=662385 page_us=608252 styles_us=3341052 unload_us=4153257 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=6 ok=1 load_us=557940 page_us=434663 styles_us=43898 unload_us=17826 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=6 ok=1 load_us=236624 page_us=554900 styles_us=3811325 unload_us=4155233 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=6 ok=1 load_us=657461 page_us=601598 styles_us=3341112 unload_us=4151360 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=6 ok=1 load_us=661419 page_us=607713 styles_us=3341981 unload_us=4151442 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=7 ok=1 load_us=661828 page_us=607506 styles_us=3337621 unload_us=4152510 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=7 ok=1 load_us=662328 page_us=602768 styles_us=3336903 unload_us=4149614 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=7 ok=1 load_us=237064 page_us=560392 styles_us=3812777 unload_us=4155702 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=7 ok=1 load_us=564777 page_us=434441 styles_us=47219 unload_us=19102 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=8 ok=1 load_us=669653 page_us=612337 styles_us=3341177 unload_us=4154396 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=8 ok=1 load_us=667543 page_us=606651 styles_us=3338410 unload_us=4149644 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=8 ok=1 load_us=561956 page_us=437679 styles_us=43986 unload_us=18482 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=8 ok=1 load_us=234727 page_us=547962 styles_us=3811712 unload_us=4155230 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=9 ok=1 load_us=236663 page_us=554022 styles_us=3806148 unload_us=4155093 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=9 ok=1 load_us=561714 page_us=428808 styles_us=43662 unload_us=19037 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=9 ok=1 load_us=657524 page_us=606381 styles_us=3341149 unload_us=4154468 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=9 ok=1 load_us=664733 page_us=605445 styles_us=3341062 unload_us=4152169 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=10 ok=1 load_us=559345 page_us=435416 styles_us=44049 unload_us=15575 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=10 ok=1 load_us=236841 page_us=558407 styles_us=3812090 unload_us=4153327 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=10 ok=1 load_us=669711 page_us=605622 styles_us=3335354 unload_us=4151365 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=10 ok=1 load_us=663887 page_us=604567 styles_us=3341293 unload_us=4153753 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=again round=11 ok=1 load_us=657319 page_us=607286 styles_us=3341093 unload_us=4153295 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=old round=11 ok=1 load_us=663527 page_us=606565 styles_us=3341114 unload_us=4153598 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=load round=11 ok=1 load_us=235683 page_us=560035 styles_us=3813310 unload_us=4153810 crc=9506713e-562c96f1
+card_font text=plain families=2 variant=glyphs round=11 ok=1 load_us=559899 page_us=431801 styles_us=43842 unload_us=17755 crc=9506713e-562c96f1
+card_font text=ordinary families=2 variant=old round=0 ok=1 load_us=665130 page_us=1681646 styles_us=2383765 unload_us=4159064 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=0 ok=1 load_us=670063 page_us=1679461 styles_us=2379448 unload_us=4159659 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=0 ok=1 load_us=560801 page_us=481002 styles_us=28047 unload_us=18543 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=0 ok=1 load_us=235995 page_us=1780569 styles_us=2721256 unload_us=4141504 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=1 ok=1 load_us=235302 page_us=1785882 styles_us=2720246 unload_us=4141754 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=1 ok=1 load_us=561906 page_us=487462 styles_us=27385 unload_us=15253 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=1 ok=1 load_us=661600 page_us=1679661 styles_us=2379476 unload_us=4158781 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=1 ok=1 load_us=664945 page_us=1671691 styles_us=2382283 unload_us=4158824 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=2 ok=1 load_us=564091 page_us=476788 styles_us=30992 unload_us=16216 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=2 ok=1 load_us=236177 page_us=1786587 styles_us=2719949 unload_us=4142491 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=2 ok=1 load_us=663946 page_us=1678908 styles_us=2379427 unload_us=4157997 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=2 ok=1 load_us=665376 page_us=1680049 styles_us=2381265 unload_us=4158348 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=3 ok=1 load_us=667055 page_us=1680363 styles_us=2380614 unload_us=4158565 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=3 ok=1 load_us=663931 page_us=1676074 styles_us=2380821 unload_us=4159579 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=3 ok=1 load_us=235958 page_us=1784399 styles_us=2723135 unload_us=4144187 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=3 ok=1 load_us=555938 page_us=487967 styles_us=30902 unload_us=18964 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=4 ok=1 load_us=657638 page_us=1681738 styles_us=2379635 unload_us=4158193 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=4 ok=1 load_us=662931 page_us=1686113 styles_us=2380321 unload_us=4158529 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=4 ok=1 load_us=562894 page_us=484296 styles_us=26771 unload_us=18942 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=4 ok=1 load_us=233346 page_us=1786253 styles_us=2717581 unload_us=4143282 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=5 ok=1 load_us=234580 page_us=1787546 styles_us=2717122 unload_us=4143537 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=5 ok=1 load_us=560217 page_us=481289 styles_us=30757 unload_us=17825 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=5 ok=1 load_us=659716 page_us=1677651 styles_us=2380416 unload_us=4158664 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=5 ok=1 load_us=664658 page_us=1671971 styles_us=2380714 unload_us=4159204 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=6 ok=1 load_us=559722 page_us=477466 styles_us=32331 unload_us=19121 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=6 ok=1 load_us=234545 page_us=1784452 styles_us=2717068 unload_us=4142241 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=6 ok=1 load_us=662845 page_us=1681162 styles_us=2381098 unload_us=4158366 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=6 ok=1 load_us=665540 page_us=1678377 styles_us=2380481 unload_us=4158245 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=7 ok=1 load_us=661775 page_us=1683977 styles_us=2381520 unload_us=4159389 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=7 ok=1 load_us=662930 page_us=1673567 styles_us=2382137 unload_us=4158406 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=7 ok=1 load_us=235695 page_us=1781987 styles_us=2721575 unload_us=4146799 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=7 ok=1 load_us=560736 page_us=489940 styles_us=26609 unload_us=19134 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=8 ok=1 load_us=662169 page_us=1680179 styles_us=2383556 unload_us=4159034 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=8 ok=1 load_us=670509 page_us=1678582 styles_us=2380154 unload_us=4158749 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=8 ok=1 load_us=563263 page_us=477598 styles_us=32454 unload_us=16342 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=8 ok=1 load_us=235202 page_us=1787799 styles_us=2721571 unload_us=4141748 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=9 ok=1 load_us=235875 page_us=1781391 styles_us=2724072 unload_us=4142088 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=9 ok=1 load_us=564397 page_us=477157 styles_us=33131 unload_us=15137 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=9 ok=1 load_us=664579 page_us=1678225 styles_us=2380353 unload_us=4158985 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=9 ok=1 load_us=656974 page_us=1679394 styles_us=2383595 unload_us=4158857 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=10 ok=1 load_us=558589 page_us=479156 styles_us=27747 unload_us=18551 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=10 ok=1 load_us=236029 page_us=1783425 styles_us=2719630 unload_us=4141733 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=10 ok=1 load_us=663989 page_us=1680198 styles_us=2381249 unload_us=4158188 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=10 ok=1 load_us=663945 page_us=1685199 styles_us=2380307 unload_us=4158336 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=again round=11 ok=1 load_us=662734 page_us=1682420 styles_us=2381976 unload_us=4159270 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=old round=11 ok=1 load_us=661812 page_us=1680062 styles_us=2380280 unload_us=4158058 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=load round=11 ok=1 load_us=230678 page_us=1777599 styles_us=2721483 unload_us=4142590 crc=6e6cb2fd-562c96f1
+card_font text=ordinary families=2 variant=glyphs round=11 ok=1 load_us=563244 page_us=478458 styles_us=30799 unload_us=17899 crc=6e6cb2fd-562c96f1
+layout chapter=1 variant=old round=0 us=9399198 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=old round=0 code=2145910 flash=0 psram=73996
+layout chapter=1 variant=again round=0 us=9357542 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=again round=0 code=2136743 flash=0 psram=74309
+layout chapter=1 variant=glyphs round=0 us=9292261 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=glyphs round=0 code=2133524 flash=0 psram=52531
+layout chapter=1 variant=load round=0 us=9331553 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=load round=0 code=2132813 flash=0 psram=74176
+layout chapter=1 variant=load round=1 us=9340427 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=load round=1 code=2136121 flash=0 psram=74156
+layout chapter=1 variant=glyphs round=1 us=12409373 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=glyphs round=1 code=2431516 flash=0 psram=52741
+layout chapter=1 variant=again round=1 us=9358362 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=again round=1 code=2143006 flash=0 psram=74111
+layout chapter=1 variant=old round=1 us=9332095 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=old round=1 code=2139149 flash=0 psram=74174
+layout chapter=1 variant=glyphs round=2 us=9379705 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=glyphs round=2 code=2148587 flash=0 psram=52635
+layout chapter=1 variant=load round=2 us=9359205 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=load round=2 code=2144753 flash=0 psram=74113
+layout chapter=1 variant=old round=2 us=9376329 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=old round=2 code=2143680 flash=0 psram=74211
+layout chapter=1 variant=again round=2 us=9330705 ok=1 pages=52 crc=42014ebb
+misses part=layout chapter=1 variant=again round=2 code=2125003 flash=0 psram=74170
+draw chapter=1 variant=old round=0 pages=20 prepare_us=264912 bw_us=2569233 gray_us=2436300 crc=7d596cc4
+misses part=draw chapter=1 variant=old round=0 code=1144279 flash=0 psram=406674
+draw chapter=1 variant=again round=0 pages=20 prepare_us=264808 bw_us=2548209 gray_us=2450802 crc=7d596cc4
+misses part=draw chapter=1 variant=again round=0 code=1134956 flash=0 psram=406807
+draw chapter=1 variant=glyphs round=0 pages=20 prepare_us=155403 bw_us=2550335 gray_us=2443829 crc=7d596cc4
+misses part=draw chapter=1 variant=glyphs round=0 code=1140708 flash=0 psram=395670
+draw chapter=1 variant=load round=0 pages=20 prepare_us=259343 bw_us=2564642 gray_us=2436587 crc=7d596cc4
+misses part=draw chapter=1 variant=load round=0 code=1152926 flash=0 psram=406694
+draw chapter=1 variant=load round=1 pages=20 prepare_us=256253 bw_us=2558186 gray_us=2447481 crc=7d596cc4
+misses part=draw chapter=1 variant=load round=1 code=1147300 flash=0 psram=406733
+draw chapter=1 variant=glyphs round=1 pages=20 prepare_us=176263 bw_us=2582347 gray_us=2439407 crc=7d596cc4
+misses part=draw chapter=1 variant=glyphs round=1 code=1153392 flash=0 psram=395312
+draw chapter=1 variant=again round=1 pages=20 prepare_us=274389 bw_us=2542072 gray_us=2444257 crc=7d596cc4
+misses part=draw chapter=1 variant=again round=1 code=1134504 flash=0 psram=406555
+draw chapter=1 variant=old round=1 pages=20 prepare_us=246688 bw_us=2577875 gray_us=2437908 crc=7d596cc4
+misses part=draw chapter=1 variant=old round=1 code=1145656 flash=0 psram=406727
+draw chapter=1 variant=glyphs round=2 pages=20 prepare_us=171356 bw_us=2558994 gray_us=2478046 crc=7d596cc4
+misses part=draw chapter=1 variant=glyphs round=2 code=1155045 flash=0 psram=396035
+draw chapter=1 variant=load round=2 pages=20 prepare_us=263278 bw_us=2561376 gray_us=2459089 crc=7d596cc4
+misses part=draw chapter=1 variant=load round=2 code=1150099 flash=0 psram=406870
+draw chapter=1 variant=old round=2 pages=20 prepare_us=282860 bw_us=2532372 gray_us=2437989 crc=7d596cc4
+misses part=draw chapter=1 variant=old round=2 code=1131651 flash=0 psram=406761
+draw chapter=1 variant=again round=2 pages=20 prepare_us=259757 bw_us=2551105 gray_us=2441309 crc=7d596cc4
+misses part=draw chapter=1 variant=again round=2 code=1139692 flash=0 psram=406475
+layout chapter=2 variant=old round=0 us=18980348 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=old round=0 code=5414756 flash=0 psram=641627
+layout chapter=2 variant=again round=0 us=16463962 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=again round=0 code=5179256 flash=0 psram=641832
+layout chapter=2 variant=glyphs round=0 us=16360317 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=glyphs round=0 code=5176177 flash=0 psram=471808
+layout chapter=2 variant=load round=0 us=16469724 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=load round=0 code=5178933 flash=0 psram=641465
+layout chapter=2 variant=load round=1 us=16511052 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=load round=1 code=5184032 flash=0 psram=642249
+layout chapter=2 variant=glyphs round=1 us=16338271 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=glyphs round=1 code=5160495 flash=0 psram=471542
+layout chapter=2 variant=again round=1 us=16464504 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=again round=1 code=5179016 flash=0 psram=641606
+layout chapter=2 variant=old round=1 us=16500856 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=old round=1 code=5179352 flash=0 psram=641853
+layout chapter=2 variant=glyphs round=2 us=18883574 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=glyphs round=2 code=5424450 flash=0 psram=472431
+layout chapter=2 variant=load round=2 us=16484493 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=load round=2 code=5171341 flash=0 psram=642049
+layout chapter=2 variant=old round=2 us=16484911 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=old round=2 code=5182556 flash=0 psram=641224
+layout chapter=2 variant=again round=2 us=16486089 ok=1 pages=51 crc=6873993e
+misses part=layout chapter=2 variant=again round=2 code=5183058 flash=0 psram=641750
+draw chapter=2 variant=old round=0 pages=20 prepare_us=1122710 bw_us=3433547 gray_us=2960088 crc=11dffe95
+misses part=draw chapter=2 variant=old round=0 code=1727522 flash=0 psram=813375
+draw chapter=2 variant=again round=0 pages=20 prepare_us=1133637 bw_us=3451911 gray_us=2978638 crc=11dffe95
+misses part=draw chapter=2 variant=again round=0 code=1733809 flash=0 psram=813946
+draw chapter=2 variant=glyphs round=0 pages=20 prepare_us=504932 bw_us=3396631 gray_us=2961268 crc=11dffe95
+misses part=draw chapter=2 variant=glyphs round=0 code=1729145 flash=0 psram=714372
+draw chapter=2 variant=load round=0 pages=20 prepare_us=1134494 bw_us=3414605 gray_us=2962755 crc=11dffe95
+misses part=draw chapter=2 variant=load round=0 code=1718713 flash=0 psram=813487
+draw chapter=2 variant=load round=1 pages=20 prepare_us=1121088 bw_us=3442735 gray_us=2965734 crc=11dffe95
+misses part=draw chapter=2 variant=load round=1 code=1731301 flash=0 psram=813383
+draw chapter=2 variant=glyphs round=1 pages=20 prepare_us=491622 bw_us=3385382 gray_us=2934097 crc=11dffe95
+misses part=draw chapter=2 variant=glyphs round=1 code=1713109 flash=0 psram=714048
+draw chapter=2 variant=again round=1 pages=20 prepare_us=1161518 bw_us=3402847 gray_us=2964926 crc=11dffe95
+misses part=draw chapter=2 variant=again round=1 code=1711699 flash=0 psram=813373
+draw chapter=2 variant=old round=1 pages=20 prepare_us=1150704 bw_us=3418608 gray_us=2952753 crc=11dffe95
+misses part=draw chapter=2 variant=old round=1 code=1723295 flash=0 psram=813396
+draw chapter=2 variant=glyphs round=2 pages=20 prepare_us=510749 bw_us=3344167 gray_us=2982166 crc=11dffe95
+misses part=draw chapter=2 variant=glyphs round=2 code=1725218 flash=0 psram=714017
+draw chapter=2 variant=load round=2 pages=20 prepare_us=1135381 bw_us=3420787 gray_us=2939333 crc=11dffe95
+misses part=draw chapter=2 variant=load round=2 code=1714429 flash=0 psram=813425
+draw chapter=2 variant=old round=2 pages=20 prepare_us=1141251 bw_us=3433022 gray_us=2988027 crc=11dffe95
+misses part=draw chapter=2 variant=old round=2 code=1728975 flash=0 psram=813923
+draw chapter=2 variant=again round=2 pages=20 prepare_us=1121036 bw_us=3443855 gray_us=2944797 crc=11dffe95
+misses part=draw chapter=2 variant=again round=2 code=1720975 flash=0 psram=813845
+layout chapter=3 variant=old round=0 us=10467812 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=old round=0 code=2625691 flash=0 psram=230330
+layout chapter=3 variant=again round=0 us=10456784 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=again round=0 code=2615162 flash=0 psram=230593
+layout chapter=3 variant=glyphs round=0 us=10392396 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=glyphs round=0 code=2619346 flash=0 psram=117943
+layout chapter=3 variant=load round=0 us=12989729 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=load round=0 code=2874727 flash=0 psram=230796
+layout chapter=3 variant=load round=1 us=10453755 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=load round=1 code=2613873 flash=0 psram=230498
+layout chapter=3 variant=glyphs round=1 us=10396493 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=glyphs round=1 code=2615907 flash=0 psram=118019
+layout chapter=3 variant=again round=1 us=10490651 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=again round=1 code=2618014 flash=0 psram=230568
+layout chapter=3 variant=old round=1 us=10488487 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=old round=1 code=2622478 flash=0 psram=230540
+layout chapter=3 variant=glyphs round=2 us=10415091 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=glyphs round=2 code=2627940 flash=0 psram=118099
+layout chapter=3 variant=load round=2 us=10427460 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=load round=2 code=2614334 flash=0 psram=230372
+layout chapter=3 variant=old round=2 us=10427065 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=old round=2 code=2609568 flash=0 psram=230599
+layout chapter=3 variant=again round=2 us=12974320 ok=1 pages=52 crc=a5c11028
+misses part=layout chapter=3 variant=again round=2 code=2865556 flash=0 psram=230604
+draw chapter=3 variant=old round=0 pages=20 prepare_us=722251 bw_us=2711202 gray_us=2463680 crc=0686e743
+misses part=draw chapter=3 variant=old round=0 code=1189240 flash=0 psram=511471
+draw chapter=3 variant=again round=0 pages=20 prepare_us=704845 bw_us=2754861 gray_us=2466485 crc=0686e743
+misses part=draw chapter=3 variant=again round=0 code=1209679 flash=0 psram=511962
+draw chapter=3 variant=glyphs round=0 pages=20 prepare_us=309137 bw_us=2699020 gray_us=2475562 crc=0686e743
+misses part=draw chapter=3 variant=glyphs round=0 code=1205809 flash=0 psram=432662
+draw chapter=3 variant=load round=0 pages=20 prepare_us=723328 bw_us=2743582 gray_us=2461827 crc=0686e743
+misses part=draw chapter=3 variant=load round=0 code=1200123 flash=0 psram=511745
+draw chapter=3 variant=load round=1 pages=20 prepare_us=723931 bw_us=2761605 gray_us=2448475 crc=0686e743
+misses part=draw chapter=3 variant=load round=1 code=1205806 flash=0 psram=511811
+draw chapter=3 variant=glyphs round=1 pages=20 prepare_us=300672 bw_us=2696629 gray_us=2462499 crc=0686e743
+misses part=draw chapter=3 variant=glyphs round=1 code=1202334 flash=0 psram=432394
+draw chapter=3 variant=again round=1 pages=20 prepare_us=716729 bw_us=2730778 gray_us=2476087 crc=0686e743
+misses part=draw chapter=3 variant=again round=1 code=1195925 flash=0 psram=511740
+draw chapter=3 variant=old round=1 pages=20 prepare_us=721761 bw_us=2734075 gray_us=2475125 crc=0686e743
+misses part=draw chapter=3 variant=old round=1 code=1209032 flash=0 psram=512135
+draw chapter=3 variant=glyphs round=2 pages=20 prepare_us=313200 bw_us=2685505 gray_us=2492130 crc=0686e743
+misses part=draw chapter=3 variant=glyphs round=2 code=1210499 flash=0 psram=432566
+draw chapter=3 variant=load round=2 pages=20 prepare_us=713228 bw_us=2749183 gray_us=2478543 crc=0686e743
+misses part=draw chapter=3 variant=load round=2 code=1212360 flash=0 psram=511892
+draw chapter=3 variant=old round=2 pages=20 prepare_us=728815 bw_us=2729523 gray_us=2501314 crc=0686e743
+misses part=draw chapter=3 variant=old round=2 code=1210353 flash=0 psram=511924
+draw chapter=3 variant=again round=2 pages=20 prepare_us=713768 bw_us=2761537 gray_us=2472078 crc=0686e743
+misses part=draw chapter=3 variant=again round=2 code=1212636 flash=0 psram=511963
+finished uptime_ms=2411001

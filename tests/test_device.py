@@ -270,8 +270,23 @@ class X4Pro(unittest.TestCase):
             book = named[1] if named else "timing-auto.epub"
             with self.subTest(folder.name):
                 books, _, steps = device.read_plan(book.encode(), folder)
-                self.assertEqual(list(books), [book])
+                self.assertIn(book, books)
                 self.assertIn("Open the book", steps[0]["do"])
+
+    def test_a_font_folder_becomes_a_family_on_the_card(self):
+        with tempfile.TemporaryDirectory() as place:
+            family = pathlib.Path(place) / "Example"
+            family.mkdir()
+            (family / "Example-Bold.ttf").write_bytes(b"bold")
+            (family / "OFL.txt").write_bytes(b"licence")
+            fonts = device.read_fonts(family)
+            self.assertEqual(fonts, {"fonts/Example/Example-Bold.ttf": b"bold"})
+            card = pathlib.Path(place) / "card"
+            card.mkdir()
+            device.MountedFiles(card).write("fonts/Example/Example-Bold.ttf", b"bold")
+            self.assertEqual((card / "fonts/Example/Example-Bold.ttf").read_bytes(), b"bold")
+            with self.assertRaises(device.Problem):
+                device.read_fonts(card)
 
     def test_a_crash_stops_the_test(self):
         log = iter(["[1] [INF] [TEST] start", "[2] [INF] [BOOT] Reset diagnostic: reset=4(PANIC) sleepWake=0"])
@@ -301,7 +316,7 @@ class X4Pro(unittest.TestCase):
                 threading.Timer(1, os.write, (main, b"[1] [INF] [TEST] start device=x4-pro\n[2] [INF] [TEST] finished x\n")).start()
 
         (self.folder / "test.bin").write_bytes(self.test)
-        options = argparse.Namespace(
+        options = argparse.Namespace(fonts=None, 
             firmware=self.folder / "test.bin", experiment=None, yes=True, installed=False, keep=False, any_board=False, port=port,
             reader=self.answer,
         )

@@ -72,6 +72,20 @@ class Summary(unittest.TestCase):
         self.assertIn("FAILED: layout", text)
         self.assertIn("did NOT finish", text)
 
+    def test_a_card_font_line_gives_each_part_and_memory_is_listed(self):
+        def line(variant, load):
+            return (
+                f"card_font text=plain families=1 variant={variant} round=0 ok=1 load_us={load} page_us=20000 "
+                "styles_us=1000 unload_us=2000 crc=a-b"
+            )
+
+        memory = "open_memory book=30 variant=size round=0 extra_us=5000 result=228 lowest_free=40960"
+        text = summary.report([line("old", 100000), line("new", 40000), memory])
+        self.assertRegex(text, r"draw a page, plain text, 1 font families in use +output: identical\n +old +120\.0 ms")
+        self.assertRegex(text, r"Only loading it.*\n +old +100\.0 ms.*\n +new +40\.0 ms")
+        self.assertIn("30-chapter book, size: at least 40 KB of internal memory stayed free", text)
+        self.assertIn("result 228", text)
+
     def test_output_is_compared_within_a_round(self):
         def line(variant, number, crc):
             return f"layout chapter=1 variant={variant} round={number} us=5000 ok=1 crc={crc}"

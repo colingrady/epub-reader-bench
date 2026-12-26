@@ -113,7 +113,7 @@ If your `BenchVariants.h` sets `BENCH_BOOK`, copy and open that book instead of 
 3. Install the firmware the way you normally do.
 4. Plug in the charger. On Home, choose **Browse Files** and open the file `timing-auto.epub` from the main folder. Don't use the recent books on Home, because one of them may be another copy.
 5. Check that the screen says **Timing test** and **Please wait**. If the book opens as normal, it was a different file, or `timing-results.txt` is still on the card.
-6. Leave the reader alone until it says **Timing test finished**.
+6. Leave the reader alone until it says **Timing test finished**. Until then it shows only "Please wait". The pages it draws go to memory, not to the screen.
 
 The results are in `timing-results.txt` on the card. To watch from a computer as well, run `python3 tools/record.py`, which needs `pip install pyserial`.
 
@@ -145,7 +145,23 @@ Look in this order:
 | From opening a new book to its first page: internal memory | The least that was free at any moment on the way to that page. `result` is the number from `BENCH_OPEN_RESULT` |
 | Unpack a new chapter | Finding and unpacking one chapter |
 | Lay out chapter 1 / 2 / 3 | About 60,000 characters each. Chapter 1 has no bold or italic, chapter 2 changes style every four words, and chapter 3 is ordinary text with a few italic words. Only `timing-text.epub` has chapter 3 as real text |
-| Draw text per page | Preparing letters and drawing the text, without the screen refresh |
+| Draw text per page | Preparing letters and drawing the text into memory, without the screen refresh |
+
+### What the times leave out
+
+The test runs the firmware's own code on the reader and times it with the reader's clock. Nothing is estimated. But no time includes the screen refresh, so don't report one as the wait a person would notice.
+
+| Measurement | In normal reading, in CrossInk |
+|---|---|
+| Opening | The person waits for this, then for the first page to be laid out, drawn and shown |
+| Layout | The test lays out a whole chapter. With Incremental indexing, the default on an X4 Pro, a page is shown as soon as it is ready and the rest is laid out later. With Full Section, the default on an X3 or X4, the person waits for the whole chapter |
+| Drawing | On an X4 Pro, the next page is normally drawn while the screen is still refreshing. A faster drawing time often won't make a page turn faster |
+
+Faster drawing can still help when the next page isn't ready: the first page after opening, a jump, or a change of direction. We haven't timed how much it helps with the screen included.
+
+The only real page turns we have timed are in [a log from an early try](../experiments/2026-12-25-crossink-epub-speed/results/x4-pro-first-try-by-hand.log). A normal turn on an X4 Pro took about 710 ms, and only about 25 ms of that came before the screen began to change. That reader used a converted font, and some steps were out of order, so use it only for the rough size of the screen's share.
+
+We haven't checked how CrossPoint orders this work.
 
 ### Where the time goes
 

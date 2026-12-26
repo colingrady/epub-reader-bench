@@ -58,7 +58,7 @@ If the book opens as normal, the tool says why: a different book was opened, or 
 - **Look for work in progress.** Run `git status` first. Changes you didn't make may belong to another session, so leave them out of your commits.
 - **Don't save or show reader logs.** They hold book titles and file names. Keep only `[TEST]` lines.
 - **Don't change the test books or a finished experiment's results.** Old and new numbers would no longer compare.
-- **Say what was measured and what wasn't.** Give times as well as percentages, name the reader and the card, and never present a computer benchmark as a reader result.
+- **Say what was measured and what wasn't.** The times leave out the screen refresh, so never report one as the wait a person would notice ([why](docs/time-a-change.md#what-the-times-leave-out)). Give times as well as percentages, name the reader and the card, and never present a computer benchmark as a reader result.
 - **Ask before pushing, or posting to either project.** [How each one takes proposals](docs/lessons.md#proposing-a-change).
 
 ## Checks

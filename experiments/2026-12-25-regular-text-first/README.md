@@ -16,6 +16,8 @@ The first version of `perf/glyph-cache-spread` stopped bold and italic letters f
 
 X4 Pro, clean card, Lexend Deca. Middle of five runs. Every version drew identical pages. The run took 20 minutes.
 
+**These times leave out the screen refresh.** On an X4 Pro, CrossInk normally draws the next page during the refresh, so most page turns probably won't get faster. We haven't timed that. [What the times leave out](../../docs/time-a-change.md#what-the-times-leave-out) has more.
+
 | | `old` | `posted` | `regular` |
 |---|---|---|---|
 | Lay out, no bold or italic | 11.91 s | 11.90 s | 11.91 s |
@@ -25,7 +27,7 @@ X4 Pro, clean card, Lexend Deca. Middle of five runs. Every version drew identic
 | Draw a page, ordinary | 253.7 ms | 208.5 ms | 209.1 ms |
 | Draw a page, constantly mixed | 817.1 ms | 267.3 ms | 268.6 ms |
 
-- **A few italic words are enough to matter.** Ordinary text drew 18% faster, more than we expected.
+- **A few italic words are enough to matter.** Drawing ordinary text took 18% less time, more than we expected.
 - **The regular-first rule adds a guarantee, not speed, in English.** Three styles of English fit in the cache either way. In a simulation it helped languages with more letters, such as Vietnamese and Chinese.
 - **Pages with no bold or italic draw about 2 ms slower** than `old`. The runs did not overlap, so it is probably real, but it is only 1%.
 

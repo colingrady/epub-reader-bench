@@ -1,6 +1,6 @@
 # Does an X4 Pro wake faster when it leaves bold and italic on the card?
 
-Not run yet.
+Based on CrossInk `a18f74ec`. Run on an X4 Pro on 26 December 2026, with Merriweather at size 10. **Yes, by 0.2 to 0.3 s, unless the page uses every style.**
 
 Deep sleep clears the memory that holds a reading font from the SD card, so waking loads it again. [This change](https://github.com/colingrady/CrossInk/pull/9) remembers a little about the bold and italic files, and reads each one only when a page needs it. Earlier tests unloaded and loaded the font without sleeping. This one really sleeps.
 
@@ -10,6 +10,30 @@ Deep sleep clears the memory that holds a reading font from the SD card, so waki
 | `new` | Reads the regular file, and the others when a page needs them |
 
 Both are in one firmware, which switches between them from one sleep to the next.
+
+## Results
+
+Middle of 5 wakes, from the firmware starting to the page being shown:
+
+| Page | `old` | `new` |
+|---|---|---|
+| No bold or italic | 4,264 ms | 3,972 ms (-7%) |
+| A few italic words | 4,419 ms | 4,203 ms (-5%) |
+| A new style every four words | 5,823 ms | 5,871 ms (same) |
+
+- **Loading the font took 124 ms instead of about 420 ms** on every page.
+- **It read one file on waking, not four.** Then the page with a few italic words read one more, and the page with every style read the other three. That is why the last page gains nothing.
+- **The pages were identical,** and no timed wake laid the chapter out again.
+- **A font file with a new date was read in full.** On the next wake it was left on the card again.
+- **Waking with the power button worked too,** and the page looked right.
+
+These times include showing the page, unlike most in this repo. Part of the screen refresh may still be running when they end. Full results: [this run](results/x4-pro.txt).
+
+## Not measured
+
+- Other readers, fonts and sizes.
+- A font file whose text changed. Only its date did.
+- The SD card's model wasn't noted.
 
 ## What it does
 

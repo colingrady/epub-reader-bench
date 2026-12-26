@@ -1,0 +1,43 @@
+start project=crossink test=wake steps=38
+wake_extra page=regular kind=warm_up variant=old round=0 ok=1 shown_us=4222535 font_us=416933 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake_extra page=regular kind=warm_up variant=new round=0 ok=1 shown_us=3949422 font_us=122286 files_read=1 postponed=3 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=old round=0 ok=1 shown_us=4246767 font_us=417154 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=new round=0 ok=1 shown_us=3950381 font_us=122192 files_read=1 postponed=3 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=new round=1 ok=1 shown_us=3951534 font_us=122351 files_read=1 postponed=3 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=old round=1 ok=1 shown_us=4248423 font_us=417139 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=old round=2 ok=1 shown_us=4264422 font_us=417200 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=new round=2 ok=1 shown_us=4192874 font_us=123840 files_read=1 postponed=3 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=new round=3 ok=1 shown_us=4128829 font_us=123572 files_read=1 postponed=3 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=old round=3 ok=1 shown_us=4436375 font_us=421619 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=old round=4 ok=1 shown_us=4283829 font_us=419792 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake page=regular kind=timed variant=new round=4 ok=1 shown_us=3972383 font_us=124380 files_read=1 postponed=3 read_later=0 layouts=0 at=10 crc=e373ffe8 psram_free=4343896 reset=8
+wake_extra page=ordinary kind=warm_up variant=old round=0 ok=1 shown_us=8715829 font_us=419716 files_read=4 postponed=0 read_later=0 layouts=1 at=10 crc=3af03fe1 psram_free=4386620 reset=8
+wake_extra page=ordinary kind=warm_up variant=new round=0 ok=1 shown_us=4203417 font_us=124217 files_read=1 postponed=3 read_later=1 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=old round=0 ok=1 shown_us=4419441 font_us=419859 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=new round=0 ok=1 shown_us=4192535 font_us=124264 files_read=1 postponed=3 read_later=1 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=new round=1 ok=1 shown_us=4205431 font_us=124236 files_read=1 postponed=3 read_later=1 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=old round=1 ok=1 shown_us=4412908 font_us=419643 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=old round=2 ok=1 shown_us=4416393 font_us=419758 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=new round=2 ok=1 shown_us=4203475 font_us=124455 files_read=1 postponed=3 read_later=1 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=new round=3 ok=1 shown_us=4197402 font_us=124373 files_read=1 postponed=3 read_later=1 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=old round=3 ok=1 shown_us=4419937 font_us=419733 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=old round=4 ok=1 shown_us=4436544 font_us=419649 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake page=ordinary kind=timed variant=new round=4 ok=1 shown_us=4203418 font_us=124463 files_read=1 postponed=3 read_later=1 layouts=0 at=10 crc=3af03fe1 psram_free=4343896 reset=8
+wake_extra page=mixed kind=warm_up variant=old round=0 ok=1 shown_us=11248574 font_us=419896 files_read=4 postponed=0 read_later=0 layouts=1 at=10 crc=21d9c802 psram_free=4386620 reset=8
+wake_extra page=mixed kind=warm_up variant=new round=0 ok=1 shown_us=5876432 font_us=124501 files_read=1 postponed=3 read_later=3 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=old round=0 ok=1 shown_us=5987427 font_us=424492 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=new round=0 ok=1 shown_us=6054403 font_us=125623 files_read=1 postponed=3 read_later=3 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=new round=1 ok=1 shown_us=6045957 font_us=125568 files_read=1 postponed=3 read_later=3 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=old round=1 ok=1 shown_us=5948394 font_us=419733 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=old round=2 ok=1 shown_us=5803416 font_us=419660 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=new round=2 ok=1 shown_us=5864391 font_us=124470 files_read=1 postponed=3 read_later=3 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=new round=3 ok=1 shown_us=5864393 font_us=124302 files_read=1 postponed=3 read_later=3 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=old round=3 ok=1 shown_us=5823411 font_us=419972 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=old round=4 ok=1 shown_us=5814393 font_us=419924 files_read=4 postponed=0 read_later=0 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake page=mixed kind=timed variant=new round=4 ok=1 shown_us=5871403 font_us=124407 files_read=1 postponed=3 read_later=3 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+new_font_date ok=1 changed=1 has_date=1
+wake_extra page=mixed kind=new_date variant=new round=0 ok=1 shown_us=5865372 font_us=222222 files_read=2 postponed=2 read_later=2 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+wake_extra page=mixed kind=after_new_date variant=new round=0 ok=1 shown_us=5857533 font_us=124117 files_read=1 postponed=3 read_later=3 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+automatic_done uptime_ms=11067
+wake_extra page=mixed kind=button variant=new round=0 ok=1 shown_us=6016244 font_us=123694 files_read=1 postponed=3 read_later=3 layouts=0 at=10 crc=21d9c802 psram_free=4343896 reset=8
+finished uptime_ms=6216

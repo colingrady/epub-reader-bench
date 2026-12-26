@@ -37,7 +37,7 @@ The person sees your messages, not your terminal. You run the tool and pass on w
 
 4. Watch its output. Pass on every `YOUR TURN:` line at once and in full, because the tool waits for it to be done. Don't ask the person to confirm a step: the tool sees it in the reader's log.
 5. When it ends, read `summary.txt` in the run's folder under `build/device/` and report what it says, including "unclear" and "same".
-6. If it stops early, tell the person which firmware is on the reader, and run the `restore` command it printed.
+6. If it stops early, tell the person which firmware is on the reader. Then run the `resume` command it printed to carry on with the same test, or `restore` to put the normal firmware back. Ask first whether the reader is free, as for a new run. If the reader already says "Timing test finished", add `--collect` to `resume`.
 
 If you write the instruction yourself, name the exact file, and say to open it with Browse Files from the card's main folder, not from the recent books. The screen should say "Timing test" and "Please wait."
 

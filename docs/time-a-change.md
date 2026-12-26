@@ -88,10 +88,17 @@ To copy a font as well, add `--fonts FOLDER`. The folder holds one family's TTF 
 
 The X3 and X4 share one firmware, so the tool asks which one you have. It puts the answer in the run's folder name, the results' file name and the summary.
 
-Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the command that switches back.
+Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the commands that carry on or switch back:
+
+```bash
+python3 tools/device.py resume build/device/RUN    # the firmware and books are on the reader: follow the test and finish the run
+python3 tools/device.py restore build/device/RUN   # only put the normal firmware back
+```
+
+If the reader already says "Timing test finished", add `--collect` to `resume`.
 
 - **The book opens as normal:** open the exact file it names, with Browse Files, from the card's main folder. The recent books on Home may include another copy. If you opened a different book, the tool says so, but not which one.
-- **It says test firmware is already installed:** put your normal firmware back first. Otherwise the tool would have nothing to go back to.
+- **It says test firmware is already on the reader:** use the command it shows. If it finds no earlier run, it says whether the reader's other slot still holds normal firmware. It never switches slots without the folder of the run that installed the test, so use that run's `restore`, or install your normal firmware the way you usually do.
 - **It can't connect:** some readers are sold with USB locked. Install the firmware yourself, then add `--installed`.
 - **It can't copy the books:** the reader must be on its Home screen. This uses CrossInk's USB file commands, which CrossPoint doesn't have. Otherwise, choose USB Drive on an X4 Pro, or put the card in your computer. The X3 and X4 have no USB Drive.
 

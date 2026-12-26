@@ -152,6 +152,13 @@ class X4Pro(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.folder = pathlib.Path(scratch.name)
+        # A real reader may be connected to this computer. Never look for one.
+        for patch in (
+            mock.patch.object(record, "find_port", lambda: None),
+            mock.patch.multiple(device, RUNS=self.folder / "runs", find_cards=lambda: []),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def reader(self, board="", **more):
         return Reader(self.folder, image(self.board if board == "" else board, chip=self.number), self.chip, **more)
@@ -212,6 +219,36 @@ class X4Pro(unittest.TestCase):
                 self.quietly(device.install, "port", self.test, self.folder)
             self.assertEqual(reader.flash(0, 0x1000000), before)
             self.assertFalse((self.folder / "saved.json").exists(), "nothing to restore")
+
+    def test_a_reader_with_test_firmware_gets_a_way_on(self):
+        def blocked():
+            before = reader.flash(0, 0x1000000)
+            with self.assertRaises(device.Problem) as caught:
+                self.quietly(device.install, "port", self.test, self.folder / "new")
+            self.assertEqual(reader.flash(0, 0x1000000), before)
+            return str(caught.exception)
+
+        faster = mock.patch.object(device, "PIECE", SLOT_SIZE)
+        faster.start()
+        self.addCleanup(faster.stop)
+        earlier = device.RUNS / "earlier run"
+        earlier.mkdir(parents=True)
+        reader = self.reader()
+        self.use(reader)
+        self.quietly(device.install, "port", self.test, earlier)
+        self.assertIn(f"device.py restore '{earlier}'", blocked())
+        self.assertNotIn("resume", blocked())
+        (earlier / "run.json").write_text("{}")
+        self.assertIn(f"device.py resume '{earlier}'", blocked())
+
+        (earlier / "normal-slot.bin").write_bytes(bytes(0x1000))  # a run on another reader
+        self.assertIn("other slot still holds normal firmware", blocked())
+        self.assertNotIn("earlier run'", blocked())
+        for other in (self.test, image("sticky", chip=self.number), b"\xff" * 0x20000):
+            with reader.path.open("r+b") as flash:
+                flash.seek(SLOTS[0])
+                flash.write(other)
+            self.assertIn("other slot has no normal firmware", blocked())
 
     def test_leftovers_of_longer_test_firmware_do_not_matter(self):
         reader = Reader(self.folder, image(self.board, chip=self.number) + b"/timing-results.txt", self.chip)
@@ -310,16 +347,77 @@ class X4Pro(unittest.TestCase):
         with self.assertRaisesRegex(device.Problem, "already on the card"):
             self.quietly(device.follow, steps, before, saved, iter(["[2] [INF] [TEST] not_started reason=results_on_card"]))
 
-    @unittest.skipUnless(importlib.util.find_spec("serial") and os.name == "posix", "needs pyserial")
-    def test_a_whole_run(self):
+    def test_a_missed_start_does_not_hide_the_end(self):
+        _, before, steps = device.read_plan(self.test, None)
+        log = iter(["[1] [INF] [TEST] opening_done", "[2] [INF] [TEST] finished", "[3] [INF] [TEST] too far"])
+        self.quietly(device.follow, steps, before, io.StringIO(), log)
+        self.assertIn("too far", next(log))
+
+    LOG = b"[1] [INF] [TEST] start device=x4-pro\n[2] [INF] [TEST] finished x\n"
+    ENDED = b"start device=x4-pro\nfinished uptime_ms=9\n"
+
+    def plug_in(self, reader):
+        """The end of the pretend cable the reader writes to, and the options for a run."""
         import pty
 
-        reader = self.reader()
         self.use(reader)
         main, other = pty.openpty()
-        port = os.ttyname(other)
         threading.Thread(target=reader.answer, args=(main,), daemon=True).start()
-        results = b"start device=x4-pro\nfinished uptime_ms=9\n"
+        (self.folder / "test.bin").write_bytes(self.test)
+        return main, argparse.Namespace(
+            firmware=self.folder / "test.bin", experiment=None, fonts=None, yes=True, installed=False, keep=False,
+            any_board=False, port=os.ttyname(other), reader=self.answer,
+        )
+
+    @unittest.skipUnless(importlib.util.find_spec("serial") and os.name == "posix", "needs pyserial")
+    def test_a_stopped_run_can_be_resumed(self):
+        real_say, books = device.say, {"timing-auto.epub": b"a" * 700}
+        plan = device.read_plan(self.test, None)
+        for collect in (False, True):
+            with self.subTest(collect=collect):
+                reader = self.reader()
+                main, options = self.plug_in(reader)
+                asked = []
+
+                def person(text):
+                    real_say(text)
+                    if "Browse Files" not in text:
+                        return
+                    asked.append(text)
+                    if len(asked) == 1:
+                        threading.Timer(1, os.write, (main, b"[1] [INF] [TEST] not_started reason=other_book\n")).start()
+                    elif len(asked) == 2:
+                        raise KeyboardInterrupt
+                    else:
+                        reader.card["/timing-results.txt"] = self.ENDED
+                        threading.Timer(1, os.write, (main, self.LOG)).start()
+
+                with mock.patch.multiple(device, say=person, PIECE=SLOT_SIZE, read_plan=lambda *_: (books, *plan[1:])), mock.patch.object(
+                    device.time, "sleep", lambda _: None
+                ), contextlib.redirect_stdout(io.StringIO()) as said:
+                    with self.assertRaises(KeyboardInterrupt):
+                        device.run(options)
+                    run = max(device.RUNS.iterdir())
+                    self.assertIn(f"device.py resume {run}", said.getvalue())
+                    self.assertEqual(reader.running(), 1)
+                    if collect:
+                        reader.card["/timing-results.txt"] = self.ENDED
+                    again = argparse.Namespace(folder=run, yes=False, port=options.port, collect=collect)
+                    with mock.patch.object(sys.stdin, "isatty", lambda: False, create=True):
+                        with self.assertRaisesRegex(device.Problem, "add --yes"):
+                            device.resume(again)
+                    again.yes = True
+                    device.resume(again)
+                    self.assertEqual(len(asked), 2 if collect else 3)
+                    self.assertIn("The test finished.", (run / "summary.txt").read_text())
+                    self.assertEqual(reader.running(), 0, "the normal firmware is back")
+                    with self.assertRaisesRegex(device.Problem, "no test to resume"):
+                        device.resume(again)
+
+    @unittest.skipUnless(importlib.util.find_spec("serial") and os.name == "posix", "needs pyserial")
+    def test_a_whole_run(self):
+        reader = self.reader()
+        main, options = self.plug_in(reader)
         real_say = device.say
         ran = []
 
@@ -329,14 +427,9 @@ class X4Pro(unittest.TestCase):
                 self.assertEqual("USB Drive" in text, self.board == "x4pro")
             if "Browse Files" in text:
                 ran.append((reader.running(), set(reader.card)))
-                reader.card["/timing-results.txt"] = results
-                threading.Timer(1, os.write, (main, b"[1] [INF] [TEST] start device=x4-pro\n[2] [INF] [TEST] finished x\n")).start()
+                reader.card["/timing-results.txt"] = self.ENDED
+                threading.Timer(1, os.write, (main, self.LOG)).start()
 
-        (self.folder / "test.bin").write_bytes(self.test)
-        options = argparse.Namespace(fonts=None, 
-            firmware=self.folder / "test.bin", experiment=None, yes=True, installed=False, keep=False, any_board=False, port=port,
-            reader=self.answer,
-        )
         small = {"timing-auto.epub": b"a" * 700, "timing-small.epub": b"b" * 512}
         plan = device.read_plan(self.test, None)
         opened = []
@@ -346,15 +439,15 @@ class X4Pro(unittest.TestCase):
             opened.append(device_name)
             return real_connect(device_name)
 
-        with mock.patch.object(record, "connect", connect), mock.patch.multiple(device, RUNS=self.folder / "runs", say=person, find_cards=lambda: []), mock.patch.object(
-            device, "read_plan", lambda *_: (small, *plan[1:])
-        ), mock.patch.object(record, "find_port", record.find_port), mock.patch.object(device.time, "sleep", lambda _: None):
+        with mock.patch.object(record, "connect", connect), mock.patch.multiple(
+            device, say=person, read_plan=lambda *_: (small, *plan[1:])
+        ), mock.patch.object(device.time, "sleep", lambda _: None):
             said = self.quietly(device.run, options)
         run = next((self.folder / "runs").iterdir())
         self.assertEqual(ran, [(1, {"/timing-auto.epub", "/timing-small.epub"})])
         self.assertEqual({reader.card[f"/{name}"] for name in small}, set(small.values()))
         self.assertEqual((run / "earlier-timing-results.txt").read_bytes(), b"earlier\n")
-        self.assertEqual((run / f"timing-results-{self.name}.txt").read_bytes(), results)
+        self.assertEqual((run / f"timing-results-{self.name}.txt").read_bytes(), self.ENDED)
         self.assertIn("The test finished.", (run / "summary.txt").read_text())
         self.assertIn(f"Reader: {self.name}\n", (run / "summary.txt").read_text())
         self.assertIn('"timing-auto.epub"', said)
@@ -379,8 +472,8 @@ class X4Pro(unittest.TestCase):
             ports.append(mock.Mock())
             return ports[-1]
 
-        with mock.patch.object(record, "connect", connect), mock.patch.multiple(
-            device, find_cards=lambda: [], find_port=lambda _: "port"
+        with mock.patch.object(record, "connect", connect), mock.patch.object(
+            device, "find_port", lambda _: "port"
         ), mock.patch.object(device.time, "sleep", lambda _: None), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(device.with_card(action, None, self.name), "done")
         self.assertEqual(tries, [ports[0], ports[0], ports[1]])

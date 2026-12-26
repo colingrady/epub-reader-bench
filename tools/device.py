@@ -3,6 +3,7 @@
 
   device.py look                                   what is connected, without touching it
   device.py run FIRMWARE.bin [--experiment FOLDER]
+  device.py resume RUN_FOLDER                      carry on with a run that stopped early
   device.py restore RUN_FOLDER                     put the normal firmware back
 
 Lines that start with "YOUR TURN:" are for the person holding the reader.
@@ -227,11 +228,9 @@ def install(port, image, folder, any_board=False):
         copy = tool.read(*normal)
         running = installed_image(copy)
         if running == image or RESULTS.encode() in running:
-            raise Problem(
-                "Test firmware is already on the reader, so there is no normal firmware to go back to. Nothing was "
-                "written. If an earlier run stopped early, use the restore command it printed. Otherwise install your "
-                "normal firmware the way you usually do. Then start again."
-            )
+            say("Test firmware is already on the reader. Reading its other slot too, which takes as long again.")
+            advice = what_next(selector, spare[0], tool.read(*spare), board_of(running))
+            raise Problem(f"Test firmware is already on the reader. Nothing was written.\n{advice}")
         installed = board_of(running)
         if board and installed and board != installed:
             raise Problem(f"This firmware is for {board}, but the reader is {installed}. Nothing was written.")
@@ -250,24 +249,62 @@ def install(port, image, folder, any_board=False):
     say("The test firmware is installed, and the reader is restarting.")
 
 
+def is_normal(slot, board):
+    """Whether a slot holds undamaged firmware for this board that isn't the test."""
+    try:
+        image = installed_image(slot)
+        return board is not None and check_image(image)[1] == board and RESULTS.encode() not in image
+    except Problem:
+        return False
+
+
+def still_there(saved, folder, selector, normal):
+    """Whether the reader still has the normal firmware that run left on it, and would go back to it."""
+    before, kept = bytes.fromhex(saved["selector"]), slice((1 - saved["half"]) * SECTOR, (2 - saved["half"]) * SECTOR)
+    with (folder / "normal-slot.bin").open("rb") as copy:
+        return normal[:SECTOR] == copy.read(SECTOR) and selector[kept] == before[kept]
+
+
+def ways_on(folder):
+    """The commands that carry on from a run that stopped early."""
+    name, ways = shlex.quote(str(folder)), []
+    if (folder / "run.json").is_file():
+        ways.append(f"To carry on with its test:\n  python3 tools/device.py resume {name}")
+    if (folder / "saved.json").is_file():
+        ways.append(f"To put the normal firmware back:\n  python3 tools/device.py restore {name}")
+    return "\n".join(ways)
+
+
+def what_next(selector, other_at, other, board):
+    """What the person can do when the reader already runs test firmware."""
+    for path in sorted(RUNS.glob("*/saved.json"), reverse=True):
+        saved = json.loads(path.read_text())
+        if saved["normal_at"] == other_at and still_there(saved, path.parent, selector, other):
+            return f"An earlier run installed it.\n{ways_on(path.parent)}"
+    found = "still holds normal firmware" if is_normal(other, board) else "has no normal firmware that this tool recognises"
+    return (
+        f"The reader's other slot {found}, but no run in {RUNS} matches this reader. If another copy of this kit "
+        "installed the test, use the restore command from that run. Otherwise install your normal firmware the way you "
+        "usually do. Then start again."
+    )
+
+
 def restore(port, folder):
     if not (folder / "saved.json").is_file():
         raise Problem(f"{folder} has no saved.json, so no firmware was installed by that run.")
     saved = json.loads((folder / "saved.json").read_text())
     before, half = bytes.fromhex(saved["selector"]), saved["half"]
-    kept = slice((1 - half) * SECTOR, (2 - half) * SECTOR)
     ours = slice(half * SECTOR, (half + 1) * SECTOR)
     with loader(port, saved["chip"]) as tool:
         now = tool.read(saved["selector_at"], 2 * SECTOR)
-        with (folder / "normal-slot.bin").open("rb") as copy:
-            same = tool.read(saved["normal_at"], SECTOR) == copy.read(SECTOR)
-        if not same or now[kept] != before[kept]:
+        if not still_there(saved, folder, now, tool.read(saved["normal_at"], SECTOR)):
             raise Problem(
                 "This isn't the same reader, or other firmware was installed since. Nothing was written. "
                 "Install your normal firmware the way you usually do."
             )
         if now != before:
             tool.write(saved["selector_at"] + half * SECTOR, before[ours])
+    (folder / "run.json").unlink(missing_ok=True)  # there is no test left to resume
     say("The normal firmware is back, and the reader is restarting.")
 
 
@@ -527,7 +564,7 @@ def not_started(line, step):
     if "results_on_card" in line:
         raise Problem(
             f"The test book was opened, but {RESULTS} is already on the card, so the test won't start. It has already "
-            "run, or was cut short."
+            "run, or was cut short. To collect what is there, add --collect to the resume command."
         )
     your_turn(f"That was a different book, so the test hasn't started. {step.get('do', '')}")
 
@@ -551,6 +588,8 @@ def follow(steps, before, output, source):
                 say("  " + found[1])
                 if found[1].startswith(step["until"]):
                     break
+                if found[1].startswith(steps[-1]["until"]):  # an earlier line was missed
+                    return
             elif line and started and RESTART.search(line):
                 raise Problem(f"The reader crashed or restarted during the test: {RESTART.search(line)[0]}")
             elif "do" not in step and time.monotonic() - heard > QUIET_MINUTES * 60:
@@ -578,6 +617,48 @@ def look():
     say("Reader cards on this computer: " + (", ".join(map(str, cards)) or "none"))
 
 
+def ask_first(options, question):
+    if options.yes:
+        return
+    if not sys.stdin.isatty():
+        raise Problem("Ask the person whether the reader is free to use, then add --yes.")
+    if input(f"{question} Continue? [y/N] ").strip().lower() != "y":
+        raise Problem("Nothing was done.")
+
+
+@contextlib.contextmanager
+def explain_a_stop(folder):
+    try:
+        yield
+    except BaseException:
+        if ways_on(folder):
+            say(f"\nThe test firmware may still be on the reader.\n{ways_on(folder)}")
+        raise
+
+
+def finish(folder, plan, port, ended=False):
+    """Follow the test, collect its results and put the normal firmware back."""
+    if port:
+        record.find_port = lambda: port
+    with (folder / "usb.txt").open("a", encoding="utf-8") as output:
+        if not ended:
+            with contextlib.closing(record.lines()) as source:
+                follow(plan["steps"], plan["before"], output, source)
+    if plan["collect"]:
+        reader = plan["reader"]
+        results = collect(folder, port, reader)
+        text = f"Reader: {reader}\n" + summary.report(results.read_text(encoding="utf-8", errors="replace").splitlines())
+        (folder / "summary.txt").write_text(text + "\n", encoding="utf-8")
+        say(f"\n{text}\n")
+    (folder / "run.json").unlink()
+    if (folder / "saved.json").is_file():
+        if plan["keep"]:
+            say(f"Kept the test firmware. {ways_on(folder)}")
+        else:
+            restore(wait_for_port(port), folder)
+    say(f"Done. Everything is in {folder}")
+
+
 def run(options):
     image = options.firmware.read_bytes()
     chip, board = check_image(image)
@@ -586,16 +667,12 @@ def run(options):
     books, before, steps = read_plan(image, options.experiment)
     if options.fonts:
         books.update(read_fonts(options.fonts))
-    if not options.yes:
-        if not sys.stdin.isatty():
-            raise Problem("Ask the person whether the reader is free to use, then add --yes.")
-        if input("This restarts the reader and installs test firmware on it. Continue? [y/N] ").strip().lower() != "y":
-            raise Problem("Nothing was done.")
+    ask_first(options, "This restarts the reader and installs test firmware on it.")
     reader = which_reader(chip, board, options.reader)
     folder = RUNS / f"{datetime.datetime.now():%Y%m%d-%H%M%S}-{reader}-{options.firmware.stem}"
     folder.mkdir(parents=True)
     say(f"Saving everything from this run in {folder}")
-    try:
+    with explain_a_stop(folder):
         # A mounted card means the reader is in USB Drive mode, where it can't be written to.
         filled = bool(find_cards()) and with_card(fill_card(books, folder), options.port, reader)
         if not options.installed:
@@ -603,27 +680,26 @@ def run(options):
             time.sleep(5)
         if not filled:
             with_card(fill_card(books, folder), options.port, reader)
-        if options.port:
-            record.find_port = lambda: options.port
-        with (folder / "usb.txt").open("x", encoding="utf-8") as output, contextlib.closing(record.lines()) as source:
-            follow(steps, before, output, source)
-        if RESULTS.encode() in image:
-            results = collect(folder, options.port, reader)
-            text = f"Reader: {reader}\n" + summary.report(results.read_text(encoding="utf-8", errors="replace").splitlines())
-            (folder / "summary.txt").write_text(text + "\n", encoding="utf-8")
-            say(f"\n{text}\n")
-        if (folder / "saved.json").is_file() and not options.keep:
-            restore(wait_for_port(options.port), folder)
-    except BaseException:
-        if (folder / "saved.json").is_file():
-            say(
-                "\nThe test firmware may still be on the reader. To put the normal one back:\n"
-                f"  python3 tools/device.py restore {shlex.quote(str(folder))}"
-            )
-        raise
-    if options.keep and (folder / "saved.json").is_file():
-        say(f"Kept the test firmware. To undo:  python3 tools/device.py restore {shlex.quote(str(folder))}")
-    say(f"Done. Everything is in {folder}")
+        # From here on, resume can take over.
+        plan = {"reader": reader, "before": before, "steps": steps, "collect": RESULTS.encode() in image, "keep": options.keep}
+        (folder / "run.json").write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
+        finish(folder, plan, options.port)
+
+
+def resume(options):
+    folder = options.folder
+    if not (folder / "run.json").is_file():
+        raise Problem(
+            f"There is no test to resume in {folder}. That run stopped before the firmware and books were on the reader, "
+            f"or it is already over.\n{ways_on(folder)}"
+        )
+    ask_first(options, "This follows the test on the reader, then restarts it.")
+    plan = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    if not options.collect:
+        say('If the reader already says "Timing test finished", stop this and add --collect.')
+        plan["before"].insert(0, 'If the reader says "Timing test" and "Please wait", leave it alone. Otherwise:')
+    with explain_a_stop(folder):
+        finish(folder, plan, options.port, ended=options.collect)
 
 
 def main():
@@ -639,9 +715,13 @@ def main():
     test.add_argument("--installed", action="store_true", help="the test firmware is already on the reader")
     test.add_argument("--keep", action="store_true", help="leave the test firmware on the reader afterwards")
     test.add_argument("--any-board", action="store_true", help="install even if the reader's model can't be checked")
+    again = actions.add_parser("resume", help="carry on when the test firmware and books are already on the reader")
+    again.add_argument("folder", type=pathlib.Path, help="the folder of the run that stopped")
+    again.add_argument("--yes", action="store_true", help="the person has agreed; don't ask")
+    again.add_argument("--collect", action="store_true", help="the test is over; only collect the results")
     back = actions.add_parser("restore", help="put the normal firmware back")
     back.add_argument("folder", type=pathlib.Path)
-    for command in (test, back):
+    for command in (test, again, back):
         command.add_argument("--port", help="which USB port, if several readers are connected")
     options = parser.parse_args()
     try:
@@ -649,6 +729,8 @@ def main():
             look()
         elif options.action == "run":
             run(options)
+        elif options.action == "resume":
+            resume(options)
         else:
             restore(wait_for_port(options.port), options.folder)
     except (Problem, OSError, ImportError) as problem:

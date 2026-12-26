@@ -1,0 +1,12 @@
+{
+  "books": ["timing-text.epub"],
+  "before": [
+    "In the reader's settings, choose Merriweather as the font for books, at size 10, and check that Embedded Style is on.",
+    "Check that Sync on Sleep is off, if you use KOReader sync."
+  ],
+  "steps": [
+    {"do": "On the reader, go to Home, choose Browse Files, and open the file \"timing-text.epub\" from the card's main folder. Don't use the recent books on Home. Then leave the reader alone, and plugged in. It will go to sleep and wake up by itself about 40 times.", "until": "start"},
+    {"until": "automatic_done"},
+    {"do": "The reader is awake, with a page of the book on the screen. Press the power button to put it to sleep, the way you normally do. Wait five seconds. Then wake it with the power button, and check that the page looks right. Leave it awake.", "until": "finished"}
+  ]
+}

@@ -112,6 +112,23 @@ class Summary(unittest.TestCase):
         unknown = "first_page_memory book=57 variant=old round=0 result=1 lowest_free=0"  # the reader couldn't measure it
         self.assertNotIn("internal memory", summary.report([unknown]))
 
+    def test_waking_is_compared_and_shows_what_was_read(self):
+        def line(variant, number, us, read, left, crc="a"):
+            return (
+                f"wake page=ordinary kind=timed variant={variant} round={number} ok=1 shown_us={us} font_us={us // 2} "
+                f"files_read={read} postponed={left} read_later=0 layouts=0 at=10 crc={crc}"
+            )
+
+        lines = [line("old", i, 1500000, 4, 0) for i in range(5)] + [line("new", i, 1000000, 1, 3) for i in range(5)]
+        extra = "wake_extra page=ordinary kind=new_date variant=new round=0 ok=1 shown_us=9000000 font_us=1 crc=a"
+        text = summary.report([*lines, extra])
+        self.assertRegex(text, r"deep sleep, ordinary page +output: identical\n +old +1500\.0 ms.*\n +new +1000\.0 ms")
+        self.assertRegex(text, r"Only loading the card's font on waking.*\n +old +750\.0 ms.*\n +new +500\.0 ms")
+        self.assertIn("ordinary page, new: 1 font files read, 3 left on the card, 0 of those needed by the page, "
+                      "0 chapters laid out (5 wakes)", text)
+        self.assertIn(extra, text)
+        self.assertIn("DIFFERENT", summary.report([line("old", 0, 2000, 4, 0), line("new", 0, 2000, 1, 3, "b")]))
+
     def test_a_small_piece_of_code_is_compared(self):
         text = summary.report(
             [f"repeat count=10000 variant=old round={i} us=20000 ok=1" for i in range(7)]

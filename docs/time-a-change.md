@@ -38,8 +38,31 @@ To time only part of the test, add any of these to the same file:
 | `#define BENCH_OPENING 0` | 1 | Leaves out file lookups and opening books |
 | `#define BENCH_CHAPTERS 3` | 2 | How many chapters to lay out and draw. `timing-text.epub` has three |
 | `#define BENCH_PAGE_ROUNDS 5` | 3 | How many times to lay out and draw each one |
+| `#define BENCH_FONT_LOADS 40` | 0 | How many times to unload the built-in reading font and load it again. CrossInk on an X4 Pro or other ESP32-S3 readers only |
+| `#define BENCH_CARD_FONTS 12` | 0 | How many times to load the TTF or OTF reading font from the card, draw a page with it, and unload it. CrossInk on an X4 Pro or other ESP32-S3 readers only, with `timing-text.epub` |
+| `#define BENCH_FIRST_PAGE 5` | 0 | How many times to go from opening a new book to drawing a page of it, with the two books for the opening tests. A TTF or OTF font from the card is unloaded first each time. On an X3 or X4 it uses a built-in font, and works in CrossInk only |
+| `#define BENCH_FIRST_PAGE_BOOKS {{"a.epub", "57"}, {"b.epub", "30"}}` | the two books for the opening tests | Other books for that test, and how many chapters each has. The number only labels the results, so give each book a different one. The books go in the same folder as `BENCH_BOOK`, and the test skips any that are missing |
+| `#define BENCH_FIRST_PAGE_VARIANTS PAGES` | `OPENING` | Which list of versions that test compares |
+| `#define BENCH_REPEAT ...` | nothing | A small piece of code to time by itself, 7 rounds for each `OPENING` version |
+| `#define BENCH_REPEAT_COUNT 100000` | 10000 | How many times to run it in each round |
+| `#define BENCH_SKIP_CSS 0` | 1 | Also reads the book's styles in the opening tests |
+| `#define BENCH_AFTER_OPEN(epub) ...` | nothing | Extra work to time as part of opening a book. `BENCH_OPEN_RESULT(epub)` can be a number that shows whether it worked |
+| `#define BENCH_OPENING_BOOK "a.epub"` | `BENCH_BOOK` | A different first book for the opening tests. Set `BENCH_OPENING_CHAPTERS` too, and `BENCH_SECOND_BOOK` and `BENCH_SECOND_CHAPTERS` for the other one |
+| `#define BENCH_PROFILE 1` | 0 | Also records which code is running, in the first round. X4 Pro and other ESP32-S3 readers only |
 
-For a change to layout, drawing or fonts, use all four as shown. `timing-text.epub` adds a chapter of ordinary text, and the [regular-text experiment](../experiments/2026-12-25-regular-text-first/BenchVariants.h) does this. Don't use `BENCH_OPENING 0` on an X3 or X4, because opening is all they can time.
+For a change to layout, drawing or fonts, use the first four as shown. `timing-text.epub` adds a chapter of ordinary text, and the [regular-text experiment](../experiments/2026-12-25-regular-text-first/BenchVariants.h) does this. On an X3 or X4, use `BENCH_OPENING 0` only with `BENCH_FIRST_PAGE` or `BENCH_REPEAT`. Those readers can't time the rest, so there would be nothing left.
+
+`BENCH_REPEAT` is for code too quick to time once, such as reading a setting. Make sure the compiler can't leave it out:
+
+```cpp
+#define BENCH_REPEAT                                          \
+  {                                                           \
+    const auto& settings = CrossPointSettings::getInstance(); \
+    asm volatile("" : : "r"(&settings) : "memory");           \
+  }
+```
+
+It shows what one piece of code costs, not whether a reader would notice. Time opening or drawing too.
 
 Then check that the "old" choice really behaves like untouched code. The [computer benchmark](../computer/README.md) is the quickest way: `BENCH=0` picks the old code.
 
@@ -61,25 +84,36 @@ python3 tools/device.py run path/to/firmware.bin
 
 It installs the test firmware, copies the right books, tells you what to do on the reader, collects the results, and puts your normal firmware back. Add `--experiment FOLDER` if you have one.
 
+To copy a font as well, add `--fonts FOLDER`. The folder holds one family's TTF or OTF files, and its name becomes the family's name.
+
 The X3 and X4 share one firmware, so the tool asks which one you have. It puts the answer in the run's folder name, the results' file name and the summary.
 
-Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the command that switches back.
+Your normal firmware stays on the reader the whole time. The test goes in the spare slot that updates use, replacing whatever older version was there. If a run stops early, it prints the commands that carry on or switch back:
 
-- **It says test firmware is already installed:** put your normal firmware back first. Otherwise the tool would have nothing to go back to.
+```bash
+python3 tools/device.py resume build/device/RUN    # the firmware and books are on the reader: follow the test and finish the run
+python3 tools/device.py restore build/device/RUN   # only put the normal firmware back
+```
+
+If the reader already says "Timing test finished", add `--collect` to `resume`.
+
+- **The book opens as normal:** open the exact file it names, with Browse Files, from the card's main folder. The recent books on Home may include another copy. If you opened a different book, the tool says so, but not which one.
+- **It says test firmware is already on the reader:** use the command it shows. If it finds no earlier run, it says whether the reader's other slot still holds normal firmware. It never switches slots without the folder of the run that installed the test, so use that run's `restore`, or install your normal firmware the way you usually do.
 - **It can't connect:** some readers are sold with USB locked. Install the firmware yourself, then add `--installed`.
 - **It can't copy the books:** the reader must be on its Home screen. This uses CrossInk's USB file commands, which CrossPoint doesn't have. Otherwise, choose USB Drive on an X4 Pro, or put the card in your computer. The X3 and X4 have no USB Drive.
 
-**Partly tried on a real reader.** Installing the test firmware and switching back worked on an X4 Pro, and took about three minutes. Copying books, following the test and collecting results have only passed checks against a pretend reader. Nothing has been tried on an X3 or X4.
+**Tried on an X4 Pro and an X3.** Whole runs worked: installing, copying the books, following the test, collecting the results and switching back. On an X3, copying 2 MB of books over USB took about five minutes. `resume`, and the messages about a different book or the other slot, have only been tried with a pretend reader. Nothing has been tried on an X4.
 
 ### By hand
 
 If your `BenchVariants.h` sets `BENCH_BOOK`, copy and open that book instead of these.
 
-1. Copy `books/timing-auto.epub` and `books/timing-small.epub` to the SD card, **in the same folder**.
+1. Copy `books/timing-auto.epub` and `books/timing-small.epub` to the SD card's main folder.
 2. Delete `timing-results.txt` from the card if it is there. The test won't start while it exists.
 3. Install the firmware the way you normally do.
-4. Plug in the charger and open **Timing auto**.
-5. Leave the reader alone until it says **Timing test finished**. Until then it shows only "Please wait". The pages it draws go to memory, not to the screen.
+4. Plug in the charger. On Home, choose **Browse Files** and open the file `timing-auto.epub` from the main folder. Don't use the recent books on Home, because one of them may be another copy.
+5. Check that the screen says **Timing test** and **Please wait**. If the book opens as normal, it was a different file, or `timing-results.txt` is still on the card.
+6. Leave the reader alone until it says **Timing test finished**. Until then it shows only "Please wait". The pages it draws go to memory, not to the screen.
 
 The results are in `timing-results.txt` on the card. To watch from a computer as well, run `python3 tools/record.py`, which needs `pip install pyserial`.
 
@@ -92,14 +126,23 @@ python3 tools/summary.py timing-results.txt
 Look in this order:
 
 1. **Did it finish?** The last line says so.
-2. **Is the output identical?** If not, the two versions did different work, so don't compare the times.
+2. **Is the output identical?** If not, the versions did different work, so don't compare the times. If a change is meant to alter the output, compare only the versions listed after "same output".
 3. **What does each line say?** "Same" means under 2% apart. "Unclear" means the runs overlap too much to tell.
 
 | Measurement | What it covers |
 |---|---|
+| Start the SD card | CrossInk only. One sample, from when the reader last started |
+| Load the built-in font | CrossInk only. One sample, from when the reader first needed it |
+| Load the built-in font again | Only if `BENCH_FONT_LOADS` is set. `identical` means the letters have the same sizes and pixels |
+| Read 256 KB | How quickly flash and PSRAM give up data that is not cached |
 | Look for a missing file | One failed file lookup, in the main folder and in the folder that holds book caches |
 | First open | Reading the book's structure with no cache |
 | Reopen | The same, with a cache |
+| First open: internal memory | The least that was free at any moment during a first open |
+| Run the small piece of code | Only if `BENCH_REPEAT` is set. The time for all the repeats together, including the loop |
+| Load the card's font and draw a page | Only if `BENCH_CARD_FONTS` is set. What a wake into a saved page has to do, without the screen refresh. The rows below it are its parts |
+| From opening a new book to its first page | Only if `BENCH_FIRST_PAGE` is set. Opening it, loading the card's font, laying out two pages from the middle of the book, and drawing one. The rows below it are its parts. It leaves out the screen refresh and the reader's menus |
+| From opening a new book to its first page: internal memory | The least that was free at any moment on the way to that page. `result` is the number from `BENCH_OPEN_RESULT` |
 | Unpack a new chapter | Finding and unpacking one chapter |
 | Lay out chapter 1 / 2 / 3 | About 60,000 characters each. Chapter 1 has no bold or italic, chapter 2 changes style every four words, and chapter 3 is ordinary text with a few italic words. Only `timing-text.epub` has chapter 3 as real text |
 | Draw text per page | Preparing letters and drawing the text into memory, without the screen refresh |
@@ -120,6 +163,20 @@ The only real page turns we have timed are in [a log from an early try](../exper
 
 We haven't checked how CrossPoint orders this work.
 
+### Where the time goes
+
+On an ESP32-S3 reader, the results file also has `misses` lines: how often the processor had to wait for code, flash data or PSRAM data. Many `code` misses mean the busy code doesn't fit in the 16 KB code cache. The `machine` line gives the flash mode, which decides how long each of those waits is.
+
+If you set `BENCH_PROFILE` to 1, this lists the busiest functions:
+
+```bash
+python3 tools/profile.py path/to/checkout/.pio/build/x4-pro/firmware.elf timing-results.txt
+```
+
+Use the `firmware.elf` from the same build. The profile covers only the processor core that runs the test.
+
+**Tried on an X4 Pro only.** The code and PSRAM counts look right. The flash data count stayed at 0, so don't use it.
+
 ## 7. Take the test out again
 
 ```bash
@@ -139,7 +196,7 @@ It can also hold `test.json`, which changes what `device.py` asks the person to 
   "books": ["timing-auto.epub", "timing-small.epub"],
   "before": ["In the reader's settings, choose a built-in font."],
   "steps": [
-    {"do": "Open the book \"Timing auto\", then leave the reader alone.", "until": "start"},
+    {"do": "Choose Browse Files and open the file \"timing-auto.epub\" from the card's main folder, not from the recent books. The screen should say \"Timing test\" and \"Please wait.\" Then leave the reader alone.", "until": "start"},
     {"until": "finished"}
   ]
 }

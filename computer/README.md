@@ -6,6 +6,7 @@ These run a checkout's real code on your computer, with the SD card and the scre
 |---|---|---|
 | `open_benchmark` | both | Counts the SD card work needed to open a book |
 | `reader_benchmark` | CrossInk | Times layout, loading saved pages, and drawing |
+| `layout_check` | CrossInk | Lays out three chapters of any EPUB. Prints checksums, text sizes and SD card work |
 
 ## Build
 
@@ -38,6 +39,37 @@ build/crossink/reader_benchmark 15
 - **`15`:** how many rounds to time. The middle one is printed.
 
 If the timing test is installed in the checkout, `BENCH` chooses the code: `BENCH=0` runs the old code, and leaving it out runs the new code.
+
+To compare two builds, keep a copy of each `reader_benchmark` and let `compare.py` take turns running them:
+
+```bash
+python3 tools/compare.py path/to/old/reader_benchmark path/to/new/reader_benchmark
+```
+
+It also runs the old one against itself, which shows how much the times move by chance. Don't build anything else at the same time: that made these times swing by 50%.
+
+## Check a change on your own books
+
+Test books only have the problems someone thought of. `library.py` opens every EPUB in a folder with two builds of `layout_check`, and reports:
+
+- how many books come out the same
+- which text size is most common, against the size chosen
+- how much SD card work a first open takes
+
+```bash
+cmake --build build/crossink -j 4 --target layout_check
+```
+
+```bash
+python3 tools/library.py path/to/old/layout_check path/to/new/layout_check ~/path/to/books --limit 200
+```
+
+- **Your books stay private.** It only reads them, and prints no titles, file names or text. A book that differs gets a number. Add `--name NUMBER` to see its file name.
+- **`--internal`:** behave like an X3 or X4.
+- **`--size 14`:** choose another font size. The font is built-in Bitter.
+- **If the change adds a call after a book is opened,** name it when you configure that build, or the change won't run: `-DAFTER_OPEN="epub->ensureBodyTextScale()"`.
+
+It took 6 seconds for 250 books on an Apple silicon Mac. If every book is the same when you expected a change, check that the new code really ran.
 
 ## Read the results
 

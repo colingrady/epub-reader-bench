@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the test books, or any book of the same shape.
 
-  make_books.py FOLDER                        write the three timing books
+  make_books.py FOLDER                        write the four timing books
   make_books.py OUT.epub CHAPTERS IMAGES      write one plain book, for the computer benchmark
 
 The ready-made books in this folder were made this way. Use those for timing, so
@@ -53,7 +53,7 @@ def prose(style):
 REAL = {"plain": "Plain text", "mixed": "Bold and italic", "ordinary": "Ordinary text"}
 
 
-def write(path, title, chapters, images, real_text=()):
+def write(path, title, chapters, images, real_text=(), css=""):
     rng = random.Random(7)
     names = [f"text/chapter-{i:04}.xhtml" for i in range(chapters)]
     labels = [f"Chapter {i + 1}" for i in range(chapters)]
@@ -71,7 +71,7 @@ def write(path, title, chapters, images, real_text=()):
         )
         for i in range(images):  # not real pictures: they only make the file list longer
             add(f"OEBPS/images/illustration-{i:04}.jpg", rng.randbytes(64), zipfile.ZIP_STORED)
-        add("OEBPS/styles/book.css", "p{text-indent:1em;margin:0}h1{text-align:center}\n" * 20)
+        add("OEBPS/styles/book.css", "p{text-indent:1em;margin:0}h1{text-align:center}\n" * 20 + css)
         for i, name in enumerate(names):
             body = "".join(f"<p>{' '.join(rng.choices(WORDS, k=60))}.</p>\n" for _ in range(40))
             page = PAGE.format(labels[i], body)
@@ -115,6 +115,7 @@ def main():
         write(folder / "timing-auto.epub", "Timing auto", 400, 800, ("plain", "mixed"))
         write(folder / "timing-small.epub", "Timing small", 40, 60)
         write(folder / "timing-text.epub", "Timing text", 3, 0, ("plain", "mixed", "ordinary"))
+        write(folder / "timing-size.epub", "Timing size", 30, 0, ("ordinary",) * 30, "p{font-size:small}\n")
     else:
         sys.exit(__doc__)
 

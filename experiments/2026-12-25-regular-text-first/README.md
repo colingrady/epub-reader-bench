@@ -39,4 +39,4 @@ Use a built-in font. Converted `.cpfont` fonts don't use this cache, and neither
 python3 tools/bench.py install ~/path/to/CrossInk --experiment experiments/2026-12-25-regular-text-first
 ```
 
-Then follow [time a change](../../docs/time-a-change.md) from step 4. Add the same `--experiment` to `device.py`, which reminds you about the font. By hand, copy and open **Timing text** instead.
+Then follow [time a change](../../docs/time-a-change.md) from step 4. Add the same `--experiment` to `device.py`, which reminds you about the font. By hand, copy and open the file `timing-text.epub` instead.

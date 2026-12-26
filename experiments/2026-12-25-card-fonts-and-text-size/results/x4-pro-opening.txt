@@ -1,0 +1,174 @@
+start project=crossink commit=21d86d2d1d device=x4-pro uptime_ms=175447 font=-1760860792 indexing=0 psram_free=5577472 heap_free=169992
+machine cpu_mhz=240 flash_mode=qio flash_mhz=80 internal_free=169992 internal_largest=98292
+card_start variant=any round=0 us=272062
+memory from=flash variant=any round=0 us=9671
+memory from=flash variant=any round=1 us=9729
+memory from=flash variant=any round=2 us=9746
+memory from=flash variant=any round=3 us=9723
+memory from=flash variant=any round=4 us=9745
+memory from=psram variant=any round=0 us=4540
+memory from=psram variant=any round=1 us=4114
+memory from=psram variant=any round=2 us=4114
+memory from=psram variant=any round=3 us=4113
+memory from=psram variant=any round=4 us=4114
+lookup folder=root entries=9 variant=any round=0 us=1136
+lookup folder=root entries=9 variant=any round=1 us=1145
+lookup folder=root entries=9 variant=any round=2 us=1145
+lookup folder=root entries=9 variant=any round=3 us=1145
+lookup folder=root entries=9 variant=any round=4 us=1145
+lookup folder=books entries=15 variant=any round=0 us=2568
+lookup folder=books entries=15 variant=any round=1 us=2575
+lookup folder=books entries=15 variant=any round=2 us=2574
+lookup folder=books entries=15 variant=any round=3 us=2573
+lookup folder=books entries=15 variant=any round=4 us=2576
+first_open book=400 variant=old round=0 us=1202428 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=old round=0 extra_us=3 result=256 lowest_free=151080
+reopen book=400 variant=old round=0 us=57087 ok=1 unpack_us=7689 unpacked=10830
+reopen book=400 variant=old round=0 us=57074 ok=1 unpack_us=7771 unpacked=10830
+reopen book=400 variant=old round=0 us=57053 ok=1 unpack_us=7758 unpacked=10830
+first_open book=400 variant=again round=0 us=1199125 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=again round=0 extra_us=3 result=256 lowest_free=151080
+reopen book=400 variant=again round=0 us=56829 ok=1 unpack_us=7636 unpacked=10830
+reopen book=400 variant=again round=0 us=56833 ok=1 unpack_us=7635 unpacked=10830
+reopen book=400 variant=again round=0 us=56934 ok=1 unpack_us=7623 unpacked=10830
+first_open book=400 variant=size round=0 us=1572757 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=size round=0 extra_us=380771 result=256 lowest_free=151080
+reopen book=400 variant=size round=0 us=61853 ok=1 unpack_us=7629 unpacked=10830
+reopen book=400 variant=size round=0 us=61920 ok=1 unpack_us=7619 unpacked=10830
+reopen book=400 variant=size round=0 us=61887 ok=1 unpack_us=7615 unpacked=10830
+first_open book=400 variant=size round=1 us=1566845 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=size round=1 extra_us=371097 result=256 lowest_free=151080
+reopen book=400 variant=size round=1 us=61998 ok=1 unpack_us=7608 unpacked=10830
+reopen book=400 variant=size round=1 us=62035 ok=1 unpack_us=7629 unpacked=10830
+reopen book=400 variant=size round=1 us=61990 ok=1 unpack_us=7618 unpacked=10830
+first_open book=400 variant=again round=1 us=1198796 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=again round=1 extra_us=2 result=256 lowest_free=151080
+reopen book=400 variant=again round=1 us=57015 ok=1 unpack_us=7653 unpacked=10830
+reopen book=400 variant=again round=1 us=57220 ok=1 unpack_us=7653 unpacked=10830
+reopen book=400 variant=again round=1 us=56986 ok=1 unpack_us=7704 unpacked=10830
+first_open book=400 variant=old round=1 us=1191599 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=old round=1 extra_us=2 result=256 lowest_free=151080
+reopen book=400 variant=old round=1 us=57044 ok=1 unpack_us=7663 unpacked=10830
+reopen book=400 variant=old round=1 us=57057 ok=1 unpack_us=7651 unpacked=10830
+reopen book=400 variant=old round=1 us=57084 ok=1 unpack_us=7656 unpacked=10830
+first_open book=400 variant=size round=2 us=1566035 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=size round=2 extra_us=376716 result=256 lowest_free=151080
+reopen book=400 variant=size round=2 us=61983 ok=1 unpack_us=7646 unpacked=10830
+reopen book=400 variant=size round=2 us=61942 ok=1 unpack_us=7745 unpacked=10830
+reopen book=400 variant=size round=2 us=61947 ok=1 unpack_us=7741 unpacked=10830
+first_open book=400 variant=old round=2 us=1186053 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=old round=2 extra_us=3 result=256 lowest_free=151080
+reopen book=400 variant=old round=2 us=57102 ok=1 unpack_us=7651 unpacked=10830
+reopen book=400 variant=old round=2 us=57057 ok=1 unpack_us=7660 unpacked=10830
+reopen book=400 variant=old round=2 us=57154 ok=1 unpack_us=7656 unpacked=10830
+first_open book=400 variant=again round=2 us=1194805 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=again round=2 extra_us=3 result=256 lowest_free=151080
+reopen book=400 variant=again round=2 us=56995 ok=1 unpack_us=7642 unpacked=10830
+reopen book=400 variant=again round=2 us=57100 ok=1 unpack_us=7662 unpacked=10830
+reopen book=400 variant=again round=2 us=57094 ok=1 unpack_us=7657 unpacked=10830
+first_open book=400 variant=again round=3 us=3210713 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=again round=3 extra_us=2 result=256 lowest_free=151080
+reopen book=400 variant=again round=3 us=57692 ok=1 unpack_us=7681 unpacked=10830
+reopen book=400 variant=again round=3 us=57601 ok=1 unpack_us=7673 unpacked=10830
+reopen book=400 variant=again round=3 us=57634 ok=1 unpack_us=7666 unpacked=10830
+first_open book=400 variant=old round=3 us=1762625 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=old round=3 extra_us=3 result=256 lowest_free=151080
+reopen book=400 variant=old round=3 us=57532 ok=1 unpack_us=7664 unpacked=10830
+reopen book=400 variant=old round=3 us=57545 ok=1 unpack_us=7671 unpacked=10830
+reopen book=400 variant=old round=3 us=57638 ok=1 unpack_us=7659 unpacked=10830
+first_open book=400 variant=size round=3 us=2455676 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=size round=3 extra_us=688079 result=256 lowest_free=151080
+reopen book=400 variant=size round=3 us=62467 ok=1 unpack_us=7677 unpacked=10830
+reopen book=400 variant=size round=3 us=62505 ok=1 unpack_us=7596 unpacked=10830
+reopen book=400 variant=size round=3 us=62485 ok=1 unpack_us=7588 unpacked=10830
+first_open book=400 variant=again round=4 us=1190557 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=again round=4 extra_us=3 result=256 lowest_free=151080
+reopen book=400 variant=again round=4 us=57560 ok=1 unpack_us=7617 unpacked=10830
+reopen book=400 variant=again round=4 us=57511 ok=1 unpack_us=7639 unpacked=10830
+reopen book=400 variant=again round=4 us=57497 ok=1 unpack_us=7631 unpacked=10830
+first_open book=400 variant=size round=4 us=1567289 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=size round=4 extra_us=373252 result=256 lowest_free=151080
+reopen book=400 variant=size round=4 us=62603 ok=1 unpack_us=7598 unpacked=10830
+reopen book=400 variant=size round=4 us=62616 ok=1 unpack_us=7599 unpacked=10830
+reopen book=400 variant=size round=4 us=62687 ok=1 unpack_us=7610 unpacked=10830
+first_open book=400 variant=old round=4 us=1195649 ok=1 chapters=400 crc=f6a56cc4
+open_memory book=400 variant=old round=4 extra_us=3 result=256 lowest_free=151080
+reopen book=400 variant=old round=4 us=57477 ok=1 unpack_us=7763 unpacked=10830
+reopen book=400 variant=old round=4 us=57478 ok=1 unpack_us=7633 unpacked=10830
+reopen book=400 variant=old round=4 us=57543 ok=1 unpack_us=7636 unpacked=10830
+first_open book=30 variant=old round=0 us=411010 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=old round=0 extra_us=3 result=256 lowest_free=151088
+reopen book=30 variant=old round=0 us=25258 ok=1 unpack_us=30035 unpacked=64969
+reopen book=30 variant=old round=0 us=25217 ok=1 unpack_us=29939 unpacked=64969
+reopen book=30 variant=old round=0 us=25339 ok=1 unpack_us=29939 unpacked=64969
+first_open book=30 variant=again round=0 us=412217 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=again round=0 extra_us=2 result=256 lowest_free=151088
+reopen book=30 variant=again round=0 us=25121 ok=1 unpack_us=29954 unpacked=64969
+reopen book=30 variant=again round=0 us=25292 ok=1 unpack_us=29904 unpacked=64969
+reopen book=30 variant=again round=0 us=25103 ok=1 unpack_us=29971 unpacked=64969
+first_open book=30 variant=size round=0 us=1057688 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=size round=0 extra_us=644961 result=228 lowest_free=151088
+reopen book=30 variant=size round=0 us=31367 ok=1 unpack_us=29831 unpacked=64969
+reopen book=30 variant=size round=0 us=31304 ok=1 unpack_us=29902 unpacked=64969
+reopen book=30 variant=size round=0 us=31418 ok=1 unpack_us=29951 unpacked=64969
+first_open book=30 variant=size round=1 us=1049657 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=size round=1 extra_us=637791 result=228 lowest_free=151088
+reopen book=30 variant=size round=1 us=31425 ok=1 unpack_us=29848 unpacked=64969
+reopen book=30 variant=size round=1 us=31314 ok=1 unpack_us=29906 unpacked=64969
+reopen book=30 variant=size round=1 us=31416 ok=1 unpack_us=29878 unpacked=64969
+first_open book=30 variant=again round=1 us=413435 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=again round=1 extra_us=2 result=256 lowest_free=151088
+reopen book=30 variant=again round=1 us=25188 ok=1 unpack_us=29878 unpacked=64969
+reopen book=30 variant=again round=1 us=25183 ok=1 unpack_us=30014 unpacked=64969
+reopen book=30 variant=again round=1 us=25351 ok=1 unpack_us=30027 unpacked=64969
+first_open book=30 variant=old round=1 us=409790 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=old round=1 extra_us=3 result=256 lowest_free=151088
+reopen book=30 variant=old round=1 us=25260 ok=1 unpack_us=30016 unpacked=64969
+reopen book=30 variant=old round=1 us=25185 ok=1 unpack_us=29897 unpacked=64969
+reopen book=30 variant=old round=1 us=25341 ok=1 unpack_us=29940 unpacked=64969
+first_open book=30 variant=size round=2 us=1053293 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=size round=2 extra_us=645527 result=228 lowest_free=151088
+reopen book=30 variant=size round=2 us=31235 ok=1 unpack_us=29986 unpacked=64969
+reopen book=30 variant=size round=2 us=31356 ok=1 unpack_us=29901 unpacked=64969
+reopen book=30 variant=size round=2 us=31373 ok=1 unpack_us=30024 unpacked=64969
+first_open book=30 variant=old round=2 us=414746 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=old round=2 extra_us=3 result=256 lowest_free=151088
+reopen book=30 variant=old round=2 us=25132 ok=1 unpack_us=30062 unpacked=64969
+reopen book=30 variant=old round=2 us=25241 ok=1 unpack_us=29952 unpacked=64969
+reopen book=30 variant=old round=2 us=25198 ok=1 unpack_us=29925 unpacked=64969
+first_open book=30 variant=again round=2 us=412406 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=again round=2 extra_us=2 result=256 lowest_free=151088
+reopen book=30 variant=again round=2 us=25382 ok=1 unpack_us=29903 unpacked=64969
+reopen book=30 variant=again round=2 us=25286 ok=1 unpack_us=30027 unpacked=64969
+reopen book=30 variant=again round=2 us=25356 ok=1 unpack_us=30017 unpacked=64969
+first_open book=30 variant=again round=3 us=410916 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=again round=3 extra_us=3 result=256 lowest_free=151088
+reopen book=30 variant=again round=3 us=25460 ok=1 unpack_us=29979 unpacked=64969
+reopen book=30 variant=again round=3 us=25324 ok=1 unpack_us=29937 unpacked=64969
+reopen book=30 variant=again round=3 us=25356 ok=1 unpack_us=29975 unpacked=64969
+first_open book=30 variant=old round=3 us=416910 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=old round=3 extra_us=2 result=256 lowest_free=151088
+reopen book=30 variant=old round=3 us=25155 ok=1 unpack_us=29986 unpacked=64969
+reopen book=30 variant=old round=3 us=25201 ok=1 unpack_us=29939 unpacked=64969
+reopen book=30 variant=old round=3 us=25269 ok=1 unpack_us=29892 unpacked=64969
+first_open book=30 variant=size round=3 us=1057006 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=size round=3 extra_us=641564 result=228 lowest_free=151088
+reopen book=30 variant=size round=3 us=31564 ok=1 unpack_us=30003 unpacked=64969
+reopen book=30 variant=size round=3 us=31532 ok=1 unpack_us=29879 unpacked=64969
+reopen book=30 variant=size round=3 us=31398 ok=1 unpack_us=29913 unpacked=64969
+first_open book=30 variant=again round=4 us=418910 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=again round=4 extra_us=3 result=256 lowest_free=151088
+reopen book=30 variant=again round=4 us=25270 ok=1 unpack_us=30049 unpacked=64969
+reopen book=30 variant=again round=4 us=25291 ok=1 unpack_us=29924 unpacked=64969
+reopen book=30 variant=again round=4 us=25274 ok=1 unpack_us=30059 unpacked=64969
+first_open book=30 variant=size round=4 us=1057432 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=size round=4 extra_us=644041 result=228 lowest_free=151088
+reopen book=30 variant=size round=4 us=31484 ok=1 unpack_us=29855 unpacked=64969
+reopen book=30 variant=size round=4 us=31500 ok=1 unpack_us=29900 unpacked=64969
+reopen book=30 variant=size round=4 us=31627 ok=1 unpack_us=30046 unpacked=64969
+first_open book=30 variant=old round=4 us=415470 ok=1 chapters=30 crc=03431bd5
+open_memory book=30 variant=old round=4 extra_us=2 result=256 lowest_free=151088
+reopen book=30 variant=old round=4 us=25484 ok=1 unpack_us=29912 unpacked=64969
+reopen book=30 variant=old round=4 us=25324 ok=1 unpack_us=29936 unpacked=64969
+reopen book=30 variant=old round=4 us=25499 ok=1 unpack_us=29969 unpacked=64969
+opening_done uptime_ms=219153

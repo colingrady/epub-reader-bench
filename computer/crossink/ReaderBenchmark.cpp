@@ -170,7 +170,9 @@ int main(int argc, char** argv) {
   GfxRenderer renderer(display);
   renderer.begin();
   renderer.setOrientation(GfxRenderer::Portrait);
+  const auto fontStart = Clock::now();
   ensureScalableBuiltinFamily(renderer, 1);
+  const double fontMs = std::chrono::duration<double, std::milli>(Clock::now() - fontStart).count();
   const int fontId = scalableBuiltinReaderFontId(1, 14);
 
   const std::string path = "/chapter.html";
@@ -248,6 +250,7 @@ int main(int argc, char** argv) {
   const double grayMs = medianMs(rounds, [&] { drawGray(false); });
 
   std::printf("pages=%zu html=%zu bytes/page=%zu\n", offsets.size(), html.size(), bytes.size() / offsets.size());
+  std::printf("fonts    %8.1f us, once\n", fontMs * 1000);
   std::printf("layout   %8.1f us/page\n", layoutMs * 1000 / offsets.size());
   std::printf("load     %8.1f us/page  %.0f storage calls/page\n", loadMs * 1000 / offsets.size(), callsPerPage);
   std::printf("draw bw  %8.1f us/page\n", bwMs * 1000 / pages.size());

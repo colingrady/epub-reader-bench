@@ -1,0 +1,79 @@
+diff --git a/lib/ScalableFont/HalScalableFont.cpp b/lib/ScalableFont/HalScalableFont.cpp
+index 5ddcda36c..d9d3c73e9 100644
+--- a/lib/ScalableFont/HalScalableFont.cpp
++++ b/lib/ScalableFont/HalScalableFont.cpp
+@@ -448,8 +448,14 @@ bool HalScalableFont::openMemory(const uint8_t* bytes, size_t size) {
+   return openMemory(bytes, size, options);
+ }
+ 
+-bool HalScalableFont::openMemory(const uint8_t* bytes, size_t size,
+-                                 const freeink::font::FtFont::RenderOptions& options) {
++bool HalScalableFont::openBuiltin(const uint8_t* bytes, const size_t size, const uint32_t identity) {
++  if (!inspectMemory(bytes, size)) return false;
++  freeink::font::FtFont::RenderOptions options;
++  options.hinting = freeink::font::FtFont::HintingMode::Auto;
++  return openSource(bytes, size, false, options, identity ^ AdapterRevision);
++}
++
++bool HalScalableFont::inspectMemory(const uint8_t* bytes, const size_t size) {
+   lastLoadError_ = FontLoadError::Unsupported;
+   if (!bytes || truetype::inspect(size, [&](size_t offset, uint8_t* dest, size_t count) {
+                   std::memcpy(dest, bytes + offset, count);
+@@ -459,6 +465,12 @@ bool HalScalableFont::openMemory(const uint8_t* bytes, size_t size,
+     return false;
+   }
+   fontDataFailure_ = false;
++  return true;
++}
++
++bool HalScalableFont::openMemory(const uint8_t* bytes, size_t size,
++                                 const freeink::font::FtFont::RenderOptions& options) {
++  if (!inspectMemory(bytes, size)) return false;
+   const auto summary = summarizeFontBytes(bytes, size);
+   integrityChecksum_ = summary.checksum;
+   integrityMismatch_ = summary.integrityMismatch;
+diff --git a/lib/ScalableFont/HalScalableFont.h b/lib/ScalableFont/HalScalableFont.h
+index b0d0d1429..5c296e378 100644
+--- a/lib/ScalableFont/HalScalableFont.h
++++ b/lib/ScalableFont/HalScalableFont.h
+@@ -67,6 +67,9 @@ class HalScalableFont {
+   HalScalableFont& operator=(const HalScalableFont&) = delete;
+   bool openMemory(const uint8_t* bytes, size_t size);
+   bool openMemory(const uint8_t* bytes, size_t size, const freeink::font::FtFont::RenderOptions& options);
++  // For a font compiled into the firmware. `identity` was worked out when the
++  // firmware was built, so loading does not have to read and hash every byte.
++  bool openBuiltin(const uint8_t* bytes, size_t size, uint32_t identity);
+   bool openFile(const char* path, size_t remainingBytes = MaxFileBytes);
+   bool openFile(const char* path, size_t remainingBytes, const freeink::font::FtFont::RenderOptions& options,
+                 FileMode mode = FileMode::Auto, size_t pendingFaces = 0);
+@@ -105,6 +108,7 @@ class HalScalableFont {
+     uint8_t cursor = 0;
+     std::unique_ptr<ComplexShaper> shaper;
+   };
++  bool inspectMemory(const uint8_t* bytes, size_t size);
+   static const EpdGlyph* glyph(void* ctx, uint32_t cp);
+   static const uint8_t* bitmap(void* ctx, const EpdGlyph* glyph);
+   static bool covers(void* ctx, uint32_t cp);
+diff --git a/lib/ScalableFont/ScalableBuiltins.cpp b/lib/ScalableFont/ScalableBuiltins.cpp
+index e207f8834..7817857f3 100644
+--- a/lib/ScalableFont/ScalableBuiltins.cpp
++++ b/lib/ScalableFont/ScalableBuiltins.cpp
+@@ -1,5 +1,6 @@
+ #include "ScalableBuiltins.h"
+ #if CROSSINK_SCALABLE_FONTS
++#include <BenchSwitch.h>
+ #include <GfxRenderer.h>
+ #include <Logging.h>
+ 
+@@ -43,7 +44,10 @@ void ensureScalableBuiltinFamily(GfxRenderer& renderer, unsigned family) {
+   for (unsigned style = 0; style < 4; ++style) {
+     unsigned i = family * 4 + style;
+     faces[i].emplace();
+-    if (!faces[i]->openMemory(assets[i], lengths[i])) {
++    // The build already hashed every outline into OutlineFingerprint, which also names saved layouts.
++    const bool opened = bench::on(bench::New) ? faces[i]->openBuiltin(assets[i], lengths[i], OutlineFingerprint + i)
++                                              : faces[i]->openMemory(assets[i], lengths[i]);
++    if (!opened) {
+       ok = false;
+       break;
+     }

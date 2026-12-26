@@ -22,8 +22,17 @@ def load(path):
     return module
 
 
-bench, summary, record, books = (
-    load(ROOT / name) for name in ("tools/bench.py", "tools/summary.py", "tools/record.py", "books/make_books.py")
+bench, summary, record, books, profile, compare, library = (
+    load(ROOT / name)
+    for name in (
+        "tools/bench.py",
+        "tools/summary.py",
+        "tools/record.py",
+        "books/make_books.py",
+        "tools/profile.py",
+        "tools/compare.py",
+        "tools/library.py",
+    )
 )
 
 
@@ -64,8 +73,166 @@ class Summary(unittest.TestCase):
         self.assertIn("FAILED: layout", text)
         self.assertIn("did NOT finish", text)
 
+    def test_a_card_font_line_gives_each_part_and_memory_is_listed(self):
+        def line(variant, load):
+            return (
+                f"card_font text=plain families=1 variant={variant} round=0 ok=1 load_us={load} page_us=20000 "
+                "styles_us=1000 unload_us=2000 crc=a-b"
+            )
+
+        memory = "open_memory book=30 variant=size round=0 extra_us=5000 result=228 lowest_free=40960"
+        text = summary.report([line("old", 100000), line("new", 40000), memory])
+        self.assertRegex(text, r"draw a page, plain text, 1 font families in use +output: identical\n +old +120\.0 ms")
+        self.assertRegex(text, r"Only loading it.*\n +old +100\.0 ms.*\n +new +40\.0 ms")
+        self.assertIn("30-chapter book, size: at least 40 KB of internal memory stayed free", text)
+        self.assertIn("result 228", text)
+
+    def test_a_first_page_line_gives_the_whole_wait_and_each_part(self):
+        def line(variant, layout, crc="a"):
+            return (
+                f"first_page book=30 variant={variant} round=0 ok=1 open_us=400000 font_us=600000 "
+                f"layout_us={layout} draw_us=100000 crc={crc}"
+            )
+
+        text = summary.report([line("old", 900000), line("new", 400000)])
+        self.assertRegex(text, r"new 30-chapter book to its first page +output: identical\n +old +2000\.0 ms.*\n +new +1500\.0 ms")
+        self.assertRegex(text, r"Only laying out.*\n +old +900\.0 ms.*\n +new +400\.0 ms")
+        self.assertIn("DIFFERENT", summary.report([line("old", 1), line("new", 1, crc="b")]))
+
+    def test_the_memory_left_on_the_way_to_a_first_page_is_listed(self):
+        lines = [
+            f"first_page_memory book=57 variant={name} round={number} result=1 lowest_free={free * 1024}"
+            for name, number, free in (("old", 0, 70), ("old", 1, 60), ("new", 0, 50))
+        ]
+        text = summary.report(lines)
+        self.assertIn(
+            "From opening a new book to its first page, 57-chapter book, old: at least 60 KB of internal memory stayed "
+            "free, result 1", text)
+        self.assertIn("57-chapter book, new: at least 50 KB", text)
+        unknown = "first_page_memory book=57 variant=old round=0 result=1 lowest_free=0"  # the reader couldn't measure it
+        self.assertNotIn("internal memory", summary.report([unknown]))
+
+    def test_a_small_piece_of_code_is_compared(self):
+        text = summary.report(
+            [f"repeat count=10000 variant=old round={i} us=20000 ok=1" for i in range(7)]
+            + [f"repeat count=10000 variant=new round={i} us=5000 ok=1" for i in range(7)]
+        )
+        self.assertRegex(text, r"small piece of code 10000 times\n +old +20\.0 ms.*\n +new +5\.0 ms +-75\.0% +faster")
+
+    def test_output_is_compared_within_a_round(self):
+        def line(variant, number, crc):
+            return f"layout chapter=1 variant={variant} round={number} us=5000 ok=1 crc={crc}"
+
+        alike = [line("old", 0, "a"), line("new", 0, "a"), line("old", 1, "b"), line("new", 1, "b")]
+        self.assertIn("output: identical", summary.report(alike))
+        self.assertIn("DIFFERENT", summary.report([*alike[:3], line("new", 1, "c")]))
+
+    def test_versions_with_the_same_output_are_named(self):
+        lines = [f"layout chapter=1 variant={name} round=0 us=5000 ok=1 crc={crc}" for name, crc in ("ax", "by", "cy")]
+        text = summary.report(lines)
+        self.assertIn("DIFFERENT", text)
+        self.assertIn("same output: b = c", text)
+
     def test_a_cut_off_line_does_not_stop_the_summary(self):
         self.assertIn("FAILED: reopen", summary.report(self.lines([1000], [900]) + ["reopen book=400 vari"]))
+
+
+    def test_reader_facts_are_reported(self):
+        text = summary.report(
+            [
+                "machine cpu_mhz=240 flash_mode=dio",
+                "memory from=flash variant=any round=0 us=9000",
+                "misses part=draw chapter=1 variant=old round=0 code=5 flash=6 psram=7",
+            ]
+        )
+        self.assertIn("flash_mode=dio", text)
+        self.assertRegex(text, r"from flash\n +any +9\.0 ms")
+
+
+class Library(unittest.TestCase):
+    def result(self, digest, size, words=1000):
+        return library.read(
+            f"work lookups=90 calls=1000 commands=200 written=5\nsizes {size}:{words} 14:20\nlayout pages=9 digest={digest}\n"
+        )
+
+    def test_books_are_counted_by_what_changed(self):
+        text = library.report(
+            {
+                "aaaa": (self.result("1", 10), self.result("1", 10)),
+                "bbbb": (self.result("2", 9), self.result("3", 10)),
+                "cccc": (self.result("4", 9, 50), self.result("4", 9, 50)),
+                "dddd": (self.result("5", 10), None),
+                "eeee": (None, None),
+            },
+            10,
+        )
+        self.assertIn("5 books, 3 laid out by both builds", text)
+        self.assertIn("Only the new build failed on 1: dddd", text)
+        self.assertIn("Same pages: 2   Different: 1 ", text)
+        self.assertIn("in the 2 books with enough text", text)
+        self.assertRegex(text, r"\n +9 pt +1 +0\n +10 pt +1 +2\n")
+
+    def test_a_failed_book_is_not_a_result(self):
+        self.assertIsNone(library.read("unreadable\n"))
+
+    def test_no_book_name_is_printed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = pathlib.Path(folder)
+            (folder / "A private title.epub").write_bytes(b"book")
+            program = folder / "layout_check"
+            program.write_text('#!/bin/sh\necho "$1"\necho "sizes 10:900"\necho "layout pages=1 digest=ab"\n')
+            program.chmod(0o755)
+            done = subprocess.run(
+                [sys.executable, ROOT / "tools/library.py", program, program, folder], capture_output=True, text=True
+            )
+            self.assertIn("Same pages: 1 ", done.stdout, done.stderr)
+            self.assertNotIn("private", done.stdout + done.stderr)
+
+
+class Profile(unittest.TestCase):
+    NM = (
+        "42000000 00000020 T draw(int, int)\n"
+        "42000020 00000004 t tiny()\n"
+        "42000024 00000040 W (anonymous namespace)::Cache::find(int)\n"
+        "3c000000 00000040 r table\n"
+    )
+
+    def test_samples_are_given_to_the_right_function(self):
+        lines = [
+            "[9] [INF] [TEST] profile part=draw chapter=1 variant=old samples=100 lost=0",
+            "hot part=draw chapter=1 variant=old at=42000010:50,42000020:20,42000030:10",
+            "hot part=draw chapter=1 variant=old at=50000000:5",
+            "hot part=draw chapter=1 vari",
+        ]
+        text = profile.report(lines, self.NM, 10)
+        self.assertRegex(text, r"50\.0% +draw\n")
+        self.assertRegex(text, r"30\.0% +Cache::find\n")  # it covers most of the 16 bytes that begin in tiny()
+        self.assertRegex(text, r"5\.0% +unknown\n")
+        self.assertRegex(text, r"15\.0% +in places too rarely seen")
+
+    def test_time_with_interrupts_off_is_named(self):
+        lines = ["profile part=layout chapter=1 variant=old samples=10 lost=0", "hot part=layout chapter=1 variant=old at=400559e0:4"]
+        self.assertIn("40.0%  interrupts off", profile.report(lines, self.NM, 10))
+
+    def test_results_without_a_profile_say_so(self):
+        self.assertIn("No profile", profile.report(["finished uptime_ms=1"], self.NM, 10))
+
+
+class Compare(unittest.TestCase):
+    def runs(self, old, again, new, digest="1"):
+        def text(value, tail="1"):
+            return f"pages=2\ndraw bw  {value:8.1f} us/page\nload  4.0 us/page  7 storage calls/page\ndigest pages={tail}\n"
+
+        return {"old": [text(old)], "again": [text(again)], "new": [text(new, digest)]}
+
+    def test_a_gain_is_shown_and_chance_is_not_called_a_gain(self):
+        text = compare.report(self.runs(100, 100.5, 90))
+        self.assertRegex(text, r"draw bw .*-10\.0%\n")
+        self.assertIn("Output: identical", text)
+        self.assertRegex(compare.report(self.runs(100, 94, 92)), r"draw bw .*too small to trust")
+
+    def test_different_output_is_reported(self):
+        self.assertIn("DIFFERENT", compare.report(self.runs(100, 100, 50, digest="2")))
 
 
 class Books(unittest.TestCase):

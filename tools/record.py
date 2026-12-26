@@ -6,6 +6,7 @@ Only result lines are saved, never book titles, paths or network names.
 """
 import contextlib
 import datetime
+import os
 import pathlib
 import re
 import sys
@@ -24,11 +25,15 @@ def find_port():
 def connect(device):
     import serial
 
-    # Clear both lines before opening, or connecting restarts the reader.
-    port = serial.Serial(None, 115200, timeout=0.3)
+    # Opening the port turns DTR and RTS on. RTS on with DTR off restarts the reader,
+    # so RTS has to go off first. pyserial does it the other way round, unless
+    # dsrdtr tells it to leave DTR alone. On Windows it sets both before opening.
+    port = serial.Serial(None, 115200, timeout=0.3, dsrdtr=os.name == "posix")
     port.dtr = port.rts = False
     port.port = device
     port.open()
+    with contextlib.suppress(OSError):  # a pretend port has no such line; a lost reader shows up on the next read
+        port.dtr = False
     return port
 
 

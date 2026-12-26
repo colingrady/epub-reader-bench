@@ -1,0 +1,116 @@
+start project=crossink commit=21d86d2d1d device=x4-pro uptime_ms=220565 font=981149517 indexing=0 psram_free=5678768 heap_free=174064
+machine cpu_mhz=240 flash_mode=qio flash_mhz=80 internal_free=174064 internal_largest=98292
+card_start variant=any round=0 us=283518
+memory from=flash variant=any round=0 us=9726
+memory from=flash variant=any round=1 us=9712
+memory from=flash variant=any round=2 us=9745
+memory from=flash variant=any round=3 us=9715
+memory from=flash variant=any round=4 us=9690
+memory from=psram variant=any round=0 us=4535
+memory from=psram variant=any round=1 us=4114
+memory from=psram variant=any round=2 us=4171
+memory from=psram variant=any round=3 us=4113
+memory from=psram variant=any round=4 us=4114
+opening_done uptime_ms=222123
+pages font=-342997862 sd_font=0 card_ttf=1 viewport=466x765
+first_page book=a variant=old round=0 us=3200624 ok=1 open=2092935 size=3 layout=1107686 pages=2 result=256
+first_page book=a variant=size round=0 us=2573840 ok=1 open=1410959 size=406242 layout=756639 pages=2 result=256
+first_page book=a variant=memory round=0 us=2518892 ok=1 open=1420106 size=327925 layout=770861 pages=2 result=256
+first_page book=a variant=fast round=0 us=2500045 ok=1 open=1416338 size=332973 layout=750734 pages=2 result=256
+first_page book=a variant=fast round=1 us=2512532 ok=1 open=1430079 size=331033 layout=751420 pages=2 result=256
+first_page book=a variant=memory round=1 us=2520830 ok=1 open=1429946 size=325997 layout=764887 pages=2 result=256
+first_page book=a variant=size round=1 us=2586904 ok=1 open=1418399 size=407148 layout=761357 pages=2 result=256
+first_page book=a variant=old round=1 us=2547323 ok=1 open=1412448 size=3 layout=1134872 pages=2 result=256
+first_page book=a variant=memory round=2 us=4695804 ok=1 open=2631301 size=686624 layout=1377879 pages=2 result=256
+first_page book=a variant=fast round=2 us=2958946 ok=1 open=1880354 size=329075 layout=749517 pages=2 result=256
+first_page book=a variant=old round=2 us=2432383 ok=1 open=1409373 size=2 layout=1023008 pages=2 result=256
+first_page book=a variant=size round=2 us=2592643 ok=1 open=1426714 size=403817 layout=762112 pages=2 result=256
+first_page book=a variant=size round=3 us=2625808 ok=1 open=1445206 size=408496 layout=772106 pages=2 result=256
+first_page book=a variant=old round=3 us=2428528 ok=1 open=1400579 size=3 layout=1027946 pages=2 result=256
+first_page book=a variant=fast round=3 us=2484550 ok=1 open=1415082 size=324863 layout=744605 pages=2 result=256
+first_page book=a variant=memory round=3 us=2519415 ok=1 open=1424733 size=333274 layout=761408 pages=2 result=256
+first_page book=a variant=old round=4 us=3019431 ok=1 open=1405889 size=3 layout=1613539 pages=2 result=256
+first_page book=a variant=size round=4 us=4271465 ok=1 open=2241122 size=798800 layout=1231543 pages=2 result=256
+first_page book=a variant=memory round=4 us=2528892 ok=1 open=1421326 size=331887 layout=775679 pages=2 result=256
+first_page book=a variant=fast round=4 us=2516121 ok=1 open=1430645 size=324227 layout=761249 pages=2 result=256
+first_page book=s variant=old round=0 us=2411246 ok=1 open=391462 size=3 layout=2019781 pages=2 result=256
+first_page book=s variant=size round=0 us=2118022 ok=1 open=387382 size=536946 layout=1193694 pages=2 result=228
+first_page book=s variant=memory round=0 us=1827470 ok=1 open=385679 size=369321 layout=1072470 pages=2 result=228
+first_page book=s variant=fast round=0 us=1811347 ok=1 open=377726 size=381145 layout=1052476 pages=2 result=228
+first_page book=s variant=fast round=1 us=1802173 ok=1 open=377369 size=371887 layout=1052917 pages=2 result=228
+first_page book=s variant=memory round=1 us=1831637 ok=1 open=389298 size=379201 layout=1063138 pages=2 result=228
+first_page book=s variant=size round=1 us=4551547 ok=1 open=397315 size=2365706 layout=1788526 pages=2 result=228
+first_page book=s variant=old round=1 us=1957428 ok=1 open=522551 size=2 layout=1434875 pages=2 result=256
+first_page book=s variant=memory round=2 us=1824315 ok=1 open=384681 size=367524 layout=1072110 pages=2 result=228
+first_page book=s variant=fast round=2 us=1835218 ok=1 open=392990 size=378082 layout=1064146 pages=2 result=228
+first_page book=s variant=old round=2 us=1841526 ok=1 open=382106 size=3 layout=1459417 pages=2 result=256
+first_page book=s variant=size round=2 us=1987806 ok=1 open=392431 size=526576 layout=1068799 pages=2 result=228
+first_page book=s variant=size round=3 us=2000074 ok=1 open=384949 size=541339 layout=1073786 pages=2 result=228
+first_page book=s variant=old round=3 us=1827722 ok=1 open=384552 size=3 layout=1443167 pages=2 result=256
+first_page book=s variant=fast round=3 us=1816465 ok=1 open=380519 size=372393 layout=1063553 pages=2 result=228
+first_page book=s variant=memory round=3 us=1833933 ok=1 open=389048 size=370536 layout=1074349 pages=2 result=228
+first_page book=s variant=old round=4 us=3880082 ok=1 open=1827110 size=2 layout=2052970 pages=2 result=256
+first_page book=s variant=size round=4 us=2009644 ok=1 open=392534 size=540005 layout=1077105 pages=2 result=228
+first_page book=s variant=memory round=4 us=1814299 ok=1 open=380012 size=378532 layout=1055755 pages=2 result=228
+first_page book=s variant=fast round=4 us=1804985 ok=1 open=381450 size=374775 layout=1048760 pages=2 result=228
+first_page book=. variant=old round=0 us=1717136 ok=1 open=466509 size=2 layout=1250625 pages=1 result=256
+first_page book=. variant=size round=0 us=2163379 ok=1 open=460569 size=1047784 layout=655026 pages=1 result=228
+first_page book=. variant=memory round=0 us=2034345 ok=1 open=466124 size=894766 layout=673455 pages=1 result=228
+first_page book=. variant=fast round=0 us=1815600 ok=1 open=464956 size=895684 layout=454960 pages=1 result=228
+first_page book=. variant=fast round=1 us=1804162 ok=1 open=446396 size=895933 layout=461833 pages=1 result=228
+first_page book=. variant=memory round=1 us=3605203 ok=1 open=460364 size=896913 layout=2247926 pages=1 result=228
+first_page book=. variant=size round=1 us=2726166 ok=1 open=746456 size=1312993 layout=666717 pages=1 result=228
+first_page book=. variant=old round=1 us=1701209 ok=1 open=463245 size=3 layout=1237961 pages=1 result=256
+first_page book=. variant=memory round=2 us=2023961 ok=1 open=469191 size=889411 layout=665359 pages=1 result=228
+first_page book=. variant=fast round=2 us=1806083 ok=1 open=467004 size=882867 layout=456212 pages=1 result=228
+first_page book=. variant=old round=2 us=1716390 ok=1 open=457480 size=2 layout=1258908 pages=1 result=256
+first_page book=. variant=size round=2 us=2183918 ok=1 open=467168 size=1058188 layout=658562 pages=1 result=228
+first_page book=. variant=size round=3 us=2184217 ok=1 open=466189 size=1056923 layout=661105 pages=1 result=228
+first_page book=. variant=old round=3 us=1715196 ok=1 open=467444 size=2 layout=1247750 pages=1 result=256
+first_page book=. variant=fast round=3 us=1823488 ok=1 open=465910 size=890486 layout=467092 pages=1 result=228
+first_page book=. variant=memory round=3 us=4197826 ok=1 open=453364 size=1486437 layout=2258025 pages=1 result=228
+first_page book=. variant=old round=4 us=2513037 ok=1 open=747296 size=3 layout=1765738 pages=1 result=256
+first_page book=. variant=size round=4 us=2172787 ok=1 open=460277 size=1056830 layout=655680 pages=1 result=228
+first_page book=. variant=memory round=4 us=2013068 ok=1 open=446701 size=898159 layout=668208 pages=1 result=228
+first_page book=. variant=fast round=4 us=1820559 ok=1 open=461508 size=889768 layout=469283 pages=1 result=228
+whole_open book=m variant=none round=0 us=2278765 ok=1 open=459172 font=571345 layout=1246823 draw=1425 result=256 crc=e415b746
+whole_open book=m variant=size round=0 us=2390716 ok=1 open=1346581 font=570576 layout=472119 draw=1440 result=228 crc=e415b746
+whole_open book=m variant=size+glyphs round=0 us=2387980 ok=1 open=1355968 font=560199 layout=470374 draw=1439 result=228 crc=e415b746
+whole_open book=m variant=size+glyphs+load round=0 us=2393127 ok=1 open=1361335 font=176288 layout=854061 draw=1443 result=228 crc=e415b746
+whole_open book=m variant=size+glyphs+load round=1 us=2393747 ok=1 open=1367200 font=181936 layout=843173 draw=1438 result=228 crc=e415b746
+whole_open book=m variant=size+glyphs round=1 us=4733223 ok=1 open=2886509 font=560333 layout=1284943 draw=1438 result=228 crc=e415b746
+whole_open book=m variant=size round=1 us=2559747 ok=1 open=1506136 font=573765 layout=478407 draw=1439 result=228 crc=e415b746
+whole_open book=m variant=none round=1 us=2288357 ok=1 open=465462 font=573224 layout=1248227 draw=1444 result=256 crc=e415b746
+whole_open book=m variant=size+glyphs round=2 us=2375312 ok=1 open=1342463 font=557164 layout=474251 draw=1434 result=228 crc=e415b746
+whole_open book=m variant=size+glyphs+load round=2 us=2380731 ok=1 open=1342837 font=175704 layout=860760 draw=1430 result=228 crc=e415b746
+whole_open book=m variant=none round=2 us=2273767 ok=1 open=461431 font=570412 layout=1240502 draw=1422 result=256 crc=e415b746
+whole_open book=m variant=size round=2 us=2394235 ok=1 open=1353241 font=565664 layout=473891 draw=1439 result=228 crc=e415b746
+whole_open book=m variant=size round=3 us=2420273 ok=1 open=1376413 font=571498 layout=470930 draw=1432 result=228 crc=e415b746
+whole_open book=m variant=none round=3 us=2294400 ok=1 open=456606 font=571967 layout=1264408 draw=1419 result=256 crc=e415b746
+whole_open book=m variant=size+glyphs+load round=3 us=2393421 ok=1 open=1355988 font=176314 layout=859680 draw=1439 result=228 crc=e415b746
+whole_open book=m variant=size+glyphs round=3 us=4748988 ok=1 open=2976957 font=564806 layout=1205417 draw=1808 result=228 crc=e415b746
+whole_open book=m variant=none round=4 us=2299874 ok=1 open=470847 font=565333 layout=1262265 draw=1429 result=256 crc=e415b746
+whole_open book=m variant=size round=4 us=2423756 ok=1 open=1370735 font=571986 layout=479592 draw=1443 result=228 crc=e415b746
+whole_open book=m variant=size+glyphs round=4 us=2356945 ok=1 open=1325808 font=561013 layout=468683 draw=1441 result=228 crc=e415b746
+whole_open book=m variant=size+glyphs+load round=4 us=2386303 ok=1 open=1344866 font=181585 layout=858412 draw=1440 result=228 crc=e415b746
+whole_open book=t variant=none round=0 us=3431198 ok=1 open=1435216 font=570983 layout=1255851 draw=169148 result=256 crc=92bf97b0
+whole_open book=t variant=size round=0 us=3467845 ok=1 open=1742268 font=571059 layout=989508 draw=165010 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs round=0 us=3392222 ok=1 open=1765077 font=559560 layout=907099 draw=160486 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs+load round=0 us=3372754 ok=1 open=1739376 font=180634 layout=1296327 draw=156417 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs+load round=1 us=4545331 ok=1 open=1741176 font=177474 layout=2468104 draw=158577 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs round=1 us=3970766 ok=1 open=2366004 font=559549 layout=888423 draw=156790 result=256 crc=92bf97b0
+whole_open book=t variant=size round=1 us=3444997 ok=1 open=1736985 font=567406 layout=975311 draw=165295 result=256 crc=92bf97b0
+whole_open book=t variant=none round=1 us=3370839 ok=1 open=1394760 font=569789 layout=1238162 draw=168128 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs round=2 us=3357116 ok=1 open=1747130 font=557883 layout=898721 draw=153382 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs+load round=2 us=3380877 ok=1 open=1761985 font=178571 layout=1286121 draw=154200 result=256 crc=92bf97b0
+whole_open book=t variant=none round=2 us=3417049 ok=1 open=1436932 font=566104 layout=1250398 draw=163615 result=256 crc=92bf97b0
+whole_open book=t variant=size round=2 us=3469266 ok=1 open=1743845 font=564755 layout=993160 draw=167506 result=256 crc=92bf97b0
+whole_open book=t variant=size round=3 us=3487644 ok=1 open=1758775 font=572856 layout=986568 draw=169445 result=256 crc=92bf97b0
+whole_open book=t variant=none round=3 us=4567746 ok=1 open=1435457 font=572783 layout=2390742 draw=168764 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs+load round=3 us=4074846 ok=1 open=2450940 font=177953 layout=1295595 draw=150358 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs round=3 us=3364952 ok=1 open=1747442 font=557881 layout=899800 draw=159829 result=256 crc=92bf97b0
+whole_open book=t variant=none round=4 us=3401263 ok=1 open=1424989 font=566382 layout=1240950 draw=168942 result=256 crc=92bf97b0
+whole_open book=t variant=size round=4 us=3464763 ok=1 open=1748532 font=572627 layout=973947 draw=169657 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs round=4 us=3382402 ok=1 open=1763811 font=562526 layout=897076 draw=158989 result=256 crc=92bf97b0
+whole_open book=t variant=size+glyphs+load round=4 us=3389519 ok=1 open=1758087 font=176408 layout=1296680 draw=158344 result=256 crc=92bf97b0
+finished uptime_ms=528694

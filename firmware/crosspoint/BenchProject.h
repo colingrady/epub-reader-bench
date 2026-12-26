@@ -31,9 +31,14 @@ inline const char* device() {
 #endif
 }
 inline int indexing() { return -1; }  // CrossPoint has no such setting.
-inline bool load(Epub& epub) { return epub.load(true, true); }
+inline bool load(Epub& epub, const bool skipCss) { return epub.load(true, skipCss); }
+
+inline bool choseCardFont() { return false; }
 
 #if BENCH_PAGES
+inline bool usesCardFont() { return false; }  // not timed in CrossPoint
+inline void loadCardFont(GfxRenderer&) {}
+inline void releaseCardFont(GfxRenderer&) {}
 // Opens the book again under the test's own cache folder, so the layout being read stays untouched.
 inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, const char* cacheDir) {
   auto epub = std::make_shared<Epub>(reading->getPath(), cacheDir);
@@ -44,6 +49,7 @@ inline std::shared_ptr<Epub> pageBook(const std::shared_ptr<Epub>& reading, cons
 inline std::unique_ptr<Section> makeSection(const std::shared_ptr<Epub>& epub, const int spine, GfxRenderer& renderer) {
   return makeUniqueNoThrow<Section>(epub, spine, renderer);
 }
+inline uint32_t fontLoadUs() { return 0; }  // not measured in CrossPoint
 inline auto allocate(const size_t bytes) { return HalMemory::allocatePsram(bytes); }
 inline void clearFontCaches(GfxRenderer& renderer) {
   if (auto* fonts = renderer.getFontCacheManager()) fonts->releaseSdFontCaches();

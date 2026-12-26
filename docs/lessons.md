@@ -19,9 +19,16 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 10. **Use a clean card and an everyday card.** On the everyday card, the same 40-chapter book took 565 ms to open for the first time, against 325 ms on the clean one.
 11. **Keep both test books in one folder.** Our X3 run skipped the small book because it couldn't find it.
 12. **Save only timings.** A reader's normal log includes book titles and file names. `record.py` keeps only the test's own lines.
-13. **Connecting over USB can restart the reader.** Clear the DTR and RTS lines before opening the port, as `record.py` does.
+13. **Connecting over USB can restart the reader.** The chip restarts while RTS is on and DTR is off. Opening the port turns both on, and pyserial then turns DTR off first. Use `record.py`'s `connect`, which turns RTS off first, and don't reopen the port to try again. On an X4 Pro, a tool that reopened it every few seconds looked like firmware stuck in a restart loop.
 
+- **A saved chapter also records how much memory was free.** So the same pages can give a different checksum when something else uses memory, such as the profile. `summary.py` compares versions within a round for this reason.
+- **A computer hides the cost of locks.** One change saved 7% of layout on a Mac and 16% on an X4 Pro.
+- **A `static` variable inside a function takes a lock on every call,** with the compiler used for the X4 Pro. In code that runs often, keep a pointer to it. [Fixing three such habits](../experiments/2026-12-25-fewer-locks-after-merge/README.md) cut layout by 35 to 44%. On an X3, [reading a setting got ten times faster](../experiments/2026-12-26-settings-lock-x3/README.md) and opening a book didn't change, so time what a person waits for as well.
 - **Read flash with esptool's `--no-stub`.** On an X4 Pro, esptool 5.3.1's faster way stalled on some parts of the flash every time. `--no-stub` read the same parts correctly.
+
+- **Name the exact file to open.** We asked for "Timing auto", the book opened as normal and the test never started. It starts only for one file name. We think another copy was opened from the recent books on Home, but haven't confirmed it.
+- **Look at the page you are timing.** We timed a novel's divider page with two words on it, and a font change that saves 0.4 s on a full page seemed to save almost nothing.
+- **Check real books as well.** A change to how a book's text size is chosen passed on 47 mostly small test books. Running 1,025 real ones showed how often it matters: 198 of the 981 with enough text gained the chosen size. It also ruled out a shortcut, because 1,020 of them set an unusual size somewhere.
 
 ## When reporting
 
@@ -59,8 +66,9 @@ A fix for one project may not apply to the other. Look at the code before assumi
 ## Not measured yet
 
 - Anything on a real reader running CrossPoint.
-- Layout and drawing on readers without PSRAM.
+- Layout and drawing of whole chapters on readers without PSRAM. On an X3 we timed only a first page.
 - CrossInk's Incremental indexing, the default on an X4 Pro. The test always lays out a whole chapter.
-- TTF and OTF fonts.
-- The time from tapping a book to seeing its first page.
+- OTF fonts, and TTF fonts other than Merriweather.
+- The full wait from tapping a book to seeing its first page. `BENCH_FIRST_PAGE` times most of it, but not the screen refresh or the reader's menus.
+- A real sleep and wake.
 - Whether faster drawing makes page turns faster, with the screen included.

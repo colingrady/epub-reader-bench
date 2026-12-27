@@ -1,6 +1,6 @@
 # Does the page appear sooner when it is shown before the book opens?
 
-Based on CrossInk `21d86d2d`, with the page-first change. That change hasn't been proposed to CrossInk yet, so the patch holds both the change and the test. Run on an X4 Pro (UC8279 screen) and an X3 on 26 December 2026. The X4 Pro run with a built-in font used the same change on newer CrossInk code (`6a53be94`). **Not run on an X4 yet.**
+Based on CrossInk `21d86d2d`, with the page-first change. The patch holds both the change and the test. Run on an X4 Pro (UC8279 screen) and an X3 on 26 December 2026. The X4 Pro run with a built-in font used the same change on newer CrossInk code (`6a53be94`). **Not run on an X4 yet.**
 
 On waking, CrossInk opens the book, loads its font, draws the page and then refreshes the screen. The change saves a picture of the page when the reader goes to sleep. On waking it shows that picture first, and opens the book after that.
 
@@ -30,6 +30,8 @@ Middle of 6 wakes each, from the firmware starting:
 - **The saved picture matched the book's own page** in 17 of the 18 timed wakes. In the other, on the X3, two columns differed.
 - **Slow wakes:** one of the six `new` wakes took 3.3 s on the X4 Pro with the card font, and one took 2.7 s on the X3.
 - **Waking with the power button** showed the page after about 2,490 ms on the X4 Pro, with either font, and 2,031 ms on the X3 (one try each time). The page looked right, and so did the page turns after it.
+
+CrossInk's [proposal](https://github.com/uxjulia/CrossInk/discussions/1071) has since gained a check that the reading position hasn't changed, and leaves out the X3 and X4. [That version was timed separately](../2026-12-26-page-first-wake-check/README.md).
 
 Full results: [X4 Pro with a card font](results/x4-pro.txt), [X4 Pro with a built-in font](results/x4-pro-built-in-font.txt), [X3](results/x3.txt).
 

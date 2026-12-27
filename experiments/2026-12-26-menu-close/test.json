@@ -1,0 +1,12 @@
+{
+  "books": ["timing-text.epub"],
+  "before": [
+    "Check that Dark Mode is off, and that Text Anti-Aliasing is on in the reader's settings.",
+    "Check that the reader is not set to turn pages by itself."
+  ],
+  "steps": [
+    {"do": "On the reader, go to Home, choose Browse Files, and open the file \"timing-text.epub\" from the card's main folder. Don't use the recent books on Home. Then leave the reader alone, and plugged in. It will open and close its menus by itself for about four minutes.", "until": "start"},
+    {"until": "automatic_done"},
+    {"do": "The menus have stopped moving. Open and close the menu from the top, then the one from the bottom. Check that the page looks right after each. Turn a page forwards and one back. Then open the bottom menu, change the text size, close it, and check that the page shows the new size. Change the size back, then go Home.", "until": "finished"}
+  ]
+}

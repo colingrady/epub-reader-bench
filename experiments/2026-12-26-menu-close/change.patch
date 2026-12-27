@@ -1,0 +1,878 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 27cbb9888..425b4d4a5 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -31,6 +31,7 @@
+ - On touch readers, outline the available targets in the EPUB Footnotes picker so it is clear where to tap (adapted from CrossPoint #4842).
+ - On readers with PSRAM, reopen long EPUB chapters and return to your place sooner after changing fonts or spacing. Text stays in place while page counts update, and the status bars show estimates until pagination finishes.
+ - On dual-core readers with PSRAM, prepare upcoming EPUB chapters in the background while you read.
++- On the X4 Pro, X4 Classic, and EEGO A4, return to an EPUB page sooner when you close a menu. The page is drawn again while the menu is open.
+ - Open and reopen EPUBs faster, especially books with many chapters, images or a long table of contents. On supported displays, loading can start while the boot logo refreshes, and text pages can open with one fewer flash. Returning to Home skips the loading popup for a single new cover.
+ - Start reading TXT files while the remaining pages are counted. TXT and XTC readers prepare sleep covers and update Recents after opening.
+ - When a dictionary lookup misses, automatically look for alternative forms and label the match ([#1038](https://github.com/uxjulia/CrossInk/issues/1038)).
+diff --git a/lib/Memory/MenuTest.h b/lib/Memory/MenuTest.h
+new file mode 100644
+index 000000000..d0cae36d4
+--- /dev/null
++++ b/lib/Memory/MenuTest.h
+@@ -0,0 +1,62 @@
++#pragma once
++// Test firmware only: opens and closes the two reader menus by itself and times each part.
++#include <esp_heap_caps.h>
++#include <esp_timer.h>
++
++#include <atomic>
++#include <cstdint>
++#include <cstring>
++
++namespace menutest {
++enum Do : uint8_t { NOTHING, OPEN_TOP, OPEN_BOTTOM, CLOSE };
++// When each part of opening or closing a menu happened.
++enum Mark : uint8_t { ASKED, READY, SAVED, ENTERED, DRAWING, SENDING, SENT, PREPARING, PREPARED, MARKS };
++
++inline std::atomic<bool> active{false};  // keeps the reader awake
++inline std::atomic<bool> newCode{true};  // false closes a menu the way it was before the change
++inline std::atomic<uint8_t> wanted{NOTHING};
++inline std::atomic<uint32_t> marks[MARKS] = {};
++
++inline uint32_t now() { return static_cast<uint32_t>(esp_timer_get_time()); }
++// Keeps the first time for each part.
++inline void mark(const Mark which) {
++  uint32_t none = 0;
++  if (active.load()) marks[which].compare_exchange_strong(none, now());
++}
++inline bool take(const Do what) {
++  uint8_t expected = what;
++  return active.load() && wanted.compare_exchange_strong(expected, NOTHING);
++}
++
++// Compares what goes to the screen with the last time the page was shown: the
++// text's gray edges (two planes), and the page itself with its status bar.
++struct Compared {
++  std::atomic<int> gray{-1}, page{-1}, firstRow{-1}, lastRow{-1};
++};
++inline Compared compared;
++inline void compare(const uint8_t* lsb, const uint8_t* msb, const uint8_t* page, const size_t bytes, const size_t row) {
++  static uint8_t* last = nullptr;
++  static size_t lastBytes = 0;
++  if (!active.load() || !lsb || !msb || !page) return;
++  if (!last) last = static_cast<uint8_t*>(heap_caps_malloc(bytes * 3, MALLOC_CAP_SPIRAM));
++  if (!last) return;
++  if (lastBytes == bytes) {
++    int gray = 0, different = 0, first = -1, end = -1;
++    for (size_t i = 0; i < bytes; ++i) {
++      gray += (last[i] != lsb[i]) + (last[bytes + i] != msb[i]);
++      if (last[2 * bytes + i] == page[i]) continue;
++      ++different;
++      end = static_cast<int>(i / row);
++      if (first < 0) first = end;
++    }
++    compared.gray.store(gray);
++    compared.page.store(different);
++    compared.firstRow.store(first);
++    compared.lastRow.store(end);
++  }
++  memcpy(last, lsb, bytes);
++  memcpy(last + bytes, msb, bytes);
++  memcpy(last + 2 * bytes, page, bytes);
++  lastBytes = bytes;
++}
++}  // namespace menutest
+diff --git a/lib/hal/HalDisplay.cpp b/lib/hal/HalDisplay.cpp
+index 398add9ef..2842e2545 100644
+--- a/lib/hal/HalDisplay.cpp
++++ b/lib/hal/HalDisplay.cpp
+@@ -1,6 +1,7 @@
+ #include <HalDisplay.h>
+ #include <HalGPIO.h>
+ #include <Logging.h>
++#include <MenuTest.h>
+ #include <PoolBudget.h>
+ #include <XteinkDetect.h>
+ 
+@@ -272,6 +273,7 @@ void HalDisplay::refreshDisplay(HalDisplay::RefreshMode mode, bool turnOffScreen
+ }
+ 
+ void HalDisplay::rejectPlainUiBaseline() {
++  menutest::mark(menutest::SENDING);
+ #if FREEINK_FB_PSRAM && !defined(SIMULATOR)
+   bootLogo = false;
+ #endif
+diff --git a/src/MenuTestSteps.cpp b/src/MenuTestSteps.cpp
+new file mode 100644
+index 000000000..f2bc1bf1e
+--- /dev/null
++++ b/src/MenuTestSteps.cpp
+@@ -0,0 +1,290 @@
++#include "MenuTestSteps.h"
++
++#include <Arduino.h>
++#include <BoardConfig.h>
++#include <HalDisplay.h>
++#include <HalStorage.h>
++#include <Logging.h>
++#include <driver/gpio.h>
++
++#include <cstdarg>
++#include <cstring>
++
++#include "CrossPointSettings.h"
++#include "activities/RenderLock.h"
++
++namespace menutest {
++namespace {
++constexpr uint32_t REST_MS = 2500, HOLD_MS = 2500, QUICK_MS = 100, FIRST_MS = 6000, GIVE_UP_MS = 15000;
++constexpr int WARM_UP = 1, ROUNDS = 5;
++
++// How long the menu has been open when it closes: "read" leaves time to use it, "quick" is right away.
++struct Case {
++  bool top, isNew, quick;
++};
++constexpr Case CASES[] = {{true, false, false}, {true, true, false}, {false, false, false},
++                          {false, true, false}, {true, true, true},  {false, true, true}};
++constexpr int PER_ROUND = sizeof(CASES) / sizeof(CASES[0]);
++constexpr int STEPS = (WARM_UP + ROUNDS) * PER_ROUND;
++const Case& caseAt(const int step) {
++  const int round = step / PER_ROUND, at = step % PER_ROUND;
++  return CASES[round % 2 ? PER_ROUND - 1 - at : at];  // every other round runs backwards
++}
++
++enum class Phase : uint8_t { Off, Page, Opening, Person, Done };
++Phase phase = Phase::Off;
++int step = 0;
++uint32_t since = 0;  // ms, when the current phase began
++std::atomic<uint32_t> pageMs{0};
++std::atomic<int> shownSpine{-1}, shownPage{-1};
++std::atomic<bool> atHome{false};
++
++// The screen holds its BUSY pin during a refresh. Watching it shows when a refresh really ends.
++constexpr int MAX_EDGES = 64;
++struct Edge {
++  uint32_t us;
++  uint8_t level;
++};
++Edge edges[MAX_EDGES];
++std::atomic<int> edgeCount{0};
++std::atomic<bool> watching{false}, restart{false};
++void watchScreen(void*) {
++  int last = -1;
++  const int pin = BoardConfig::ACTIVE.display.busy;
++  while (watching.load()) {
++    if (restart.exchange(false)) {
++      edgeCount.store(0);
++      last = -1;
++    }
++    const int level = gpio_get_level(static_cast<gpio_num_t>(pin));
++    const int n = edgeCount.load();
++    if (level != last && n < MAX_EDGES) {
++      edges[n] = {now(), static_cast<uint8_t>(level)};
++      edgeCount.store(n + 1);
++      last = level;
++    }
++    vTaskDelay(pdMS_TO_TICKS(2));
++  }
++  vTaskDelete(nullptr);
++}
++
++struct Seen {
++  int refreshes = 0;
++  uint32_t start = 0, end = 0, longest = 0;
++  bool ok = false;
++};
++// The last refresh of at least 150 ms, read once the screen has been idle for a while.
++Seen lastRefresh() {
++  Seen seen;
++  const int n = edgeCount.load();
++  if (!n) return seen;
++  const int idle = edges[n - 1].level;
++  for (int i = 0; i + 1 < n; ++i) {
++    const uint32_t length = edges[i + 1].us - edges[i].us;
++    if (edges[i].level == idle || length < 150000) continue;
++    ++seen.refreshes;
++    seen.start = edges[i].us;
++    seen.end = edges[i + 1].us;
++    seen.longest = length > seen.longest ? length : seen.longest;
++  }
++  seen.ok = seen.refreshes > 0 && n < MAX_EDGES;
++  return seen;
++}
++
++void append(const char* text, const size_t length) {
++  RenderLock lock;
++  auto file = Storage.open(RESULTS, O_WRONLY | O_CREAT | O_APPEND);
++  if (!file) {
++    LOG_ERR("TEST", "Could not save a result");
++    return;
++  }
++  file.write(text, length);
++  file.close();
++}
++
++// Results wait in memory, so writing one can't slow down the next menu.
++char kept[4096];
++size_t used = 0;
++void flush() {
++  if (used) append(kept, used);
++  used = 0;
++}
++__attribute__((format(printf, 1, 2))) void record(const char* format, ...) {
++  char line[320];
++  va_list args;
++  va_start(args, format);
++  vsnprintf(line, sizeof(line), format, args);
++  va_end(args);
++  LOG_INF("TEST", "%s", line);
++  const size_t length = strlen(line);
++  if (used + length + 1 > sizeof(kept)) flush();
++  memcpy(kept + used, line, length);
++  used += length;
++  kept[used++] = '\n';
++}
++
++uint32_t after(const Mark which, const uint32_t from) {
++  const uint32_t at = marks[which].load();
++  return at && from && static_cast<int32_t>(at - from) > 0 ? at - from : 0;
++}
++
++void ask(const Do what) {
++  for (auto& at : marks) at.store(0);
++  compared.gray.store(-1);
++  compared.page.store(-1);
++  pageMs.store(0);
++  restart.store(true);
++  while (restart.load()) vTaskDelay(1);
++  since = millis();
++  mark(ASKED);
++  wanted.store(what);
++}
++
++const char* menuName(const Case& c) { return c.top ? "pull_down" : "bottom"; }
++
++const char* variantName(const Case& c) { return c.isNew ? "new" : "old"; }
++
++uint32_t preparedAfter = 0, prepareTook = 0;  // us, for the menu that is about to close
++
++void recordOpen(const Case& c) {
++  const uint32_t asked = marks[ASKED].load();
++  const Seen seen = lastRefresh();
++  const int round = step / PER_ROUND - WARM_UP;
++  preparedAfter = after(PREPARED, marks[SENT].load());
++  prepareTook = after(PREPARED, marks[PREPARING].load());
++  record("menu_opened menu=%s when=%s variant=%s round=%d ok=%d seen_us=%lu prepare_us=%lu prepared_after_us=%lu",
++         menuName(c), c.quick ? "quick" : "read", variantName(c), round, seen.ok && marks[SENT].load(),
++         static_cast<unsigned long>(seen.end - asked), static_cast<unsigned long>(prepareTook),
++         static_cast<unsigned long>(preparedAfter));
++}
++
++void recordClose(const Case& c) {
++  const uint32_t asked = marks[ASKED].load();
++  const Seen seen = lastRefresh();
++  const int round = step / PER_ROUND - WARM_UP;
++  record(
++      "%s menu=%s when=%s variant=%s round=%d ok=%d seen_us=%lu wait_us=%lu draw_us=%lu refresh_us=%lu "
++      "refresh_at_us=%lu refreshes=%d prepared=%d gray_differs=%d page_differs=%d rows=%d..%d",
++      round < 0 ? "menu_extra" : "menu_return", menuName(c), c.quick ? "quick" : "read", variantName(c), round, seen.ok,
++      static_cast<unsigned long>(seen.end - asked), static_cast<unsigned long>(after(DRAWING, asked)),
++      static_cast<unsigned long>(after(SENDING, marks[DRAWING].load())),
++      static_cast<unsigned long>(seen.end - seen.start), static_cast<unsigned long>(seen.start - asked), seen.refreshes,
++      preparedAfter != 0, compared.gray.load(), compared.page.load(), compared.firstRow.load(),
++      compared.lastRow.load());
++}
++
++void enter(const Phase next) {
++  phase = next;
++  since = millis();
++}
++
++void giveUp(const char* where) {
++  record("menu_extra stopped=%s step=%d", where, step);
++  flush();
++  active.store(false);
++  watching.store(false);
++  wanted.store(NOTHING);
++  enter(Phase::Done);
++}
++}  // namespace
++
++void opening(const std::string& path) {
++  if (phase != Phase::Off) return;
++  const std::string_view name(BOOK);
++  const bool ours = path.size() >= name.size() && path.compare(path.size() - name.size(), name.size(), BOOK) == 0;
++  if (!ours || Storage.exists(RESULTS)) {
++    LOG_INF("TEST", "not_started reason=%s", ours ? "results_on_card" : "other_book");
++    return;
++  }
++  watching.store(true);
++  if (BoardConfig::ACTIVE.display.busy < 0 || xTaskCreate(watchScreen, "watch", 2048, nullptr, 5, nullptr) != pdPASS) {
++    watching.store(false);
++    LOG_INF("TEST", "not_started reason=screen");
++    return;
++  }
++  active.store(true);
++  record("start project=crossink test=menu_close steps=%d", STEPS);
++  record("machine screen=%s smoothing=%u dark=%u refresh_every=%d card_font=%d stats=%d", display.getControllerName(),
++         SETTINGS.textAntiAliasing, SETTINGS.screenInverted, SETTINGS.getRefreshFrequency(),
++         SETTINGS.sdFontFamilyName[0] != 0, SETTINGS.shouldTrackReadingStats());
++  enter(Phase::Page);
++}
++
++void pageShown(const int spine, const int page) {
++  if (!active.load()) return;
++  shownSpine.store(spine);
++  shownPage.store(page);
++  pageMs.store(millis());
++}
++
++void home() { atHome.store(true); }
++
++void tick() {
++  const uint32_t t = millis();
++  switch (phase) {
++    case Phase::Off:
++    case Phase::Done:
++      return;
++    case Phase::Page: {
++      // The page is on the screen. Wait, then open a menu.
++      const uint32_t at = pageMs.load();
++      if (!at) {
++        if (t - since > GIVE_UP_MS * 4) giveUp("page");
++        return;
++      }
++      const Case c = step < STEPS ? caseAt(step) : CASES[0];
++      if (t - at < (step == 0 ? FIRST_MS : REST_MS)) return;
++      if (step > 0) {
++        --step;
++        recordClose(caseAt(step));
++        ++step;
++      }
++      if (step == STEPS) {
++        record("automatic_done uptime_ms=%lu spine=%d at=%d", static_cast<unsigned long>(t), shownSpine.load(),
++               shownPage.load());
++        flush();
++        active.store(false);
++        watching.store(false);
++        newCode.store(true);
++        atHome.store(false);
++        enter(Phase::Person);
++        return;
++      }
++      newCode.store(c.isNew);
++      ask(c.top ? OPEN_TOP : OPEN_BOTTOM);
++      enter(Phase::Opening);
++      return;
++    }
++    case Phase::Opening: {
++      const uint32_t sent = marks[SENT].load();
++      if (!sent) {
++        if (t - since > GIVE_UP_MS) giveUp("open");
++        return;
++      }
++      const uint32_t open = (now() - sent) / 1000;
++      const bool quick = caseAt(step).quick;
++      if (!quick && open > HOLD_MS / 2) flush();  // nothing is being timed while the menu rests
++      if (open < (quick ? QUICK_MS : HOLD_MS)) return;
++      recordOpen(caseAt(step));
++      ask(CLOSE);
++      ++step;
++      enter(Phase::Page);
++      return;
++    }
++    case Phase::Person: {
++      // The person tries the menu by hand, then goes Home.
++      static uint32_t saidMs = 0;
++      if (atHome.load()) {
++        record("finished uptime_ms=%lu", static_cast<unsigned long>(t));
++        flush();
++        enter(Phase::Done);
++      } else if (t - saidMs > 3000 && t - since < 600000) {
++        // The computer may connect after a line was sent, so say it again. The card has it once.
++        saidMs = t;
++        LOG_INF("TEST", "automatic_done again");
++      }
++      return;
++    }
++  }
++}
++}  // namespace menutest
+diff --git a/src/MenuTestSteps.h b/src/MenuTestSteps.h
+new file mode 100644
+index 000000000..1603b0b4d
+--- /dev/null
++++ b/src/MenuTestSteps.h
+@@ -0,0 +1,13 @@
++#pragma once
++#include <MenuTest.h>
++
++#include <string>
++
++namespace menutest {
++constexpr char BOOK[] = "timing-text.epub";
++constexpr char RESULTS[] = "/timing-results.txt";
++void opening(const std::string& path);  // the reader opens a book
++void pageShown(int spine, int page);    // the book has drawn its page
++void home();                            // Home has drawn itself
++void tick();                            // main loop
++}  // namespace menutest
+diff --git a/src/activities/Activity.h b/src/activities/Activity.h
+index aa612cf6e..d9ead877e 100644
+--- a/src/activities/Activity.h
++++ b/src/activities/Activity.h
+@@ -99,6 +99,10 @@ class Activity {
+   // A backdrop-only render must not make a paused reader count overlay time as
+   // reading time. Readers clear that transient render timestamp here.
+   virtual void onBackdropRenderedForOverlay() {}
++  // Optional work on the render task with the render lock held, while a
++  // partial-screen overlay is open above this activity. Get the covered screen
++  // ready for the overlay to close, without changing the framebuffer.
++  virtual void prepareForOverlayClose() {}
+   virtual bool allowPowerAsConfirmInReaderMode() const { return false; }
+   virtual bool allowGlobalHomeGesture() const { return true; }
+   // Activities with a modal can keep global gestures from acting behind it.
+diff --git a/src/activities/ActivityManager.cpp b/src/activities/ActivityManager.cpp
+index 7b68ced52..e591127d8 100644
+--- a/src/activities/ActivityManager.cpp
++++ b/src/activities/ActivityManager.cpp
+@@ -1,5 +1,7 @@
+ #include "ActivityManager.h"
+ 
++#include <MenuTest.h>
++
+ #include <utility>
+ 
+ #include "HapticFeedback.h"
+@@ -168,6 +170,7 @@ FrontlightPanelContext buildFrontlightPanelContext(Activity& activity, GfxRender
+ bool openFrontlightPanel(Activity& activity, GfxRenderer& renderer, MappedInputManager& mappedInput,
+                          const FrontlightDrawerState* restoredState = nullptr) {
+   FrontlightPanelContext context = buildFrontlightPanelContext(activity, renderer, mappedInput);
++  menutest::mark(menutest::READY);
+   // An unavailable/missing reader book must not fall back to light controls on
+   // a device without a frontlight.
+   if (!Frontlight.present() && !context.showReaderDetails) return false;
+@@ -178,6 +181,7 @@ bool openFrontlightPanel(Activity& activity, GfxRenderer& renderer, MappedInputM
+     return false;
+   }
+   activity.onFrontlightPanelOpened();
++  menutest::mark(menutest::SAVED);
+   activity.startActivityForResult(std::move(panel), [&activity](const ActivityResult& result) {
+     const auto* panelResult = std::get_if<FrontlightPanelResult>(&result.data);
+     if (panelResult) activity.handleFrontlightPanelResult(*panelResult);
+@@ -518,6 +522,12 @@ void ActivityManager::renderTaskTrampoline(void* param) {
+ void ActivityManager::runIdleRender() {
+   if (!currentActivity || enteringActivity || !canUpdateBackdropInPlace()) return;
+   HalPowerManager::Lock powerLock;
++  if (!overlayClosePrepared && currentActivity->requiresFreshBackdrop() && !stackActivities.empty() &&
++      !mappedInput.hasPendingActivity()) {
++    overlayClosePrepared = true;
++    stackActivities.back()->prepareForOverlayClose();
++    return;
++  }
+   currentActivity->renderIdle();
+ }
+ 
+@@ -616,6 +626,15 @@ void ActivityManager::renderTaskLoop() {
+       restoredActivityNeedsRender = false;
+     }
+     TouchRegistry::getInstance().publish();
++    // The overlay is on the display. Use the pause before the next input to get
++    // the screen below it ready.
++    if (lock.ownsLock() && currentActivity) {
++      if (!currentActivity->requiresFreshBackdrop() || stackActivities.empty()) {
++        overlayClosePrepared = false;
++      } else if (!overlayClosePrepared) {
++        notifyRenderTask(IdleRender);
++      }
++    }
+     // Notify any task blocked in requestUpdateAndWait() that the render is done.
+     TaskHandle_t waiter = nullptr;
+     taskENTER_CRITICAL(&renderStateMux);
+@@ -711,9 +730,10 @@ void ActivityManager::loop(const bool isolatedInput) {
+       // Frontlight quick panel: top-edge down-swipe on drawer-layout boards, except
+       // that the open EPUB reader exposes the same action across the whole page.
+       // Pushed, so it returns to whatever was underneath — including mid-book.
+-      const bool lightPanelGesture = currentActivity->usesFullScreenReaderVerticalSwipes()
+-                                         ? mappedInput.wasReaderLightPanelGesture()
+-                                         : mappedInput.wasLightPanelGesture();
++      const bool lightPanelGesture =
++          currentActivity->usesFullScreenReaderVerticalSwipes()
++              ? mappedInput.wasReaderLightPanelGesture() || menutest::take(menutest::OPEN_TOP)
++              : mappedInput.wasLightPanelGesture() || menutest::take(menutest::OPEN_TOP);
+       if (supportsReaderTopDrawer(mappedInput.hasTouchHardware(), Frontlight.present(),
+                                   currentActivity->isReaderActivity()) &&
+           currentActivity->name != "FrontlightPanel" && currentActivity->allowFrontlightPanelGesture() &&
+@@ -1496,7 +1516,9 @@ void ActivityManager::popActivity() {
+   pendingAction = PendingAction::Pop;
+ }
+ 
+-bool ActivityManager::preventAutoSleep() const { return currentActivity && currentActivity->preventAutoSleep(); }
++bool ActivityManager::preventAutoSleep() const {
++  return menutest::active.load() || (currentActivity && currentActivity->preventAutoSleep());
++}
+ 
+ bool ActivityManager::requiresExclusiveStorageLoop() const {
+   return currentActivity && currentActivity->requiresExclusiveStorageLoop();
+diff --git a/src/activities/ActivityManager.h b/src/activities/ActivityManager.h
+index 868e890b8..60993c26e 100644
+--- a/src/activities/ActivityManager.h
++++ b/src/activities/ActivityManager.h
+@@ -144,6 +144,8 @@ class ActivityManager {
+   bool hasReaderRenderStack = false;
+   enum RenderWork : uint8_t { FullRender = 1, IdleRender = 2, IdleChapter = 4 };
+   std::atomic<uint8_t> queuedRenderWork{0};
++  // Guarded by RenderLock: the screen below the open overlay had its chance to prepare.
++  bool overlayClosePrepared = false;
+   void notifyRenderTask(RenderWork work);
+   // Guarded by RenderLock. Entry may explicitly render a ready loading screen
+   // with requestUpdateAndWait(), but stale/asynchronous notifications must wait.
+diff --git a/src/activities/home/HomeActivity.cpp b/src/activities/home/HomeActivity.cpp
+index f85ef446f..e663028f1 100644
+--- a/src/activities/home/HomeActivity.cpp
++++ b/src/activities/home/HomeActivity.cpp
+@@ -39,6 +39,7 @@
+ #include "GlobalActions.h"
+ #include "HapticFeedback.h"
+ #include "MappedInputManager.h"
++#include "MenuTestSteps.h"
+ #include "RecentBookProgress.h"
+ #include "RecentBooksStore.h"
+ #include "SavedItemsHomeActivity.h"
+@@ -2207,6 +2208,7 @@ bool HomeActivity::handleShortcutAction(const CrossPointSettings::SHORT_PWRBTN a
+ }
+ 
+ void HomeActivity::render(RenderLock&&) {
++  menutest::home();
+   if (quickActionsPopup.processRender(renderer, mappedInput)) {
+     return;
+   }
+diff --git a/src/activities/reader/DeferredGrayscale.h b/src/activities/reader/DeferredGrayscale.h
+index 6284941ef..17539b014 100644
+--- a/src/activities/reader/DeferredGrayscale.h
++++ b/src/activities/reader/DeferredGrayscale.h
+@@ -1,7 +1,9 @@
+ #pragma once
++
+ #include <GfxRenderer.h>
+ #include <Logging.h>
+ #include <Memory.h>
++#include <MenuTest.h>
+ 
+ namespace ReaderUtils {
+ // Lazy PSRAM storage, reused for page turns and released with its reader.
+@@ -96,6 +98,7 @@ bool displayDeferredGrayscale(GfxRenderer& renderer, int& pagesUntilFullRefresh,
+   renderer.setRenderMode(GfxRenderer::BW);
+   if (!combined) renderer.waitRefreshComplete();
+   if (ok) {
++    menutest::compare(lsb.get(), msb.get(), renderer.getFrameBuffer(), planes.bytes, renderer.getDisplayWidthBytes());
+     renderer.copyGrayscalePlanes(lsb.get(), msb.get());
+     if (present)
+       present(presentContext);
+diff --git a/src/activities/reader/EpubReaderActivity.cpp b/src/activities/reader/EpubReaderActivity.cpp
+index 67c8a36c7..72667f236 100644
+--- a/src/activities/reader/EpubReaderActivity.cpp
++++ b/src/activities/reader/EpubReaderActivity.cpp
+@@ -8,6 +8,8 @@
+ #include <BookKey.h>
+ #include <ComplexShaper.h>
+ 
++#include "MenuTestSteps.h"
++
+ #if !CROSSINK_SCALABLE_FONTS
+ #include <DropCapStrikeCache.h>
+ #endif
+@@ -3231,6 +3233,7 @@ void EpubReaderActivity::openReaderMenu() {
+       },
+       this);
+ #endif
++  menutest::mark(menutest::READY);
+   startActivityForResult(std::move(menuActivity), [this, beforeMenu, beforeOrientation,
+                                                    reflowPaused =
+                                                        relayoutWindowActive.load()](const ActivityResult& result) {
+@@ -4399,7 +4402,8 @@ void EpubReaderActivity::loop() {
+   }
+ 
+   // Enter reader menu activity.
+-  if (!endOfBookMenuOpen && (confirmReleased || ReaderUtils::isTouchMenuGesture(mappedInput))) {
++  if (!endOfBookMenuOpen &&
++      (menutest::take(menutest::OPEN_BOTTOM) || confirmReleased || ReaderUtils::isTouchMenuGesture(mappedInput))) {
+     if (confirmReleased ? mappedInput.isCapacitiveFrontEdge(MappedInputManager::Button::Confirm, true)
+                         : ReaderUtils::isTouchMenuGesture(mappedInput)) {
+       haptic_feedback::touch(!confirmReleased && mappedInput.wasReaderMenuHold());
+@@ -7594,13 +7598,15 @@ void EpubReaderActivity::pageTurn(RenderLock& lock, bool isForwardTurn, const ch
+ 
+ // TODO: Failure handling
+ void EpubReaderActivity::render(RenderLock&& lock) {
++  menutest::mark(menutest::DRAWING);
+ #if CROSSINK_EPUB_PRERENDER
+ #if FREEINK_DEVICE_METALIO_EINK4_PLUS
+   idlePrerender.reset();
+   if (!prerenderTurnDirection || !section) textHistory.clear();
+ #endif
+   // Drop speculative data before a relayout, chapter change or other redraw.
+-  if (!prerenderTurnDirection || !section) {
++  const bool coveredPageReady = std::exchange(preparedCoveredPage, false);
++  if ((!prerenderTurnDirection && !coveredPageReady) || !section) {
+     preparedPageData.reset();
+     preparedTextPage.reset();
+   }
+@@ -8585,8 +8591,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
+     std::unique_ptr<Page> p;
+ #if CROSSINK_EPUB_PRERENDER
+     // The page model is useful even on a cleanup turn that needs fresh pixels.
+-    if (prerenderTurnDirection && !activeFootnotePreview && !section->isBuilding() && !section->isPartial() &&
+-        preparedTextPage &&
++    if (preparedTextPage && !activeFootnotePreview && !section->isBuilding() && !section->isPartial() &&
+         *preparedTextPage == prerenderKey(section->currentPage, renderFontId, layout.marginTop, layout.marginLeft)) {
+       p = std::move(preparedPageData);
+     }
+@@ -8667,6 +8672,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
+     lastPresentedPage = section->currentPage;
+     lastRelayoutEmbeddedStyle = SETTINGS.embeddedStyle;
+     lastPresentedFittedSpacing = fittedSpacing;
++    menutest::pageShown(currentSpineIndex, section->currentPage);
+ #if CROSSINK_SCALABLE_FONTS
+     if (!activeFootnotePreview) {
+       idleTtfSection = section.get();
+@@ -9926,13 +9932,15 @@ EpubReaderActivity::PrerenderKey EpubReaderActivity::prerenderKey(const int page
+           top,
+           left,
+           section->layoutSignature(),
++          sdFontSystem.scalableRenderOptionsGeneration(),
+           static_cast<uint8_t>(renderer.getOrientation()),
+-          SETTINGS.textDarkness};
++          SETTINGS.textDarkness,
++          SETTINGS.twoToneTextAA};
+ }
+ 
+ static bool hasPrerenderHeap() { return MemoryBudget::hasHeap(MemoryBudget::snapshot(), 60000, 24 * 1024); }
+ 
+-void EpubReaderActivity::prerenderAdjacentPage(const int target, const int fontId, const int top, const int left) {
++void EpubReaderActivity::prerenderTextPage(const int target, const int fontId, const int top, const int left) {
+   // Read only the atomic queue summary from the display task, not main-loop input state.
+   if (pendingManualPageTurns.hasPending() || !hasPrerenderHeap()) return;
+   const size_t bytes = renderer.getBufferSize();
+@@ -9975,6 +9983,27 @@ void EpubReaderActivity::prerenderAdjacentPage(const int target, const int fontI
+   }
+   LOG_DBG("ERS", "Prerendered text for page %d", target);
+ }
++
++void EpubReaderActivity::prepareForOverlayClose() {
++  if (!menutest::newCode.load()) return;
++  menutest::mark(menutest::PREPARING);
++  // A closing menu presents this page again, so drawing the next one early is
++  // no use yet. The page itself prepares the next one when it returns.
++  if (!epub || !section || section->isBuilding() || section->isPartial() || relayoutWindow || activeFootnotePreview ||
++      !presentedPageUsesGrayscale || pagesUntilFullRefresh <= 1 || lastPresentedSpine != currentSpineIndex ||
++      lastPresentedPage != section->currentPage || !ReaderUtils::readerForegroundBlack() ||
++      renderer.grayPlanesAreAbsolute() || !display.supportsTextPagePrerender()) {
++    return;
++  }
++  const int fontId = activeSectionFontId != 0 ? activeSectionFontId : SETTINGS.getReaderFontId();
++  const ReaderViewportLayout layout = computeReaderViewportLayout(renderer, automaticPageTurnActive);
++  const GfxRenderer::TextDarknessScope darkness(renderer, SETTINGS.textDarkness);
++  preparedPageData.reset();
++  preparedTextPage.reset();
++  prerenderTextPage(section->currentPage, fontId, layout.marginTop, layout.marginLeft);
++  preparedCoveredPage = preparedTextPage.has_value();
++  if (preparedCoveredPage) menutest::mark(menutest::PREPARED);
++}
+ #endif
+ 
+ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fontId, const int orientedMarginTop,
+@@ -10035,7 +10064,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
+                                  (renderer.combinesGrayscaleBase() || renderer.supportsDeferredGrayscaleBase()) &&
+                                  display.supportsTextPagePrerender();
+   const bool forwardHit =
+-      prerenderEligible && pagesUntilFullRefresh > 1 && turnDirection && prerenderBw && preparedTextPage &&
++      prerenderEligible && pagesUntilFullRefresh > 1 && prerenderBw && preparedTextPage &&
+       deferredGrayscalePlanes.lsb && deferredGrayscalePlanes.msb && prerenderBwBytes == renderer.getBufferSize() &&
+       deferredGrayscalePlanes.bytes == prerenderBwBytes &&
+       *preparedTextPage == prerenderKey(section->currentPage, fontId, orientedMarginTop, orientedMarginLeft);
+@@ -10479,7 +10508,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
+     void run() {
+       ran = true;
+       currentFonts.reset();
+-      reader.prerenderAdjacentPage(target, fontId, top, left);
++      reader.prerenderTextPage(target, fontId, top, left);
+     }
+   } next{*this,  pageRenderScope,   section ? section->currentPage + (turnDirection == -1 ? -1 : 1) : -1,
+          fontId, orientedMarginTop, orientedMarginLeft};
+@@ -11054,7 +11083,7 @@ void EpubReaderActivity::renderIdle() {
+                                 target->top, target->left))
+       return;
+     const GfxRenderer::TextDarknessScope darkness(renderer, SETTINGS.textDarkness);
+-    prerenderAdjacentPage(target->page, target->fontId, target->top, target->left);
++    prerenderTextPage(target->page, target->fontId, target->top, target->left);
+     return;
+   }
+ #endif
+diff --git a/src/activities/reader/EpubReaderActivity.h b/src/activities/reader/EpubReaderActivity.h
+index 4d46503bd..fa0bf04fe 100644
+--- a/src/activities/reader/EpubReaderActivity.h
++++ b/src/activities/reader/EpubReaderActivity.h
+@@ -149,12 +149,13 @@ class EpubReaderActivity final : public Activity {
+ #if CROSSINK_EPUB_PRERENDER
+   struct PrerenderKey {
+     int spine, page, pageCount, fontId, top, left;
+-    uint32_t layout;
+-    uint8_t orientation, darkness;
++    uint32_t layout, ttfRendering;
++    uint8_t orientation, darkness, twoTone;
+     bool operator==(const PrerenderKey&) const = default;
+   };
+   PrerenderKey prerenderKey(int page, int fontId, int top, int left) const;
+-  void prerenderAdjacentPage(int target, int fontId, int top, int left);
++  void prerenderTextPage(int target, int fontId, int top, int left);
++  void prepareForOverlayClose() override;
+   HeapByteBuffer prerenderBw;
+   size_t prerenderBwBytes = 0;
+   std::optional<PrerenderKey> preparedTextPage;
+@@ -165,6 +166,8 @@ class EpubReaderActivity final : public Activity {
+   bool idlePrerenderFontsReady = false;
+   ReaderUtils::TextPageHistory<PrerenderKey> textHistory;
+ #endif
++  // The prepared page is the one an open menu covers, not the next one.
++  bool preparedCoveredPage = false;
+ #endif
+   // The on-disk settings record also carries the dictionary family. Keeping it
+   // out of the long-lived reader object matters on the C3: this activity is
+diff --git a/src/activities/reader/EpubReaderDrawerActivity.cpp b/src/activities/reader/EpubReaderDrawerActivity.cpp
+index 0025f4731..404c48594 100644
+--- a/src/activities/reader/EpubReaderDrawerActivity.cpp
++++ b/src/activities/reader/EpubReaderDrawerActivity.cpp
+@@ -10,6 +10,7 @@
+ #include <Logging.h>
+ #include <Memory.h>
+ #include <MemoryBudget.h>
++#include <MenuTest.h>
+ #include <SdCardFontSystem.h>
+ 
+ #include <algorithm>
+@@ -528,6 +529,7 @@ void EpubReaderDrawerActivity::onEnter() {
+   }
+   paneRows.reserve(7);
+   discoverDictionaries();
++  menutest::mark(menutest::SAVED);
+   applySharedUiTheme(app, uiTarget);
+   app.on(ACTION_ROW, &EpubReaderDrawerActivity::onRowEvent, this);
+   app.on(ACTION_TAB, &EpubReaderDrawerActivity::onTabEvent, this);
+@@ -544,6 +546,7 @@ void EpubReaderDrawerActivity::onEnter() {
+     LOG_ERR("ERDM", "Touch menu handler table overflowed; a control's action is silently dead");
+   }
+   app.setScreen(&EpubReaderDrawerActivity::drawerScreen, this);
++  menutest::mark(menutest::ENTERED);
+   requestUpdate();
+ }
+ 
+@@ -2954,6 +2957,10 @@ void EpubReaderDrawerActivity::renderIdle() {
+ }
+ 
+ void EpubReaderDrawerActivity::loop() {
++  if (menutest::take(menutest::CLOSE)) {
++    closeAndReturn(true);
++    return;
++  }
+   if (canPrepareLayout()) activityManager.requestIdleRender(false);
+ #if CROSSINK_SCALABLE_FONTS
+   if (ttfResetPopup.handleInput(mappedInput, [this] { requestUpdate(); })) {
+@@ -3183,6 +3190,7 @@ void EpubReaderDrawerActivity::loop() {
+ }
+ 
+ void EpubReaderDrawerActivity::render(RenderLock&&) {
++  menutest::mark(menutest::DRAWING);
+ #if CROSSINK_SCALABLE_FONTS
+   if (ttfResetPopup.processRender(renderer, mappedInput)) return;
+   resolvePublisherBodyFontName();
+@@ -3267,6 +3275,7 @@ void EpubReaderDrawerActivity::render(RenderLock&&) {
+ #endif
+     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+   }
++  menutest::mark(menutest::SENT);
+   // Button menus repaint the sample on every navigation step. A grayscale pass
+   // here would add a second panel refresh and flash the preview each time.
+   if (!CROSSINK_APP_READER_SAMPLE_PREVIEW &&
+diff --git a/src/activities/reader/ReaderActivity.cpp b/src/activities/reader/ReaderActivity.cpp
+index 96d1423eb..7a382350a 100644
+--- a/src/activities/reader/ReaderActivity.cpp
++++ b/src/activities/reader/ReaderActivity.cpp
+@@ -9,6 +9,7 @@
+ #include "CrossPointState.h"
+ #include "Epub.h"
+ #include "EpubReaderActivity.h"
++#include "MenuTestSteps.h"
+ #include "ReaderUtils.h"
+ #include "Txt.h"
+ #include "TxtReaderActivity.h"
+@@ -217,6 +218,7 @@ void ReaderActivity::onEnter() {
+     }
+     onGoToTxtReader(std::move(txt));
+   } else {
++    menutest::opening(initialBookPath);
+     // Prefer one opening notice: Loading for slow cached work, Indexing for rebuilds.
+ #ifdef SIMULATOR
+     const bool usablePsram = ESP.getPsramSize() > 0;
+diff --git a/src/activities/util/FrontlightPanelActivity.cpp b/src/activities/util/FrontlightPanelActivity.cpp
+index d7ac4e361..06e600b0d 100644
+--- a/src/activities/util/FrontlightPanelActivity.cpp
++++ b/src/activities/util/FrontlightPanelActivity.cpp
+@@ -5,6 +5,7 @@
+ #include <GfxRenderer.h>
+ #include <I18n.h>
+ #include <Memory.h>
++#include <MenuTest.h>
+ 
+ #include <algorithm>
+ #include <array>
+@@ -118,6 +119,7 @@ void FrontlightPanelActivity::onEnter() {
+   app.on(ACTION_DISMISS, &FrontlightPanelActivity::onDismissEvent, this);
+   app.setScreen(&FrontlightPanelActivity::panelScreen, this);
+   prepareReaderDetailsLayout();
++  menutest::mark(menutest::ENTERED);
+   requestUpdate();
+ }
+ 
+@@ -323,6 +325,10 @@ bool FrontlightPanelActivity::handleHomeGesture() {
+ }
+ 
+ void FrontlightPanelActivity::loop() {
++  if (menutest::take(menutest::CLOSE)) {
++    close();
++    return;
++  }
+   if (optionPopup.handleInput(mappedInput, [this] { requestUpdate(); })) return;
+ 
+   // A power-button shortcut can change the light globally while this panel is
+@@ -776,6 +782,7 @@ void FrontlightPanelActivity::addStepSlider(UiApp::ScreenType& screen, const fui
+ }
+ 
+ void FrontlightPanelActivity::render(RenderLock&&) {
++  menutest::mark(menutest::DRAWING);
+   // Overlay drop-down: keep the framebuffer content (the reader/menu we opened
+   // over) intact below the panel; only the fitted panel is repainted. No full
+   // clearScreen — same as the theme popups draw over the current frame.
+@@ -796,6 +803,7 @@ void FrontlightPanelActivity::render(RenderLock&&) {
+   }
+ #endif
+   renderer.displayBuffer();
++  menutest::mark(menutest::SENT);
+ }
+ 
+ #ifdef SIMULATOR
+diff --git a/src/main.cpp b/src/main.cpp
+index 0fb375d43..ed3aea654 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -108,6 +108,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
+ #include "HyphenationPackStore.h"
+ #include "KOReaderCredentialStore.h"
+ #include "MappedInputManager.h"
++#include "MenuTestSteps.h"
+ #include "OpdsServerStore.h"
+ #include "RecentBooksStore.h"
+ #include "SdCardFontSystem.h"
+@@ -2428,6 +2429,7 @@ void loop() {
+   // hardware input frame. A shortcut may open an activity that never queries
+   // the originating button, so its one-shot release guard must still expire.
+   mappedInputManager.update();
++  menutest::tick();
+ #ifdef SIMULATOR
+   simulatorHomeKeyInput.update();
+ #endif

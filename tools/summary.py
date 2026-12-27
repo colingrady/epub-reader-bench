@@ -36,6 +36,9 @@ KINDS = {
     "menu_close_wait": ("Only the work before drawing the page, closing the {menu} menu", ("wait_us",)),
     "menu_close_draw": ("Only drawing the page, closing the {menu} menu", ("draw_us",)),
     "menu_close_refresh": ("Only the screen refresh, closing the {menu} menu", ("refresh_us",)),
+    "menu_return_seen": ("Close the {menu} menu, {when}, until the page is back on the screen", ("seen_us",)),
+    "menu_return_before": ("Only the time before the screen refresh, closing the {menu} menu, {when}", ("refresh_at_us",)),
+    "menu_return_refresh": ("Only the screen refresh, closing the {menu} menu, {when}", ("refresh_us",)),
     "page_wake_seen": ("From the firmware starting to the page being on the screen, waking from deep sleep", ("seen_us",)),
     "page_wake_ready": ("From the firmware starting to the book having drawn its own page", ("shown_us",)),
     "page_sleep": ("Going to sleep, until the reader has closed", ("sleep_us",)),
@@ -49,6 +52,7 @@ PARTS = {
     "wake": ("wake", "wake_font"),
     "menu_open": ("menu_open_seen", "menu_open_work", "menu_open_wait", "menu_open_draw", "menu_open_refresh"),
     "menu_close": ("menu_close_seen", "menu_close_wait", "menu_close_draw", "menu_close_refresh"),
+    "menu_return": ("menu_return_seen", "menu_return_before", "menu_return_refresh"),
     "page_wake": ("page_wake_seen", "page_wake_ready"),
     "first_page": ("first_page", "first_page_open", "first_page_font", "first_page_layout", "first_page_draw"),
 }

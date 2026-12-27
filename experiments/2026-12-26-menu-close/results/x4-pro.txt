@@ -1,0 +1,76 @@
+start project=crossink test=menu_close steps=36
+machine screen=UC8279 smoothing=1 dark=0 refresh_every=15 card_font=0 stats=1
+menu_opened menu=pull_down when=read variant=old round=-1 ok=1 seen_us=1663490 prepare_us=0 prepared_after_us=0
+menu_extra menu=pull_down when=read variant=old round=-1 ok=1 seen_us=817503 wait_us=48813 draw_us=123326 refresh_us=458004 refresh_at_us=359499 refreshes=1 prepared=0 gray_differs=-1 page_differs=-1 rows=-1..-1
+menu_opened menu=pull_down when=read variant=new round=-1 ok=1 seen_us=1592496 prepare_us=0 prepared_after_us=0
+menu_extra menu=pull_down when=read variant=new round=-1 ok=1 seen_us=831500 wait_us=48812 draw_us=122682 refresh_us=456001 refresh_at_us=375499 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=old round=-1 ok=1 seen_us=867500 prepare_us=0 prepared_after_us=0
+menu_extra menu=bottom when=read variant=old round=-1 ok=1 seen_us=781501 wait_us=1646 draw_us=117858 refresh_us=458003 refresh_at_us=323498 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=new round=-1 ok=1 seen_us=715955 prepare_us=0 prepared_after_us=0
+menu_extra menu=bottom when=read variant=new round=-1 ok=1 seen_us=803501 wait_us=1638 draw_us=120215 refresh_us=476001 refresh_at_us=327500 refreshes=1 prepared=0 gray_differs=0 page_differs=48 rows=24..56
+menu_opened menu=pull_down when=quick variant=new round=-1 ok=1 seen_us=1665976 prepare_us=0 prepared_after_us=0
+menu_extra menu=pull_down when=quick variant=new round=-1 ok=1 seen_us=839507 wait_us=50702 draw_us=127659 refresh_us=458007 refresh_at_us=381500 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=quick variant=new round=-1 ok=1 seen_us=725675 prepare_us=0 prepared_after_us=0
+menu_extra menu=bottom when=quick variant=new round=-1 ok=1 seen_us=680493 wait_us=61445 draw_us=30574 refresh_us=458001 refresh_at_us=222492 refreshes=1 prepared=0 gray_differs=0 page_differs=93 rows=49..100
+menu_opened menu=bottom when=quick variant=new round=0 ok=1 seen_us=649504 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=quick variant=new round=0 ok=1 seen_us=666493 wait_us=61672 draw_us=16004 refresh_us=458004 refresh_at_us=208489 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=quick variant=new round=0 ok=1 seen_us=1609505 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=quick variant=new round=0 ok=1 seen_us=728502 wait_us=105482 draw_us=15303 refresh_us=476004 refresh_at_us=252498 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=new round=0 ok=1 seen_us=679505 prepare_us=179343 prepared_after_us=179495
+menu_return menu=bottom when=read variant=new round=0 ok=1 seen_us=605500 wait_us=1640 draw_us=15369 refresh_us=458002 refresh_at_us=147498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=old round=0 ok=1 seen_us=679504 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=read variant=old round=0 ok=1 seen_us=789501 wait_us=1637 draw_us=126371 refresh_us=456003 refresh_at_us=333498 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=new round=0 ok=1 seen_us=1599499 prepare_us=178405 prepared_after_us=178546
+menu_return menu=pull_down when=read variant=new round=0 ok=1 seen_us=655501 wait_us=50662 draw_us=15810 refresh_us=458003 refresh_at_us=197498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=old round=0 ok=1 seen_us=1595499 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=read variant=old round=0 ok=1 seen_us=855502 wait_us=48620 draw_us=123822 refresh_us=476004 refresh_at_us=379498 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=old round=1 ok=1 seen_us=1601499 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=read variant=old round=1 ok=1 seen_us=837501 wait_us=50610 draw_us=123272 refresh_us=456003 refresh_at_us=381498 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=new round=1 ok=1 seen_us=1597505 prepare_us=179388 prepared_after_us=179534
+menu_return menu=pull_down when=read variant=new round=1 ok=1 seen_us=651501 wait_us=48478 draw_us=15327 refresh_us=456003 refresh_at_us=195498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=old round=1 ok=1 seen_us=679504 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=read variant=old round=1 ok=1 seen_us=2311511 wait_us=1638 draw_us=125050 refresh_us=494013 refresh_at_us=1817498 refreshes=2 prepared=0 gray_differs=-1 page_differs=-1 rows=-1..-1
+menu_opened menu=bottom when=read variant=new round=1 ok=1 seen_us=679505 prepare_us=175322 prepared_after_us=175475
+menu_return menu=bottom when=read variant=new round=1 ok=1 seen_us=605502 wait_us=1640 draw_us=15376 refresh_us=458004 refresh_at_us=147498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=quick variant=new round=1 ok=1 seen_us=1599499 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=quick variant=new round=1 ok=1 seen_us=708492 wait_us=104957 draw_us=15220 refresh_us=458003 refresh_at_us=250489 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=quick variant=new round=1 ok=1 seen_us=679504 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=quick variant=new round=1 ok=1 seen_us=664494 wait_us=61672 draw_us=15318 refresh_us=456004 refresh_at_us=208490 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=quick variant=new round=2 ok=1 seen_us=649504 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=quick variant=new round=2 ok=1 seen_us=682505 wait_us=59730 draw_us=15290 refresh_us=476011 refresh_at_us=206494 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=quick variant=new round=2 ok=1 seen_us=1567499 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=quick variant=new round=2 ok=1 seen_us=706490 wait_us=102160 draw_us=15436 refresh_us=458004 refresh_at_us=248486 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=new round=2 ok=1 seen_us=679500 prepare_us=178728 prepared_after_us=178880
+menu_return menu=bottom when=read variant=new round=2 ok=1 seen_us=605501 wait_us=1661 draw_us=15360 refresh_us=458003 refresh_at_us=147498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=old round=2 ok=1 seen_us=679504 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=read variant=old round=2 ok=1 seen_us=789501 wait_us=1637 draw_us=124835 refresh_us=458003 refresh_at_us=331498 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=new round=2 ok=1 seen_us=1603505 prepare_us=177981 prepared_after_us=178127
+menu_return menu=pull_down when=read variant=new round=2 ok=1 seen_us=673507 wait_us=50779 draw_us=15263 refresh_us=476009 refresh_at_us=197498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=old round=2 ok=1 seen_us=1597501 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=read variant=old round=2 ok=1 seen_us=835501 wait_us=48721 draw_us=122436 refresh_us=458003 refresh_at_us=377498 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=old round=3 ok=1 seen_us=1599505 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=read variant=old round=3 ok=1 seen_us=839501 wait_us=50847 draw_us=126123 refresh_us=458000 refresh_at_us=381501 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=new round=3 ok=1 seen_us=1597505 prepare_us=177628 prepared_after_us=177769
+menu_return menu=pull_down when=read variant=new round=3 ok=1 seen_us=651501 wait_us=48773 draw_us=15269 refresh_us=456003 refresh_at_us=195498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=old round=3 ok=1 seen_us=679504 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=read variant=old round=3 ok=1 seen_us=809501 wait_us=1636 draw_us=126414 refresh_us=476003 refresh_at_us=333498 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=new round=3 ok=1 seen_us=679504 prepare_us=179261 prepared_after_us=179411
+menu_return menu=bottom when=read variant=new round=3 ok=1 seen_us=605501 wait_us=1649 draw_us=15367 refresh_us=458003 refresh_at_us=147498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=quick variant=new round=3 ok=1 seen_us=1603499 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=quick variant=new round=3 ok=1 seen_us=709491 wait_us=106348 draw_us=15278 refresh_us=456003 refresh_at_us=253488 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=quick variant=new round=3 ok=1 seen_us=679505 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=quick variant=new round=3 ok=1 seen_us=2311512 wait_us=1636 draw_us=125175 refresh_us=494013 refresh_at_us=1817499 refreshes=2 prepared=0 gray_differs=-1 page_differs=-1 rows=-1..-1
+menu_opened menu=bottom when=quick variant=new round=4 ok=1 seen_us=679500 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=quick variant=new round=4 ok=1 seen_us=658489 wait_us=54699 draw_us=15299 refresh_us=458003 refresh_at_us=200486 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=quick variant=new round=4 ok=1 seen_us=1569501 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=quick variant=new round=4 ok=1 seen_us=712490 wait_us=109681 draw_us=15314 refresh_us=456002 refresh_at_us=256488 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=new round=4 ok=1 seen_us=679504 prepare_us=179193 prepared_after_us=179343
+menu_return menu=bottom when=read variant=new round=4 ok=1 seen_us=605501 wait_us=1652 draw_us=16163 refresh_us=456003 refresh_at_us=149498 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=bottom when=read variant=old round=4 ok=1 seen_us=679504 prepare_us=0 prepared_after_us=0
+menu_return menu=bottom when=read variant=old round=4 ok=1 seen_us=807503 wait_us=1636 draw_us=124730 refresh_us=476004 refresh_at_us=331499 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=new round=4 ok=1 seen_us=1599499 prepare_us=178340 prepared_after_us=178481
+menu_return menu=pull_down when=read variant=new round=4 ok=1 seen_us=653502 wait_us=50834 draw_us=15215 refresh_us=456003 refresh_at_us=197499 refreshes=1 prepared=1 gray_differs=0 page_differs=0 rows=-1..-1
+menu_opened menu=pull_down when=read variant=old round=4 ok=1 seen_us=1599505 prepare_us=0 prepared_after_us=0
+menu_return menu=pull_down when=read variant=old round=4 ok=1 seen_us=835501 wait_us=48776 draw_us=125096 refresh_us=456002 refresh_at_us=379499 refreshes=1 prepared=0 gray_differs=0 page_differs=0 rows=-1..-1
+automatic_done uptime_ms=282557 spine=1 at=14
+finished uptime_ms=345994

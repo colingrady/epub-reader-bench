@@ -1,0 +1,651 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 27cbb9888..a71816d96 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -30,6 +30,7 @@
+ - Show the part name next to nested EPUB chapter titles in the Frontlight drawer, and wrap long chapter titles onto two lines when space allows.
+ - On touch readers, outline the available targets in the EPUB Footnotes picker so it is clear where to tap (adapted from CrossPoint #4842).
+ - On readers with PSRAM, reopen long EPUB chapters and return to your place sooner after changing fonts or spacing. Text stays in place while page counts update, and the status bars show estimates until pagination finishes.
++- On readers with PSRAM, show **Indexing** as soon as you open a new EPUB. The book loads while the message appears.
+ - On dual-core readers with PSRAM, prepare upcoming EPUB chapters in the background while you read.
+ - Open and reopen EPUBs faster, especially books with many chapters, images or a long table of contents. On supported displays, loading can start while the boot logo refreshes, and text pages can open with one fewer flash. Returning to Home skips the loading popup for a single new cover.
+ - Start reading TXT files while the remaining pages are counted. TXT and XTC readers prepare sleep covers and update Recents after opening.
+diff --git a/src/OpenTest.cpp b/src/OpenTest.cpp
+new file mode 100644
+index 000000000..409f7145f
+--- /dev/null
++++ b/src/OpenTest.cpp
+@@ -0,0 +1,269 @@
++#include "OpenTest.h"
++
++#include <Arduino.h>
++#include <BoardConfig.h>
++#include <Epub.h>
++#include <HalDisplay.h>
++#include <HalStorage.h>
++#include <Logging.h>
++#include <driver/gpio.h>
++#include <esp_timer.h>
++
++#include <cstdarg>
++#include <cstring>
++
++#include "CrossPointSettings.h"
++#include "activities/Activity.h"
++#include "activities/ActivityManager.h"
++#include "activities/RenderLock.h"
++
++namespace opentest {
++namespace {
++constexpr uint32_t REST_MS = 2500, FIRST_MS = 5000, GIVE_UP_MS = 45000;
++constexpr int WARM_UP = 1, ROUNDS = 5;
++
++struct Case {
++  const char* book;
++  bool isNew;
++};
++constexpr Case CASES[] = {{"/timing-text.epub", false},
++                          {"/timing-text.epub", true},
++                          {"/timing-size.epub", false},
++                          {"/timing-size.epub", true}};
++constexpr int PER_ROUND = sizeof(CASES) / sizeof(CASES[0]);
++constexpr int STEPS = (WARM_UP + ROUNDS) * PER_ROUND;
++const Case& caseAt(const int step) {
++  const int round = step / PER_ROUND, at = step % PER_ROUND;
++  return CASES[round % 2 ? PER_ROUND - 1 - at : at];  // every other round runs backwards
++}
++
++enum class Phase : uint8_t { Off, Reading, AtHome, Opening, Person, Done };
++Phase phase = Phase::Off;
++int step = -1;       // the book that was opened by hand comes before the first step
++uint32_t since = 0;  // ms, when the current phase began
++uint32_t asked = 0;  // us, when the book was asked for
++std::atomic<uint32_t> pageMs{0}, pageUs{0}, homeMs{0};
++std::atomic<int> shownSpine{-1}, shownPage{-1};
++
++uint32_t now() { return static_cast<uint32_t>(esp_timer_get_time()); }
++
++// The screen holds its BUSY pin during a refresh. Watching it shows when a refresh really ends.
++constexpr int MAX_EDGES = 128;
++struct Edge {
++  uint32_t us;
++  uint8_t level;
++};
++Edge edges[MAX_EDGES];
++std::atomic<int> edgeCount{0};
++std::atomic<bool> watching{false}, restart{false};
++void watchScreen(void*) {
++  int last = -1;
++  const int pin = BoardConfig::ACTIVE.display.busy;
++  while (watching.load()) {
++    if (restart.exchange(false)) {
++      edgeCount.store(0);
++      last = -1;
++    }
++    const int level = gpio_get_level(static_cast<gpio_num_t>(pin));
++    const int n = edgeCount.load();
++    if (level != last && n < MAX_EDGES) {
++      edges[n] = {now(), static_cast<uint8_t>(level)};
++      edgeCount.store(n + 1);
++      last = level;
++    }
++    vTaskDelay(pdMS_TO_TICKS(2));
++  }
++  vTaskDelete(nullptr);
++}
++
++void append(const char* text, const size_t length) {
++  RenderLock lock;
++  auto file = Storage.open(RESULTS, O_WRONLY | O_CREAT | O_APPEND);
++  if (!file) {
++    LOG_ERR("TEST", "Could not save a result");
++    return;
++  }
++  file.write(text, length);
++  file.close();
++}
++
++// Results wait in memory, so writing one can't slow down the next menu.
++char kept[4096];
++size_t used = 0;
++void flush() {
++  if (used) append(kept, used);
++  used = 0;
++}
++__attribute__((format(printf, 1, 2))) void record(const char* format, ...) {
++  char line[320];
++  va_list args;
++  va_start(args, format);
++  vsnprintf(line, sizeof(line), format, args);
++  va_end(args);
++  LOG_INF("TEST", "%s", line);
++  const size_t length = strlen(line);
++  if (used + length + 1 > sizeof(kept)) flush();
++  memcpy(kept + used, line, length);
++  used += length;
++  kept[used++] = '\n';
++}
++
++void enter(const Phase next) {
++  phase = next;
++  since = millis();
++}
++
++void watchFromHere() {
++  restart.store(true);
++  while (restart.load()) vTaskDelay(1);
++}
++
++void recordOpen() {
++  const Case& c = caseAt(step);
++  const int n = edgeCount.load(), round = step / PER_ROUND - WARM_UP;
++  const int idle = n ? edges[n - 1].level : 0;
++  // Every refresh of at least 150 ms, as start+length in ms.
++  char list[160] = "";
++  size_t length = 0;
++  int count = 0;
++  uint32_t firstStart = 0, firstEnd = 0, lastEnd = 0;
++  for (int i = 0; i + 1 < n; ++i) {
++    const uint32_t took = edges[i + 1].us - edges[i].us;
++    if (edges[i].level == idle || took < 150000) continue;
++    if (!count++) {
++      firstStart = edges[i].us - asked;
++      firstEnd = edges[i + 1].us - asked;
++    }
++    lastEnd = edges[i + 1].us - asked;
++    if (length < sizeof(list))
++      length +=
++          snprintf(list + length, sizeof(list) - length, "%s%lu+%lu", count > 1 ? "," : "",
++                   static_cast<unsigned long>((edges[i].us - asked) / 1000), static_cast<unsigned long>(took / 1000));
++  }
++  record(
++      "%s book=%s variant=%s round=%d ok=%d first_change_us=%lu message_seen_us=%lu page_seen_us=%lu "
++      "page_drawn_us=%lu refreshes=%d list=%s spine=%d page=%d",
++      round < 0 ? "open_extra" : "open_new", c.book + 1, c.isNew ? "new" : "old", round, count > 0 && n < MAX_EDGES,
++      static_cast<unsigned long>(firstStart), static_cast<unsigned long>(count > 1 ? firstEnd : 0),
++      static_cast<unsigned long>(lastEnd), static_cast<unsigned long>(pageUs.load() - asked), count, list,
++      shownSpine.load(), shownPage.load());
++}
++
++void giveUp(const char* where) {
++  record("open_extra stopped=%s step=%d", where, step);
++  flush();
++  active.store(false);
++  watching.store(false);
++  newCode.store(true);
++  enter(Phase::Done);
++}
++
++// Deletes only what the reader saved for this test book, so that it opens as a new one.
++void forget(const char* book) {
++  RenderLock lock;
++  Epub epub(book, "/.crosspoint");
++  epub.clearCache();
++}
++}  // namespace
++
++void opening(const std::string& path) {
++  if (phase != Phase::Off) return;
++  bool ours = false;
++  for (const auto& c : CASES) ours |= path == c.book;
++  if (!ours || Storage.exists(RESULTS)) {
++    LOG_INF("TEST", "not_started reason=%s", ours ? "results_on_card" : "other_book");
++    return;
++  }
++  for (const auto& c : CASES) {
++    if (Storage.exists(c.book)) continue;
++    LOG_INF("TEST", "not_started reason=missing_book");
++    return;
++  }
++  watching.store(true);
++  if (BoardConfig::ACTIVE.display.busy < 0 || xTaskCreate(watchScreen, "watch", 2048, nullptr, 5, nullptr) != pdPASS) {
++    watching.store(false);
++    LOG_INF("TEST", "not_started reason=screen");
++    return;
++  }
++  active.store(true);
++  record("start project=crossink test=new_book steps=%d", STEPS);
++  record("machine screen=%s smoothing=%u dark=%u refresh_every=%d card_font=%d indexing=%u",
++         display.getControllerName(), SETTINGS.textAntiAliasing, SETTINGS.screenInverted,
++         SETTINGS.getRefreshFrequency(), SETTINGS.sdFontFamilyName[0] != 0, SETTINGS.indexingMethod);
++  enter(Phase::Reading);
++}
++
++void pageShown(const int spine, const int page) {
++  if (!active.load() || pageMs.load()) return;
++  shownSpine.store(spine);
++  shownPage.store(page);
++  pageUs.store(now());
++  pageMs.store(millis());
++}
++
++void home() { homeMs.store(millis()); }
++
++void tick() {
++  const uint32_t t = millis();
++  switch (phase) {
++    case Phase::Off:
++    case Phase::Done:
++      return;
++    case Phase::Opening:
++    case Phase::Reading: {
++      const uint32_t at = pageMs.load();
++      if (!at) {
++        if (t - since > GIVE_UP_MS) giveUp("page");
++        return;
++      }
++      if (t - at < (step < 0 ? FIRST_MS : REST_MS)) return;
++      if (step >= 0) recordOpen();
++      if (++step == STEPS) {
++        record("automatic_done uptime_ms=%lu", static_cast<unsigned long>(t));
++        flush();
++        active.store(false);
++        watching.store(false);
++        newCode.store(true);
++        homeMs.store(0);
++        enter(Phase::Person);
++        return;
++      }
++      homeMs.store(0);
++      activityManager.goHome();
++      enter(Phase::AtHome);
++      return;
++    }
++    case Phase::AtHome: {
++      const uint32_t at = homeMs.load();
++      if (!at) {
++        if (t - since > GIVE_UP_MS) giveUp("home");
++        return;
++      }
++      if (t - at < REST_MS) return;
++      flush();
++      const Case& c = caseAt(step);
++      forget(c.book);
++      newCode.store(c.isNew);
++      pageMs.store(0);
++      watchFromHere();
++      asked = now();
++      activityManager.goToSelectedBook(c.book);
++      enter(Phase::Opening);
++      return;
++    }
++    case Phase::Person: {
++      // The person looks at the page and goes Home.
++      static uint32_t saidMs = 0;
++      if (homeMs.load()) {
++        record("finished uptime_ms=%lu", static_cast<unsigned long>(t));
++        flush();
++        enter(Phase::Done);
++      } else if (t - saidMs > 3000 && t - since < 600000) {
++        saidMs = t;
++        LOG_INF("TEST", "automatic_done again");
++      }
++      return;
++    }
++  }
++}
++}  // namespace opentest
+diff --git a/src/OpenTest.h b/src/OpenTest.h
+new file mode 100644
+index 000000000..fc29f2212
+--- /dev/null
++++ b/src/OpenTest.h
+@@ -0,0 +1,14 @@
++#pragma once
++// Test firmware only: opens new books by itself and times what the screen does.
++#include <atomic>
++#include <string>
++
++namespace opentest {
++constexpr char RESULTS[] = "/timing-results.txt";
++inline std::atomic<bool> active{false};  // keeps the reader awake
++inline std::atomic<bool> newCode{true};  // false shows Indexing the way it was before the change
++void opening(const std::string& path);   // the reader opens a book
++void pageShown(int spine, int page);     // the book has drawn its page
++void home();                             // Home has drawn itself
++void tick();                             // main loop
++}  // namespace opentest
+diff --git a/src/activities/ActivityManager.cpp b/src/activities/ActivityManager.cpp
+index 7b68ced52..c28c1cfb4 100644
+--- a/src/activities/ActivityManager.cpp
++++ b/src/activities/ActivityManager.cpp
+@@ -3,6 +3,7 @@
+ #include <utility>
+ 
+ #include "HapticFeedback.h"
++#include "OpenTest.h"
+ #include "activities/plugins/PluginCatalogActivity.h"
+ 
+ #if CROSSINK_SCALABLE_FONTS
+@@ -1496,7 +1497,9 @@ void ActivityManager::popActivity() {
+   pendingAction = PendingAction::Pop;
+ }
+ 
+-bool ActivityManager::preventAutoSleep() const { return currentActivity && currentActivity->preventAutoSleep(); }
++bool ActivityManager::preventAutoSleep() const {
++  return opentest::active.load() || (currentActivity && currentActivity->preventAutoSleep());
++}
+ 
+ bool ActivityManager::requiresExclusiveStorageLoop() const {
+   return currentActivity && currentActivity->requiresExclusiveStorageLoop();
+diff --git a/src/activities/home/HomeActivity.cpp b/src/activities/home/HomeActivity.cpp
+index f85ef446f..cf340a1d0 100644
+--- a/src/activities/home/HomeActivity.cpp
++++ b/src/activities/home/HomeActivity.cpp
+@@ -39,6 +39,7 @@
+ #include "GlobalActions.h"
+ #include "HapticFeedback.h"
+ #include "MappedInputManager.h"
++#include "OpenTest.h"
+ #include "RecentBookProgress.h"
+ #include "RecentBooksStore.h"
+ #include "SavedItemsHomeActivity.h"
+@@ -2207,6 +2208,7 @@ bool HomeActivity::handleShortcutAction(const CrossPointSettings::SHORT_PWRBTN a
+ }
+ 
+ void HomeActivity::render(RenderLock&&) {
++  opentest::home();
+   if (quickActionsPopup.processRender(renderer, mappedInput)) {
+     return;
+   }
+diff --git a/src/activities/reader/BookLoadingFeedback.cpp b/src/activities/reader/BookLoadingFeedback.cpp
+index 9796933b5..fff955be7 100644
+--- a/src/activities/reader/BookLoadingFeedback.cpp
++++ b/src/activities/reader/BookLoadingFeedback.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include <Arduino.h>
+ #include <GfxRenderer.h>
++#include <HalDisplay.h>
+ #include <I18n.h>
+ 
+ #include "components/UITheme.h"
+@@ -11,6 +12,7 @@ void BookLoadingFeedback::start(const ReaderOpeningNotice mode, const bool resto
+   notice = mode;
+   epubOpeningPath = EpubOpeningPath::Undecided;
+   openingIndexingShown = false;
++  startedInBackground = false;
+   startedAt = millis();
+ }
+ 
+@@ -46,6 +48,25 @@ bool BookLoadingFeedback::showSlowCachedEpubLoading(GfxRenderer& renderer) {
+   return static_cast<uint32_t>(millis() - startedAt) >= SLOW_CACHED_OPEN_MS && showCachedEpubLoading(renderer);
+ }
+ 
++bool BookLoadingFeedback::startIndexing(GfxRenderer& renderer) {
++#if FREEINK_FB_PSRAM && !defined(SIMULATOR)
++  if (!defersFirstOpenWork() || restoredPageVisible || epubOpeningPath != EpubOpeningPath::Undecided ||
++      !renderer.hasFrameBuffer() || !renderer.supportsAsyncRefresh()) {
++    return false;
++  }
++  renderer.clearScreen();
++  GUI.drawPopup(renderer, tr(STR_INDEXING), /*preserveBackdrop=*/false, /*refresh=*/false);
++  if (!display.tryStartBootLogo()) return false;
++  epubOpeningPath = EpubOpeningPath::Indexing;
++  openingIndexingShown = true;
++  startedInBackground = true;
++  return true;
++#else
++  (void)renderer;
++  return false;
++#endif
++}
++
+ bool BookLoadingFeedback::showIndexing(GfxRenderer& renderer) {
+   const bool delayed = defersFirstOpenWork();
+   const bool openingEpub = notice == ReaderOpeningNotice::IndexingOnly || delayed;
+diff --git a/src/activities/reader/BookLoadingFeedback.h b/src/activities/reader/BookLoadingFeedback.h
+index bafdaef79..c4dbb0896 100644
+--- a/src/activities/reader/BookLoadingFeedback.h
++++ b/src/activities/reader/BookLoadingFeedback.h
+@@ -15,6 +15,7 @@ class BookLoadingFeedback {
+   EpubOpeningPath epubOpeningPath = EpubOpeningPath::Undecided;
+   bool openingIndexingShown = false;
+   bool restoredPageVisible = false;
++  bool startedInBackground = false;
+ 
+  public:
+   void start(ReaderOpeningNotice mode = ReaderOpeningNotice::Delayed, bool restoredPage = false);
+@@ -22,9 +23,16 @@ class BookLoadingFeedback {
+   bool showIfPending(GfxRenderer& renderer);
+   bool showCachedEpubLoading(GfxRenderer& renderer);
+   bool showSlowCachedEpubLoading(GfxRenderer& renderer);
++  // Shows Indexing at once on readers that can load the book during the
++  // refresh. False means nothing was shown.
++  bool startIndexing(GfxRenderer& renderer);
+   bool showIndexing(GfxRenderer& renderer);
+   bool defersFirstOpenWork() const { return notice == ReaderOpeningNotice::DelayedIndexing; }
+-  bool isQuietEpubEntry() const { return defersFirstOpenWork() && !restoredPageVisible && !hasDrawnOpeningNotice(); }
++  // A background notice is a plain screen the display still tracks, so the page
++  // can follow it as directly as it follows the boot logo.
++  bool isQuietEpubEntry() const {
++    return defersFirstOpenWork() && !restoredPageVisible && (startedInBackground || !hasDrawnOpeningNotice());
++  }
+   bool hasDrawnOpeningNotice() const {
+     return openingIndexingShown || epubOpeningPath == EpubOpeningPath::CachedLoading;
+   }
+diff --git a/src/activities/reader/EpubReaderActivity.cpp b/src/activities/reader/EpubReaderActivity.cpp
+index 67c8a36c7..e104f2384 100644
+--- a/src/activities/reader/EpubReaderActivity.cpp
++++ b/src/activities/reader/EpubReaderActivity.cpp
+@@ -8,6 +8,8 @@
+ #include <BookKey.h>
+ #include <ComplexShaper.h>
+ 
++#include "OpenTest.h"
++
+ #if !CROSSINK_SCALABLE_FONTS
+ #include <DropCapStrikeCache.h>
+ #endif
+@@ -8667,6 +8669,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
+     lastPresentedPage = section->currentPage;
+     lastRelayoutEmbeddedStyle = SETTINGS.embeddedStyle;
+     lastPresentedFittedSpacing = fittedSpacing;
++    opentest::pageShown(currentSpineIndex, section->currentPage);
+ #if CROSSINK_SCALABLE_FONTS
+     if (!activeFootnotePreview) {
+       idleTtfSection = section.get();
+diff --git a/src/activities/reader/ReaderActivity.cpp b/src/activities/reader/ReaderActivity.cpp
+index 96d1423eb..e4141d947 100644
+--- a/src/activities/reader/ReaderActivity.cpp
++++ b/src/activities/reader/ReaderActivity.cpp
+@@ -9,6 +9,7 @@
+ #include "CrossPointState.h"
+ #include "Epub.h"
+ #include "EpubReaderActivity.h"
++#include "OpenTest.h"
+ #include "ReaderUtils.h"
+ #include "Txt.h"
+ #include "TxtReaderActivity.h"
+@@ -63,7 +64,7 @@ ReaderActivity::EpubOpenResult ReaderActivity::loadEpub(const std::string& path)
+   if (uncached) {
+     // The popup replaces the restored Quick Resume frame, so the reader must clean it.
+     allowFastInitialRefresh = false;
+-    openingFeedback.showIndexing(renderer);
++    if (!opentest::newCode.load() || !openingFeedback.startIndexing(renderer)) openingFeedback.showIndexing(renderer);
+   } else if (openingFeedback.showCachedEpubLoading(renderer)) {
+     allowFastInitialRefresh = false;
+   }
+@@ -217,6 +218,7 @@ void ReaderActivity::onEnter() {
+     }
+     onGoToTxtReader(std::move(txt));
+   } else {
++    opentest::opening(initialBookPath);
+     // Prefer one opening notice: Loading for slow cached work, Indexing for rebuilds.
+ #ifdef SIMULATOR
+     const bool usablePsram = ESP.getPsramSize() > 0;
+diff --git a/src/components/themes/BaseTheme.cpp b/src/components/themes/BaseTheme.cpp
+index ba0033eed..646b880fe 100644
+--- a/src/components/themes/BaseTheme.cpp
++++ b/src/components/themes/BaseTheme.cpp
+@@ -751,7 +751,8 @@ void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
+   }
+ }
+ 
+-Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message, const bool preserveBackdrop) const {
++Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message, const bool preserveBackdrop,
++                          const bool refresh) const {
+   const auto& metrics = UITheme::getInstance().getMetrics();
+   const int marginX = metrics.popupMarginX;
+   const int marginY = metrics.popupMarginY;
+@@ -797,7 +798,7 @@ Rect BaseTheme::drawPopup(const GfxRenderer& renderer, const char* message, cons
+   const int textX = x + (w - textWidth) / 2;
+   const int textY = y + marginY + metrics.popupTextBaselineOffsetY;
+   renderer.drawText(UI_12_FONT_ID, textX, textY, visible.c_str(), metrics.popupTextInverted, popupFontFamily);
+-  renderer.displayBuffer();
++  if (refresh) renderer.displayBuffer();
+   if (backdrop) {
+     renderer.copyBufferToRegion(backupX, backupY, backupW, backupH, backdrop.get(),
+                                 renderer.getRegionByteSize(backupX, backupY, backupW, backupH));
+diff --git a/src/components/themes/BaseTheme.h b/src/components/themes/BaseTheme.h
+index 0a14e0458..a7590b1d2 100644
+--- a/src/components/themes/BaseTheme.h
++++ b/src/components/themes/BaseTheme.h
+@@ -374,7 +374,9 @@ class BaseTheme {
+   // With preserveBackdrop, leave the popup on the display but restore the backing
+   // pixels for the next redraw. An empty rect means preservation failed and the
+   // popup was skipped. Caller must own RenderLock.
+-  virtual Rect drawPopup(const GfxRenderer& renderer, const char* message, bool preserveBackdrop = false) const;
++  // refresh = false only draws into the framebuffer, for a caller that starts the refresh itself.
++  virtual Rect drawPopup(const GfxRenderer& renderer, const char* message, bool preserveBackdrop = false,
++                         bool refresh = true) const;
+   virtual void drawOptionPopup(const GfxRenderer& renderer, const char* title, OptionLabels options, int selectedIndex,
+                                bool showConfirmationFooter = false, const char* cancelLabel = nullptr,
+                                const char* saveLabel = nullptr, bool saveFocused = false, int primaryOptionIndex = -1,
+diff --git a/src/main.cpp b/src/main.cpp
+index 0fb375d43..e5e6a9bf1 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -109,6 +109,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
+ #include "KOReaderCredentialStore.h"
+ #include "MappedInputManager.h"
+ #include "OpdsServerStore.h"
++#include "OpenTest.h"
+ #include "RecentBooksStore.h"
+ #include "SdCardFontSystem.h"
+ #include "SilentRestart.h"
+@@ -2428,6 +2429,7 @@ void loop() {
+   // hardware input frame. A shortcut may open an activity that never queries
+   // the originating button, so its one-shot release guard must still expire.
+   mappedInputManager.update();
++  opentest::tick();
+ #ifdef SIMULATOR
+   simulatorHomeKeyInput.update();
+ #endif
+diff --git a/test/book_loading_feedback/BookLoadingFeedbackTest.cpp b/test/book_loading_feedback/BookLoadingFeedbackTest.cpp
+index 379d33b3a..25a8b381d 100644
+--- a/test/book_loading_feedback/BookLoadingFeedbackTest.cpp
++++ b/test/book_loading_feedback/BookLoadingFeedbackTest.cpp
+@@ -4,9 +4,11 @@
+ #include <initializer_list>
+ 
+ #include "BookLoadingFeedback.h"
++#include "HalDisplay.h"
+ #include "components/UITheme.h"
+ 
+ TestTheme GUI;
++TestDisplay display;
+ 
+ int main() {
+   GfxRenderer renderer;
+@@ -146,4 +148,42 @@ int main() {
+     assert(!cachedHandoff.showCachedEpubLoading(renderer));
+     assert(!cachedHandoff.showIndexing(renderer));
+   }
++
++  // A new book on a reader that can refresh in the background shows Indexing
++  // at once, and the page still gets the quick entry of a quiet open.
++  const int drawsBefore = GUI.draws;
++  feedback.start(ReaderOpeningNotice::DelayedIndexing);
++  assert(feedback.startIndexing(renderer));
++  assert(display.started == 1 && GUI.drawnOnly == 1);
++  auto newBook = feedback;
++  assert(newBook.isQuietEpubEntry());
++  assert(newBook.hasDrawnOpeningNotice());
++  testMillis += 3000;
++  assert(!newBook.showIndexing(renderer));  // The message is already there.
++  assert(!newBook.showSlowCachedEpubLoading(renderer));
++  assert(!newBook.startIndexing(renderer));
++  assert(newBook.isQuietEpubEntry());
++  assert(GUI.draws == drawsBefore);
++  newBook.finish();
++  assert(!newBook.isQuietEpubEntry());
++  feedback.start(ReaderOpeningNotice::DelayedIndexing);
++  assert(!feedback.hasDrawnOpeningNotice());  // Nothing is left over from the last book.
++
++  // Where that isn't possible, the message keeps its earlier timing.
++  const auto keepsDelay = [&](const ReaderOpeningNotice mode, const bool restoredPage) {
++    feedback.start(mode, restoredPage);
++    assert(!feedback.startIndexing(renderer));
++    assert(!feedback.hasDrawnOpeningNotice());
++    testMillis += 450;
++    assert(feedback.showIndexing(renderer));
++    assert(!feedback.isQuietEpubEntry());
++  };
++  keepsDelay(ReaderOpeningNotice::IndexingOnly, false);    // No PSRAM.
++  keepsDelay(ReaderOpeningNotice::DelayedIndexing, true);  // Quick Resume shows the page already.
++  renderer.async = false;                                  // Dark Mode, or a panel that must wait.
++  keepsDelay(ReaderOpeningNotice::DelayedIndexing, false);
++  renderer.async = true;
++  display.ready = false;  // Not enough memory for the copy.
++  keepsDelay(ReaderOpeningNotice::DelayedIndexing, false);
++  assert(display.started == 1);
+ }
+diff --git a/test/book_loading_feedback/CMakeLists.txt b/test/book_loading_feedback/CMakeLists.txt
+index 2e0862534..279162d73 100644
+--- a/test/book_loading_feedback/CMakeLists.txt
++++ b/test/book_loading_feedback/CMakeLists.txt
+@@ -4,6 +4,7 @@ enable_testing()
+ add_executable(book_loading_feedback BookLoadingFeedbackTest.cpp
+   ../../src/activities/reader/BookLoadingFeedback.cpp)
+ target_include_directories(book_loading_feedback PRIVATE stubs ../../src/activities/reader)
++target_compile_definitions(book_loading_feedback PRIVATE FREEINK_FB_PSRAM=1)
+ target_compile_features(book_loading_feedback PRIVATE cxx_std_17)
+ target_compile_options(book_loading_feedback PRIVATE -UNDEBUG)
+ add_test(NAME book_loading_feedback COMMAND book_loading_feedback)
+diff --git a/test/book_loading_feedback/stubs/GfxRenderer.h b/test/book_loading_feedback/stubs/GfxRenderer.h
+index bd26cc10e..a64cec99e 100644
+--- a/test/book_loading_feedback/stubs/GfxRenderer.h
++++ b/test/book_loading_feedback/stubs/GfxRenderer.h
+@@ -8,5 +8,7 @@ class GfxRenderer {
+     ++clears;
+     hasOldNotice = false;
+   }
++  bool async = true;
++  bool supportsAsyncRefresh() const { return async; }
+   bool hasFrameBuffer() const { return available; }
+ };
+diff --git a/test/book_loading_feedback/stubs/HalDisplay.h b/test/book_loading_feedback/stubs/HalDisplay.h
+new file mode 100644
+index 000000000..bd63e0a90
+--- /dev/null
++++ b/test/book_loading_feedback/stubs/HalDisplay.h
+@@ -0,0 +1,10 @@
++#pragma once
++struct TestDisplay {
++  bool ready = true;
++  int started = 0;
++  bool tryStartBootLogo() {
++    started += ready;
++    return ready;
++  }
++};
++extern TestDisplay display;
+diff --git a/test/book_loading_feedback/stubs/components/UITheme.h b/test/book_loading_feedback/stubs/components/UITheme.h
+index a4ac6e8c1..600437ad4 100644
+--- a/test/book_loading_feedback/stubs/components/UITheme.h
++++ b/test/book_loading_feedback/stubs/components/UITheme.h
+@@ -4,10 +4,11 @@
+ #include <cassert>
+ struct TestTheme {
+   int draws = 0;
+-  void drawPopup(GfxRenderer& renderer, const char*) {
++  int drawnOnly = 0;
++  void drawPopup(GfxRenderer& renderer, const char*, bool = false, bool refresh = true) {
+     assert(!renderer.hasOldNotice);
+     renderer.hasOldNotice = true;
+-    ++draws;
++    ++(refresh ? draws : drawnOnly);
+   }
+ };
+ extern TestTheme GUI;

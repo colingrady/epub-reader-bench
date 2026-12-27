@@ -39,6 +39,8 @@ KINDS = {
     "menu_return_seen": ("Close the {menu} menu, {when}, until the page is back on the screen", ("seen_us",)),
     "menu_return_before": ("Only the time before the screen refresh, closing the {menu} menu, {when}", ("refresh_at_us",)),
     "menu_return_refresh": ("Only the screen refresh, closing the {menu} menu, {when}", ("refresh_us",)),
+    "open_new_change": ("Open {book} as a new book, until the screen starts to change", ("first_change_us",)),
+    "open_new_page": ("Open {book} as a new book, until its first page is on the screen", ("page_seen_us",)),
     "page_wake_seen": ("From the firmware starting to the page being on the screen, waking from deep sleep", ("seen_us",)),
     "page_wake_ready": ("From the firmware starting to the book having drawn its own page", ("shown_us",)),
     "page_sleep": ("Going to sleep, until the reader has closed", ("sleep_us",)),
@@ -53,6 +55,7 @@ PARTS = {
     "menu_open": ("menu_open_seen", "menu_open_work", "menu_open_wait", "menu_open_draw", "menu_open_refresh"),
     "menu_close": ("menu_close_seen", "menu_close_wait", "menu_close_draw", "menu_close_refresh"),
     "menu_return": ("menu_return_seen", "menu_return_before", "menu_return_refresh"),
+    "open_new": ("open_new_change", "open_new_page"),
     "page_wake": ("page_wake_seen", "page_wake_ready"),
     "first_page": ("first_page", "first_page_open", "first_page_font", "first_page_layout", "first_page_draw"),
 }
@@ -95,7 +98,7 @@ def read(lines):
                 f"{values['files_read']} font files read, {values['postponed']} left on the card, "
                 f"{values['read_later']} of those needed by the page, {values['layouts']} chapters laid out"
             ] += 1
-        if kind in ("start", "machine", "pages", "skipped", "wake_extra", "menu_extra", "new_font_date"):
+        if kind in ("start", "machine", "pages", "skipped", "wake_extra", "menu_extra", "open_extra", "new_font_date"):
             notes.append(line)
         if values.get("ok") == "0":
             failures.append(line)

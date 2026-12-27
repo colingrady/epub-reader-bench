@@ -1,0 +1,11 @@
+{
+  "books": ["timing-text.epub", "timing-size.epub"],
+  "before": [
+    "Check that Dark Mode is off, and that Text Anti-Aliasing is on in the reader's settings."
+  ],
+  "steps": [
+    {"do": "On the reader, go to Home, choose Browse Files, and open the file \"timing-text.epub\" from the card's main folder. Don't use the recent books on Home. Then leave the reader alone, and plugged in. It will go Home and open two test books by itself, 24 times, for about five minutes.", "until": "start"},
+    {"until": "automatic_done"},
+    {"do": "The reader has stopped by itself. Check that the page looks right, turn one page, then go Home.", "until": "finished"}
+  ]
+}

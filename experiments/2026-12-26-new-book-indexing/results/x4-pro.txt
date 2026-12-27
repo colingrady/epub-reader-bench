@@ -1,0 +1,28 @@
+start project=crossink test=new_book steps=24
+machine screen=UC8279 smoothing=1 dark=0 refresh_every=15 card_font=0 indexing=0
+open_extra book=timing-text.epub variant=old round=-1 ok=1 first_change_us=1639504 message_seen_us=0 page_seen_us=2095504 page_drawn_us=2177452 refreshes=1 list=1639+456 spine=0 page=0
+open_extra book=timing-text.epub variant=new round=-1 ok=1 first_change_us=63506 message_seen_us=545502 page_seen_us=2129505 page_drawn_us=2211199 refreshes=2 list=63+481,1673+455 spine=0 page=0
+open_extra book=timing-size.epub variant=old round=-1 ok=1 first_change_us=2045504 message_seen_us=0 page_seen_us=2519503 page_drawn_us=2602434 refreshes=1 list=2045+473 spine=0 page=0
+open_extra book=timing-size.epub variant=new round=-1 ok=1 first_change_us=63506 message_seen_us=547502 page_seen_us=2447504 page_drawn_us=2529521 refreshes=2 list=63+483,1991+455 spine=0 page=0
+open_new book=timing-size.epub variant=new round=0 ok=1 first_change_us=65506 message_seen_us=547505 page_seen_us=2445505 page_drawn_us=2527461 refreshes=2 list=65+481,1989+456 spine=0 page=0
+open_new book=timing-size.epub variant=old round=0 ok=1 first_change_us=3661529 message_seen_us=4143506 page_seen_us=6599503 page_drawn_us=6680462 refreshes=3 list=3661+481,4529+1330,6103+496 spine=0 page=0
+open_new book=timing-text.epub variant=new round=0 ok=1 first_change_us=63503 message_seen_us=547503 page_seen_us=3149504 page_drawn_us=3230363 refreshes=2 list=63+484,2691+458 spine=0 page=0
+open_new book=timing-text.epub variant=old round=0 ok=1 first_change_us=1571503 message_seen_us=0 page_seen_us=2029503 page_drawn_us=2110433 refreshes=1 list=1571+458 spine=0 page=0
+open_new book=timing-text.epub variant=old round=1 ok=1 first_change_us=1573503 message_seen_us=0 page_seen_us=2029504 page_drawn_us=2111501 refreshes=1 list=1573+456 spine=0 page=0
+open_new book=timing-text.epub variant=new round=1 ok=1 first_change_us=63503 message_seen_us=547505 page_seen_us=2151504 page_drawn_us=2234406 refreshes=2 list=63+484,1677+474 spine=0 page=0
+open_new book=timing-size.epub variant=old round=1 ok=1 first_change_us=1983504 message_seen_us=0 page_seen_us=2441503 page_drawn_us=2522468 refreshes=1 list=1983+457 spine=0 page=0
+open_new book=timing-size.epub variant=new round=1 ok=1 first_change_us=65506 message_seen_us=547504 page_seen_us=2443504 page_drawn_us=2525523 refreshes=2 list=65+481,1987+456 spine=0 page=0
+open_new book=timing-size.epub variant=new round=2 ok=1 first_change_us=65506 message_seen_us=547502 page_seen_us=4229504 page_drawn_us=4310511 refreshes=2 list=65+481,3771+458 spine=0 page=0
+open_new book=timing-size.epub variant=old round=2 ok=1 first_change_us=2553989 message_seen_us=0 page_seen_us=3029988 page_drawn_us=3110919 refreshes=1 list=2553+475 spine=0 page=0
+open_new book=timing-text.epub variant=new round=2 ok=1 first_change_us=63503 message_seen_us=545502 page_seen_us=2207504 page_drawn_us=2288478 refreshes=2 list=63+481,1749+458 spine=0 page=0
+open_new book=timing-text.epub variant=old round=2 ok=1 first_change_us=1571521 message_seen_us=0 page_seen_us=2027503 page_drawn_us=2109518 refreshes=1 list=1571+455 spine=0 page=0
+open_new book=timing-text.epub variant=old round=3 ok=1 first_change_us=1579503 message_seen_us=0 page_seen_us=2035505 page_drawn_us=2117430 refreshes=1 list=1579+456 spine=0 page=0
+open_new book=timing-text.epub variant=new round=3 ok=1 first_change_us=63503 message_seen_us=547504 page_seen_us=2137503 page_drawn_us=2220448 refreshes=2 list=63+484,1663+474 spine=0 page=0
+open_new book=timing-size.epub variant=old round=3 ok=1 first_change_us=1981524 message_seen_us=0 page_seen_us=2437511 page_drawn_us=2520208 refreshes=1 list=1981+455 spine=0 page=0
+open_new book=timing-size.epub variant=new round=3 ok=1 first_change_us=65506 message_seen_us=547503 page_seen_us=2911504 page_drawn_us=2993479 refreshes=2 list=65+481,2455+455 spine=0 page=0
+open_new book=timing-size.epub variant=new round=4 ok=1 first_change_us=65506 message_seen_us=547503 page_seen_us=3413504 page_drawn_us=3495369 refreshes=2 list=65+481,2957+456 spine=0 page=0
+open_new book=timing-size.epub variant=old round=4 ok=1 first_change_us=1893504 message_seen_us=0 page_seen_us=2369512 page_drawn_us=2449845 refreshes=1 list=1893+476 spine=0 page=0
+open_new book=timing-text.epub variant=new round=4 ok=1 first_change_us=63503 message_seen_us=545506 page_seen_us=2211504 page_drawn_us=2292479 refreshes=2 list=63+482,1753+458 spine=0 page=0
+open_new book=timing-text.epub variant=old round=4 ok=1 first_change_us=1579503 message_seen_us=0 page_seen_us=2035504 page_drawn_us=2117370 refreshes=1 list=1579+456 spine=0 page=0
+automatic_done uptime_ms=262048
+finished uptime_ms=290759

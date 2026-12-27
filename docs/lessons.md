@@ -28,6 +28,10 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
 
 - **Name the exact file to open.** We asked for "Timing auto", the book opened as normal and the test never started. It starts only for one file name. We think another copy was opened from the recent books on Home, but haven't confirmed it.
 - **Look at the page you are timing.** We timed a novel's divider page with two words on it, and a font change that saves 0.4 s on a full page seemed to save almost nothing.
+- **Don't show the same page over and over.** On an X4 Pro, three tests in a row showed the same two pages for about 25 minutes. Both pages could then be seen as a faint ghost on the white parts of Home, even after a clean refresh. It started to fade after about ten full refreshes. A test that really uses the screen should:
+  - move to another page each round, and time both versions on each page
+  - show each page only as often as the result needs
+  - end with ten full refreshes, after the last timing
 - **Check real books as well.** A change to how a book's text size is chosen passed on 47 mostly small test books. Running 1,025 real ones showed how often it matters: 198 of the 981 with enough text gained the chosen size. It also ruled out a shortcut, because 1,020 of them set an unusual size somewhere.
 
 ## When reporting

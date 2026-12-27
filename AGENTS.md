@@ -57,6 +57,7 @@ If the book opens as normal, the tool says why: a different book was opened, or 
   ```
 
 - **Never write to a reader except through `device.py`.** It leaves the bootloader, partition table and normal firmware alone. Don't use `pio run -t upload`, `erase-flash` or a full-flash file.
+- **Go easy on the screen.** A test that shows the same page many times can leave a ghost of it behind. Vary the pages and end with full refreshes ([how](docs/lessons.md#while-measuring)). Tell the person beforehand if a test refreshes the screen a lot, and don't start another one while a ghost is still visible.
 - **Look for work in progress.** Run `git status` first. Changes you didn't make may belong to another session, so leave them out of your commits.
 - **Don't save or show reader logs.** They hold book titles and file names. Keep only `[TEST]` lines.
 - **Don't change the test books or a finished experiment's results.** Old and new numbers would no longer compare.

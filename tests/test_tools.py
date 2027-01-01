@@ -145,6 +145,25 @@ class Summary(unittest.TestCase):
         self.assertRegex(text, r"Only the screen refresh, pull_down menu, rested\n +old +1720\.0 ms")
         self.assertRegex(text, r"Close the pull_down menu.*\n +old +900\.0 ms.*\n +new +900\.0 ms.*same")
 
+    def test_small_screen_updates_are_compared(self):
+        lines = [
+            f"window area={area} variant={variant} round={i} ok=1 bytes={size} call_us={556000 + send * 2} "
+            f"seen_us={556000 + send} send_us={send} refresh_us=556000 copy_us={send}"
+            for i in range(5)
+            for area, variant, size, send in (
+                ("bar", "old", 120000, 32000), ("bar", "new", 1520, 1000),
+                ("whole", "old", 120000, 32000), ("whole", "new", 120000, 32000),
+            )
+        ]
+        failed = "window area=bar variant=new round=5 ok=0 bytes=120000 call_us=1 seen_us=1 send_us=1 refresh_us=1 copy_us=1"
+        text = summary.report([*lines, failed, "picture number=1 check=marks variant=new"])
+        self.assertRegex(text, r"Update the bar area, until the reader can carry on\n +old +620\.0 ms.*\n +new +558\.0 ms.*faster")
+        self.assertRegex(text, r"Only the screen refresh, bar area\n +old +556\.0 ms.*\n +new +556\.0 ms.*same")
+        self.assertRegex(text, r"Update the whole area, until the reader.*\n +old +620\.0 ms.*\n +new +620\.0 ms.*same")
+        self.assertIn("Updating the bar area, new: 1,520 bytes sent", text)
+        self.assertIn("picture number=1 check=marks variant=new", text)
+        self.assertIn(f"FAILED: {failed}", text)
+
     def test_page_first_waking_is_compared(self):
         lines = [
             f"{kind} page=regular variant={variant} round={i} ok=1 {times}"

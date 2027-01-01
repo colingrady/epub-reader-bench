@@ -601,6 +601,11 @@ def not_started(line, step):
             f"The test book was opened, but {RESULTS} is already on the card, so the test won't start. It has already "
             "run, or was cut short. To collect what is there, add --collect to the resume command."
         )
+    if "dark_mode" in line:
+        your_turn(f"Dark Mode is on, so the test hasn't started. Turn it off in the reader's settings. {step.get('do', '')}")
+        return
+    if "reason=screen" in line:
+        raise Problem("This test doesn't work with this reader's screen, or Sunlight Fading Fix is on. Nothing was timed.")
     your_turn(f"That was a different book, so the test hasn't started. {step.get('do', '')}")
 
 

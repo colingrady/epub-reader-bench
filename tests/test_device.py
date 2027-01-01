@@ -388,6 +388,15 @@ class X4Pro(unittest.TestCase):
         with self.assertRaisesRegex(device.Problem, "already on the card"):
             self.quietly(device.follow, steps, before, saved, iter(["[2] [INF] [TEST] not_started reason=results_on_card"]))
 
+    def test_settings_and_screens_that_stop_the_test_are_explained(self):
+        _, before, steps = device.read_plan(self.test, None)
+        log = iter(["[2] [INF] [TEST] not_started reason=dark_mode", "[3] [INF] [TEST] start", "[4] [INF] [TEST] finished"])
+        said = self.quietly(device.follow, steps, before, io.StringIO(), log)
+        self.assertIn("Dark Mode is on", said)
+        self.assertNotIn("different book", said)
+        with self.assertRaisesRegex(device.Problem, "this reader's screen"):
+            self.quietly(device.follow, steps, before, io.StringIO(), iter(["[2] [INF] [TEST] not_started reason=screen"]))
+
     def test_a_missed_start_does_not_hide_the_end(self):
         _, before, steps = device.read_plan(self.test, None)
         log = iter(["[1] [INF] [TEST] opening_done", "[2] [INF] [TEST] finished", "[3] [INF] [TEST] too far"])

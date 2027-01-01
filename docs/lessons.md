@@ -32,6 +32,7 @@ From speeding up EPUB reading in CrossInk in December 2026, on an X4 Pro and an 
   - move to another page each round, and time both versions on each page
   - show each page only as often as the result needs
   - end with ten full refreshes, after the last timing
+- **Let the screen rest between refreshes.** Tests that refreshed it in quick succession left strong ghosts on an X4 Pro. Wait a few seconds after each refresh, outside the timed part, and clean the whole screen every few updates. [Small screen updates](../experiments/2027-01-01-small-screen-updates/README.md#going-easy-on-the-screen) does this.
 - **Check real books as well.** A change to how a book's text size is chosen passed on 47 mostly small test books. Running 1,025 real ones showed how often it matters: 198 of the 981 with enough text gained the chosen size. It also ruled out a shortcut, because 1,020 of them set an unusual size somewhere.
 
 ## When reporting

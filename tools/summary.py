@@ -39,6 +39,11 @@ KINDS = {
     "page_wake_seen": ("From the firmware starting to the page being on the screen, waking from deep sleep", ("seen_us",)),
     "page_wake_ready": ("From the firmware starting to the book having drawn its own page", ("shown_us",)),
     "page_sleep": ("Going to sleep, until the reader has closed", ("sleep_us",)),
+    "window_call": ("Update the {area} area, until the reader can carry on", ("call_us",)),
+    "window_seen": ("Update the {area} area, until it is on the screen", ("seen_us",)),
+    "window_send": ("Only sending the picture before the refresh, {area} area", ("send_us",)),
+    "window_refresh": ("Only the screen refresh, {area} area", ("refresh_us",)),
+    "window_copy": ("Only sending it again after the refresh, {area} area", ("copy_us",)),
     "layout": ("Lay out chapter {chapter}", ("us",)),
     "draw": ("Draw text per page, chapter {chapter}", ("prepare_us", "bw_us", "gray_us")),
 }
@@ -50,6 +55,7 @@ PARTS = {
     "menu_open": ("menu_open_seen", "menu_open_work", "menu_open_wait", "menu_open_draw", "menu_open_refresh"),
     "menu_close": ("menu_close_seen", "menu_close_wait", "menu_close_draw", "menu_close_refresh"),
     "page_wake": ("page_wake_seen", "page_wake_ready"),
+    "window": ("window_call", "window_seen", "window_send", "window_refresh", "window_copy"),
     "first_page": ("first_page", "first_page_open", "first_page_font", "first_page_layout", "first_page_draw"),
 }
 MEMORY = {"open_memory": "First open", "first_page_memory": "From opening a new book to its first page"}
@@ -78,7 +84,7 @@ def read(lines):
     times, digests = collections.OrderedDict(), collections.defaultdict(lambda: collections.defaultdict(set))
     made = collections.defaultdict(dict)  # the checksum of each version in each round
     notes, failures, finished, memory = [], [], False, collections.defaultdict(list)
-    wakes = collections.OrderedDict()
+    wakes, sent = collections.OrderedDict(), collections.OrderedDict()
     for line in lines:
         line = re.sub(r"^.*\[TEST\] ", "", line.strip())  # also accepts a serial log
         kind = line.split(" ", 1)[0]
@@ -91,11 +97,13 @@ def read(lines):
                 f"{values['files_read']} font files read, {values['postponed']} left on the card, "
                 f"{values['read_later']} of those needed by the page, {values['layouts']} chapters laid out"
             ] += 1
-        if kind in ("start", "machine", "pages", "skipped", "wake_extra", "menu_extra", "new_font_date"):
+        if kind in ("start", "machine", "pages", "skipped", "wake_extra", "menu_extra", "new_font_date", "window_extra", "picture"):
             notes.append(line)
         if values.get("ok") == "0":
             failures.append(line)
             continue
+        if kind == "window" and {"area", "variant", "bytes"} <= values.keys():
+            sent.setdefault((values["area"], values["variant"]), set()).add(int(values["bytes"]))
         for name in PARTS.get(kind, (kind,)):
             if name not in KINDS:
                 continue
@@ -122,6 +130,8 @@ def read(lines):
         )
     for (page, variant), found in wakes.items():
         notes += [f"Waking to the {page} page, {variant}: {what} ({count} wakes)" for what, count in found.items()]
+    for (area, variant), found in sent.items():
+        notes.append(f"Updating the {area} area, {variant}: {' or '.join(f'{count:,}' for count in sorted(found))} bytes sent")
     return times, digests, made, notes, failures, finished
 
 

@@ -1,0 +1,11 @@
+{
+  "books": ["timing-text.epub"],
+  "before": [
+    "Check that Dark Mode is off in the reader's settings, and that Sunlight Fading Fix is off."
+  ],
+  "steps": [
+    {"do": "On the reader, go to Home, choose Browse Files, and open the file \"timing-text.epub\" from the card's main folder. Don't use the recent books on Home. The screen should say \"Timing test\" and \"Please wait.\" Then leave the reader alone, and plugged in. Its bars will change by themselves for about four minutes. It pauses after each change and flashes now and then to clean itself, so the screen can settle.", "until": "start"},
+    {"until": "automatic_done"},
+    {"do": "The timing is over. The reader now shows four pictures, one after another. Each one starts with a few flashes that clean the screen, and takes up to half a minute to draw. Wait until it stops changing, then look closely. In pictures 1 and 2, look for marks that don't belong, gaps in the bars, or a bar in the wrong place. In pictures 3 and 4, check whether the box is black or white. Write down what you see in each one, then tap the screen for the next. After the fourth, the screen goes blank and flashes ten times to clean itself. Leave it alone until it goes Home, about half a minute later.", "until": "finished"}
+  ]
+}

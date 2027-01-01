@@ -1,0 +1,64 @@
+start project=crossink test=window steps=56
+machine screen=UC8279 dark=0 whole_bytes=120000
+window_extra area=whole variant=new round=-1 ok=1 bytes=120000 call_us=564597 seen_us=525790 send_us=38878 refresh_us=484648 copy_us=38773
+window_extra area=whole variant=old round=-1 ok=1 bytes=120000 call_us=564608 seen_us=525809 send_us=38834 refresh_us=484715 copy_us=38765
+window_extra area=panel variant=new round=-1 ok=1 bytes=53760 call_us=499917 seen_us=483756 send_us=16680 refresh_us=464802 copy_us=16126
+window_extra area=panel variant=old round=-1 ok=1 bytes=120000 call_us=544987 seen_us=506192 send_us=38874 refresh_us=465045 copy_us=38755
+window_extra area=status variant=new round=-1 ok=1 bytes=3840 call_us=448828 seen_us=446732 send_us=2584 refresh_us=441877 copy_us=2058
+window_extra area=status variant=old round=-1 ok=1 bytes=120000 call_us=521522 seen_us=482722 send_us=38857 refresh_us=441590 copy_us=38766
+window_extra area=bar variant=new round=-1 ok=1 bytes=1520 call_us=445083 seen_us=443718 send_us=1519 refresh_us=439927 copy_us=1328
+window_extra area=bar variant=old round=-1 ok=1 bytes=120000 call_us=520477 seen_us=481677 send_us=38875 refresh_us=440529 copy_us=38766
+window area=bar variant=old round=0 ok=1 bytes=120000 call_us=520534 seen_us=481733 send_us=38883 refresh_us=440589 copy_us=38767
+window area=bar variant=new round=0 ok=1 bytes=1520 call_us=445079 seen_us=443722 send_us=1519 refresh_us=439941 copy_us=1320
+window area=status variant=old round=0 ok=1 bytes=120000 call_us=521463 seen_us=482663 send_us=38878 refresh_us=441525 copy_us=38766
+window area=status variant=new round=0 ok=1 bytes=3840 call_us=448848 seen_us=446711 send_us=2635 refresh_us=441814 copy_us=2100
+window area=panel variant=old round=0 ok=1 bytes=120000 call_us=544746 seen_us=505969 send_us=38894 refresh_us=464811 copy_us=38738
+window area=panel variant=new round=0 ok=1 bytes=53760 call_us=499835 seen_us=483672 send_us=16702 refresh_us=464709 copy_us=16128
+window area=whole variant=old round=0 ok=1 bytes=120000 call_us=564619 seen_us=525826 send_us=38868 refresh_us=484700 copy_us=38759
+window area=whole variant=new round=0 ok=1 bytes=120000 call_us=564451 seen_us=525651 send_us=38879 refresh_us=484523 copy_us=38766
+window area=whole variant=new round=1 ok=1 bytes=120000 call_us=564403 seen_us=525603 send_us=38840 refresh_us=484525 copy_us=38766
+window area=whole variant=old round=1 ok=1 bytes=120000 call_us=564394 seen_us=525595 send_us=38834 refresh_us=484526 copy_us=38765
+window area=panel variant=new round=1 ok=1 bytes=53760 call_us=499747 seen_us=483582 send_us=16687 refresh_us=464645 copy_us=16130
+window area=panel variant=old round=1 ok=1 bytes=120000 call_us=544771 seen_us=505993 send_us=38865 refresh_us=464871 copy_us=38739
+window area=status variant=new round=1 ok=1 bytes=3840 call_us=448535 seen_us=445785 send_us=2622 refresh_us=440898 copy_us=2716
+window area=status variant=old round=1 ok=1 bytes=120000 call_us=521328 seen_us=482529 send_us=38823 refresh_us=441443 copy_us=38765
+window area=bar variant=new round=1 ok=1 bytes=1520 call_us=444854 seen_us=443485 send_us=1515 refresh_us=439705 copy_us=1332
+window area=bar variant=old round=1 ok=1 bytes=120000 call_us=520274 seen_us=481475 send_us=38888 refresh_us=440326 copy_us=38765
+window area=bar variant=old round=2 ok=1 bytes=120000 call_us=520395 seen_us=481595 send_us=38897 refresh_us=440457 copy_us=38766
+window area=bar variant=new round=2 ok=1 bytes=1520 call_us=445001 seen_us=443646 send_us=1520 refresh_us=439885 copy_us=1318
+window area=status variant=old round=2 ok=1 bytes=120000 call_us=521391 seen_us=482592 send_us=38898 refresh_us=441454 copy_us=38765
+window area=status variant=new round=2 ok=1 bytes=3840 call_us=448813 seen_us=446676 send_us=2636 refresh_us=441799 copy_us=2100
+window area=panel variant=old round=2 ok=1 bytes=120000 call_us=544718 seen_us=505937 send_us=38885 refresh_us=464807 copy_us=38742
+window area=panel variant=new round=2 ok=1 bytes=53760 call_us=499946 seen_us=483795 send_us=16655 refresh_us=464835 copy_us=16116
+window area=whole variant=old round=2 ok=1 bytes=120000 call_us=564731 seen_us=525932 send_us=38859 refresh_us=484837 copy_us=38765
+window area=whole variant=new round=2 ok=1 bytes=120000 call_us=564674 seen_us=525875 send_us=38876 refresh_us=484771 copy_us=38765
+window area=whole variant=new round=3 ok=1 bytes=120000 call_us=564708 seen_us=525910 send_us=38871 refresh_us=484815 copy_us=38764
+window area=whole variant=old round=3 ok=1 bytes=120000 call_us=564682 seen_us=525883 send_us=38847 refresh_us=484814 copy_us=38765
+window area=panel variant=new round=3 ok=1 bytes=53760 call_us=500026 seen_us=483864 send_us=16697 refresh_us=464929 copy_us=16127
+window area=panel variant=old round=3 ok=1 bytes=120000 call_us=545055 seen_us=506276 send_us=38846 refresh_us=465184 copy_us=38740
+window area=status variant=new round=3 ok=1 bytes=3840 call_us=447865 seen_us=445769 send_us=2259 refresh_us=441274 copy_us=2059
+window area=status variant=old round=3 ok=1 bytes=120000 call_us=521630 seen_us=482831 send_us=38874 refresh_us=441714 copy_us=38765
+window area=bar variant=new round=3 ok=1 bytes=1520 call_us=445200 seen_us=443845 send_us=1518 refresh_us=440086 copy_us=1317
+window area=bar variant=old round=3 ok=1 bytes=120000 call_us=520585 seen_us=481787 send_us=38860 refresh_us=440693 copy_us=38764
+window area=bar variant=old round=4 ok=1 bytes=120000 call_us=520617 seen_us=481818 send_us=38866 refresh_us=440714 copy_us=38765
+window area=bar variant=new round=4 ok=1 bytes=1520 call_us=445172 seen_us=443815 send_us=1518 refresh_us=440059 copy_us=1319
+window area=status variant=old round=4 ok=1 bytes=120000 call_us=521567 seen_us=482747 send_us=38873 refresh_us=441646 copy_us=38786
+window area=status variant=new round=4 ok=1 bytes=3840 call_us=448939 seen_us=446803 send_us=2621 refresh_us=441943 copy_us=2098
+window area=panel variant=old round=4 ok=1 bytes=120000 call_us=544823 seen_us=506046 send_us=38873 refresh_us=464934 copy_us=38738
+window area=panel variant=new round=4 ok=1 bytes=53760 call_us=499920 seen_us=483746 send_us=16685 refresh_us=464826 copy_us=16138
+window area=whole variant=old round=4 ok=1 bytes=120000 call_us=564666 seen_us=525867 send_us=38885 refresh_us=484755 copy_us=38765
+window area=whole variant=new round=4 ok=1 bytes=120000 call_us=564538 seen_us=525739 send_us=38866 refresh_us=484653 copy_us=38765
+window area=whole variant=new round=5 ok=1 bytes=120000 call_us=564477 seen_us=525685 send_us=38877 refresh_us=484592 copy_us=38758
+window area=whole variant=old round=5 ok=1 bytes=120000 call_us=564473 seen_us=525673 send_us=38894 refresh_us=484566 copy_us=38766
+window area=panel variant=new round=5 ok=1 bytes=53760 call_us=499821 seen_us=483660 send_us=16700 refresh_us=464733 copy_us=16126
+window area=panel variant=old round=5 ok=1 bytes=120000 call_us=544828 seen_us=506052 send_us=38879 refresh_us=464934 copy_us=38737
+window area=status variant=new round=5 ok=1 bytes=3840 call_us=448758 seen_us=446623 send_us=2635 refresh_us=441758 copy_us=2098
+window area=status variant=old round=5 ok=1 bytes=120000 call_us=521400 seen_us=482601 send_us=38840 refresh_us=441524 copy_us=38765
+window area=bar variant=new round=5 ok=1 bytes=1520 call_us=444965 seen_us=443605 send_us=1519 refresh_us=439851 copy_us=1322
+window area=bar variant=old round=5 ok=1 bytes=120000 call_us=520350 seen_us=481550 send_us=38871 refresh_us=440443 copy_us=38766
+automatic_done uptime_ms=295513
+picture number=1 check=marks variant=new
+picture number=2 check=marks variant=old
+picture number=3 check=box variant=old
+picture number=4 check=box variant=new
+finished uptime_ms=695916

@@ -1,0 +1,512 @@
+diff --git a/src/WindowTestActivity.cpp b/src/WindowTestActivity.cpp
+new file mode 100644
+index 000000000..7e6ace6ef
+--- /dev/null
++++ b/src/WindowTestActivity.cpp
+@@ -0,0 +1,381 @@
++#include "WindowTestActivity.h"
++
++#include <Arduino.h>
++#include <GfxRenderer.h>
++#include <HalDisplay.h>
++#include <HalStorage.h>
++#include <Logging.h>
++#include <esp_random.h>
++
++#include <algorithm>
++#include <cstdarg>
++#include <cstring>
++#include <optional>
++
++#include "CrossPointSettings.h"
++#include "MappedInputManager.h"
++#include "activities/ActivityManager.h"
++#include "activities/RenderLock.h"
++#include "fontIds.h"
++
++namespace windowtest {
++namespace {
++// Go easy on the screen. Updates in quick succession leave ghosts, so it rests after each one. Every
++// round starts with a full clean and a longer rest, and has its bars in another place.
++constexpr uint32_t REST_MS = 3000, SETTLE_MS = 5000, PICTURE_REST_MS = 1500, GIVE_UP_MS = 90000;
++constexpr int WARM_UP = 1, ROUNDS = 6, CLEANS_BEFORE_PICTURE = 3, CLEANS_AT_END = 10;
++constexpr uint32_t WHOLE_BYTES = 120000;  // the whole picture, sent twice
++
++// The sizes CrossInk uses with the reader held upright. "whole" is an ordinary update of the
++// whole screen. The change doesn't touch it, so its two versions should take the same time.
++enum AreaName : uint8_t { BAR, STATUS, PANEL, WHOLE, AREAS };
++struct Area {
++  const char* name;
++  int x, y, width, height;
++};
++constexpr Area AREA[AREAS] = {{"bar", 50, 392, 380, 16},        // progress of a book download
++                              {"status", 0, 768, 480, 32},      // the chapter's page count under a page
++                              {"panel", 0, 352, 480, 448},      // progress of a font or firmware download
++                              {"whole", 0, 0, 480, 800}};
++constexpr int PER_ROUND = AREAS * 2;
++constexpr int STEPS = (WARM_UP + ROUNDS) * PER_ROUND;
++struct Case {
++  AreaName area;
++  bool isNew;
++};
++Case caseAt(const int step) {
++  const int round = step / PER_ROUND, at = step % PER_ROUND;
++  // Every other round runs backwards. The first timed round starts with "old", which the summary compares with.
++  const int n = round % 2 ? at : PER_ROUND - 1 - at;
++  return {static_cast<AreaName>(n / 2), n % 2 == 1};
++}
++
++// Afterwards a person looks at four pictures, without being told which version drew them.
++// 1 and 2: several small updates, to look for traces. 3 and 4: a box that is filled in outside the
++// area being updated. The next whole update should show it.
++constexpr int PICTURES = 4, TRACE_UPDATES = 9;
++
++char kept[4096];
++size_t used = 0;
++void flush() {
++  if (!used) return;
++  std::optional<RenderLock> lock;
++  if (!RenderLock::heldByCurrentTask()) lock.emplace();
++  auto file = Storage.open(RESULTS, O_WRONLY | O_CREAT | O_APPEND);
++  if (file) {
++    file.write(kept, used);
++    file.close();
++  } else {
++    LOG_ERR("TEST", "Could not save a result");
++  }
++  used = 0;
++}
++__attribute__((format(printf, 1, 2))) void record(const char* format, ...) {
++  char line[256];
++  va_list args;
++  va_start(args, format);
++  vsnprintf(line, sizeof(line), format, args);
++  va_end(args);
++  LOG_INF("TEST", "%s", line);
++  const size_t length = strlen(line);
++  if (used + length + 1 > sizeof(kept)) flush();
++  memcpy(kept + used, line, length);
++  used += length;
++  kept[used++] = '\n';
++}
++
++unsigned long between(const Mark from, const Mark to) { return marks[to].load() - marks[from].load(); }
++
++class WindowTestActivity final : public Activity {
++  enum class Phase : uint8_t { Timing, Picture, Person, Ending, Done };
++  // What the next render() does.
++  enum class Job : uint8_t { None, CleanScreen, TimedUpdate, DrawPicture, CleanAtEnd };
++
++  Phase phase = Phase::Timing;
++  std::atomic<Job> job{Job::None};
++  std::atomic<bool> drawn{false};
++  bool timed = false;  // the last job was a timed update that isn't recorded yet
++  bool clean = true;   // the screen was cleaned for the coming round
++  uint32_t restMs = SETTLE_MS;
++  std::atomic<uint32_t> since{0};  // ms, when the last job was asked for or finished
++  int step = 0, picture = 0;
++  bool newFirst[2] = {};  // which version draws pictures 1 and 3
++  int filled[AREAS] = {1, 1, 1, 1};
++  bool boxFilled = false;
++
++  bool pictureIsNew(const int n) const { return newFirst[n / 2] == (n % 2 == 0); }
++
++  void ask(const Job what) {
++    drawn.store(false);
++    job.store(what);
++    since = millis();
++    requestUpdate(true);
++  }
++
++  // Where an area is in this round. Steps of 8 keep the amount to send the same.
++  Area areaNow(const AreaName name) const {
++    Area area = AREA[name];
++    if (phase != Phase::Timing) return area;
++    const int round = step / PER_ROUND;
++    if (name == BAR) area.y += round * 16;
++    if (name == STATUS) area.y -= round * 8;
++    return area;
++  }
++
++  void drawBar(const int x, const int y, const int width, const int height, const int eighths) const {
++    renderer.fillRect(x, y, width, height, false);
++    renderer.drawRect(x, y, width, height);
++    renderer.fillRect(x, y, width * eighths / 8, height);
++  }
++
++  // Draws everything every time, as CrossInk's own screens do.
++  void drawScreen() const {
++    const int down = phase == Phase::Timing ? step / PER_ROUND * 16 : 0;
++    renderer.clearScreen();
++    if (phase == Phase::Picture || phase == Phase::Person) {
++      char title[32];
++      snprintf(title, sizeof(title), "Picture %d of %d", picture + 1, PICTURES);
++      renderer.drawCenteredText(UI_12_FONT_ID, 60, title);
++      renderer.drawCenteredText(UI_10_FONT_ID, 110, "Wait until it stops changing.");
++      renderer.drawCenteredText(UI_10_FONT_ID, 140, picture < 2 ? "Look for marks that don't belong." : "Is the box black or white?");
++      renderer.drawCenteredText(UI_10_FONT_ID, 170, "Then tap the screen.");
++    } else {
++      renderer.drawCenteredText(UI_12_FONT_ID, 60 + down, "Timing test");
++      renderer.drawCenteredText(UI_10_FONT_ID, 110 + down, "Please wait.");
++    }
++    const Area bar = areaNow(BAR);
++    drawBar(bar.x, 240 + down, bar.width, 24, filled[WHOLE]);
++    drawBar(bar.x, bar.y, bar.width, bar.height, filled[BAR]);
++    char text[24];
++    snprintf(text, sizeof(text), "%d / 8", filled[PANEL]);
++    drawBar(bar.x, 456 + down, bar.width, 24, filled[PANEL]);
++    renderer.drawCenteredText(UI_10_FONT_ID, 490 + down, text);
++    if (phase != Phase::Timing && picture >= 2) {
++      renderer.drawRect(180, 560, 120, 120);
++      if (boxFilled) renderer.fillRect(180, 560, 120, 120);
++    }
++    const Area status = areaNow(STATUS);
++    drawBar(status.x + 8, status.y + 8, status.width - 16, 16, filled[STATUS]);
++  }
++
++  bool update(const AreaName name, const int eighths) {
++    filled[name] = eighths;
++    drawScreen();
++    const Area area = areaNow(name);
++    for (auto& at : marks) at.store(0);
++    sentBytes.store(0);
++    mark(ASKED);
++    bool ok = true;
++    if (name == WHOLE) {
++      renderer.displayBuffer(HalDisplay::FAST_REFRESH);
++    } else {
++      ok = renderer.displayWindow(area.x, area.y, area.width, area.height, false);
++    }
++    mark(RETURNED);
++    return ok;
++  }
++
++  void cleanScreen() {
++    drawScreen();
++    renderer.displayBuffer(HalDisplay::FULL_REFRESH);
++  }
++
++  void cleanBlank(const int times) const {
++    renderer.clearScreen();
++    for (int i = 0; i < times; ++i) {
++      renderer.displayBuffer(HalDisplay::FULL_REFRESH);
++      delay(PICTURE_REST_MS);
++    }
++  }
++
++  void drawPicture() {
++    // Start each picture from a clean screen, so nothing is left from the one before.
++    cleanBlank(CLEANS_BEFORE_PICTURE);
++    newCode.store(pictureIsNew(picture));
++    std::fill(std::begin(filled), std::end(filled), 0);
++    boxFilled = false;
++    cleanScreen();
++    delay(PICTURE_REST_MS);
++    if (picture < 2) {
++      // Each bar grows to full and then shrinks to half.
++      constexpr int LEVELS[TRACE_UPDATES / 3] = {3, 8, 5};
++      for (int i = 0; i < TRACE_UPDATES; ++i) {
++        update(static_cast<AreaName>(i % 3), LEVELS[i / 3]);
++        delay(PICTURE_REST_MS);
++      }
++    } else {
++      boxFilled = true;
++      update(BAR, 4);
++      delay(PICTURE_REST_MS);
++    }
++    update(WHOLE, 4);
++    newCode.store(true);
++  }
++
++  std::atomic<bool> updated{false};
++
++  void recordStep() {
++    const Case c = caseAt(step);
++    const int round = step / PER_ROUND - WARM_UP;
++    const uint32_t bytes = sentBytes.load();
++    bool ok = updated.load() && (bytes < WHOLE_BYTES) == (c.isNew && c.area != WHOLE);
++    for (const auto& at : marks) ok = ok && at.load();
++    record(
++        "%s area=%s variant=%s round=%d ok=%d bytes=%lu call_us=%lu seen_us=%lu send_us=%lu refresh_us=%lu copy_us=%lu",
++        round < 0 ? "window_extra" : "window", AREA[c.area].name, c.isNew ? "new" : "old", round, ok,
++        static_cast<unsigned long>(bytes), between(ASKED, RETURNED), between(ASKED, SHOWN), between(SENDING, UPLOADED),
++        between(UPLOADED, SHOWN), between(SHOWN, COPIED));
++  }
++
++  void nextStep() {
++    const Case c = caseAt(step);
++    newCode.store(c.isNew);
++    clean = false;
++    timed = true;
++    ask(Job::TimedUpdate);
++  }
++
++ public:
++  WindowTestActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
++      : Activity("WindowTest", renderer, mappedInput) {}
++
++  void onEnter() override {
++    Activity::onEnter();
++    renderer.setOrientation(GfxRenderer::Orientation::Portrait);
++    const uint32_t chance = esp_random();
++    newFirst[0] = chance & 1;
++    newFirst[1] = chance & 2;
++    ask(Job::CleanScreen);
++  }
++
++  void onExit() override {
++    if (phase != Phase::Done) {
++      record("window_extra stopped=left step=%d picture=%d", step, picture);
++      flush();
++    }
++    newCode.store(true);
++    Activity::onExit();
++  }
++
++  bool preventAutoSleep() override { return phase != Phase::Done; }
++  bool allowGlobalHomeGesture() const override { return false; }
++  bool allowGlobalHomeSwipeGesture() const override { return false; }
++  bool allowFrontlightPanelGesture() const override { return false; }
++
++  void loop() override {
++    if (phase == Phase::Done) return;
++    // Read in this order: render() sets the time before it says that it has drawn.
++    const bool ready = drawn.load();
++    const uint32_t from = since.load(), waited = millis() - from;
++    if (!ready) {
++      if (waited > GIVE_UP_MS) {
++        record("window_extra stopped=screen step=%d picture=%d", step, picture);
++        flush();
++        phase = Phase::Done;
++        activityManager.goHome();
++      }
++      return;
++    }
++    switch (phase) {
++      case Phase::Timing:
++        if (timed) {
++          timed = false;
++          recordStep();
++          ++step;
++          if (step % PER_ROUND == 0) flush();
++          restMs = REST_MS;
++          since.store(millis());
++          return;
++        }
++        if (waited < restMs) return;
++        if (step == STEPS) {
++          record("automatic_done uptime_ms=%lu", static_cast<unsigned long>(millis()));
++          flush();
++          phase = Phase::Picture;
++          ask(Job::DrawPicture);
++        } else if (step % PER_ROUND == 0 && !clean) {
++          clean = true;
++          restMs = SETTLE_MS;
++          ask(Job::CleanScreen);
++        } else {
++          nextStep();
++        }
++        return;
++      case Phase::Picture:
++        record("picture number=%d check=%s variant=%s", picture + 1, picture < 2 ? "marks" : "box",
++               pictureIsNew(picture) ? "new" : "old");
++        flush();
++        phase = Phase::Person;
++        since.store(millis());
++        return;
++      case Phase::Person: {
++        // The computer may connect after this was sent, so say it again. The card has it once.
++        if (waited > 3000) {
++          since.store(millis());
++          LOG_INF("TEST", "automatic_done again");
++        }
++        int x, y;
++        if (!mappedInput.wasScreenTapped(x, y) && !mappedInput.wasReleased(MappedInputManager::Button::PageForward)) return;
++        if (++picture < PICTURES) {
++          phase = Phase::Picture;
++          ask(Job::DrawPicture);
++        } else {
++          phase = Phase::Ending;
++          ask(Job::CleanAtEnd);
++        }
++        return;
++      }
++      case Phase::Ending:
++        record("finished uptime_ms=%lu", static_cast<unsigned long>(millis()));
++        flush();
++        phase = Phase::Done;
++        activityManager.goHome();
++        return;
++      case Phase::Done:
++        return;
++    }
++  }
++
++  void render(RenderLock&&) override {
++    switch (job.exchange(Job::None)) {
++      case Job::CleanScreen:
++        cleanScreen();
++        break;
++      case Job::TimedUpdate: {
++        const Case c = caseAt(step);
++        updated.store(update(c.area, filled[c.area] % 8 + 1));
++        break;
++      }
++      case Job::DrawPicture:
++        drawPicture();
++        break;
++      case Job::CleanAtEnd:
++        cleanBlank(CLEANS_AT_END);
++        break;
++      case Job::None:
++        return;  // some other part of CrossInk asked for a redraw; the screen is already right
++    }
++    since.store(millis());
++    drawn.store(true);
++  }
++};
++}  // namespace
++
++std::unique_ptr<Activity> start(const std::string& path, GfxRenderer& renderer, MappedInputManager& mappedInput) {
++  const size_t length = strlen(BOOK);
++  const bool ours = path.size() >= length && path.compare(path.size() - length, length, BOOK) == 0;
++  const char* reason = !ours                                         ? "other_book"
++                       : Storage.exists(RESULTS)                     ? "results_on_card"
++                       : SETTINGS.screenInverted                     ? "dark_mode"
++                       : !renderer.supportsBoundedMonochromeWindow() ? "screen"
++                                                                     : nullptr;
++  if (reason) {
++    LOG_INF("TEST", "not_started reason=%s", reason);
++    return nullptr;
++  }
++  record("start project=crossink test=window steps=%d", STEPS);
++  record("machine screen=%s dark=%u whole_bytes=%lu", display.getControllerName(), SETTINGS.screenInverted,
++         static_cast<unsigned long>(WHOLE_BYTES));
++  return std::make_unique<WindowTestActivity>(renderer, mappedInput);
++}
++}  // namespace windowtest
+diff --git a/src/WindowTestActivity.h b/src/WindowTestActivity.h
+new file mode 100644
+index 000000000..f74fb7feb
+--- /dev/null
++++ b/src/WindowTestActivity.h
+@@ -0,0 +1,14 @@
++#pragma once
++#include <WindowTest.h>
++
++#include <memory>
++#include <string>
++
++#include "activities/Activity.h"
++
++namespace windowtest {
++constexpr char BOOK[] = "timing-text.epub";
++constexpr char RESULTS[] = "/timing-results.txt";
++// The test screen, if this is the test book and the reader can run the test. Otherwise nothing.
++std::unique_ptr<Activity> start(const std::string& path, GfxRenderer& renderer, MappedInputManager& mappedInput);
++}  // namespace windowtest
+diff --git a/src/activities/reader/ReaderActivity.cpp b/src/activities/reader/ReaderActivity.cpp
+index 96d1423eb..1584270d5 100644
+--- a/src/activities/reader/ReaderActivity.cpp
++++ b/src/activities/reader/ReaderActivity.cpp
+@@ -1,5 +1,7 @@
+ #include "ReaderActivity.h"
+ 
++#include "WindowTestActivity.h"
++
+ #include <FsHelpers.h>
+ #include <HalStorage.h>
+ #include <I18n.h>
+@@ -217,6 +219,10 @@ void ReaderActivity::onEnter() {
+     }
+     onGoToTxtReader(std::move(txt));
+   } else {
++    if (auto test = windowtest::start(initialBookPath, renderer, mappedInput)) {
++      activityManager.replaceActivity(std::move(test));
++      return;
++    }
+     // Prefer one opening notice: Loading for slow cached work, Indexing for rebuilds.
+ #ifdef SIMULATOR
+     const bool usablePsram = ESP.getPsramSize() > 0;
+diff --git a/freeink-sdk/libs/display/FreeInkDisplay/include/WindowTest.h b/freeink-sdk/libs/display/FreeInkDisplay/include/WindowTest.h
+new file mode 100644
+index 0000000..3a3f876
+--- /dev/null
++++ b/freeink-sdk/libs/display/FreeInkDisplay/include/WindowTest.h
+@@ -0,0 +1,19 @@
++#pragma once
++// Test firmware only: switches small screen updates between the old and the new code, and times their parts.
++#include <esp_timer.h>
++
++#include <atomic>
++#include <cstdint>
++
++namespace windowtest {
++// When each part of a screen update happened. UPLOADED: the new picture is in the screen's memory.
++// SHOWN: the screen has finished refreshing. COPIED: the picture is stored again, for the next update to compare with.
++enum Mark : uint8_t { ASKED, SENDING, UPLOADED, SHOWN, COPIED, RETURNED, MARKS };
++
++inline std::atomic<bool> newCode{true};  // false sends the whole screen both times, as before the change
++inline std::atomic<uint32_t> marks[MARKS] = {};
++inline std::atomic<uint32_t> sentBytes{0};
++
++inline uint32_t now() { return static_cast<uint32_t>(esp_timer_get_time()); }
++inline void mark(const Mark which) { marks[which].store(now()); }
++}  // namespace windowtest
+diff --git a/freeink-sdk/libs/display/FreeInkDisplay/src/driver/Uc8279X4Driver.cpp b/freeink-sdk/libs/display/FreeInkDisplay/src/driver/Uc8279X4Driver.cpp
+index 1242e51..7300052 100644
+--- a/freeink-sdk/libs/display/FreeInkDisplay/src/driver/Uc8279X4Driver.cpp
++++ b/freeink-sdk/libs/display/FreeInkDisplay/src/driver/Uc8279X4Driver.cpp
+@@ -1,4 +1,6 @@
+ #include "Uc8279X4Driver.h"
++
++#include <WindowTest.h>
+ #include "../lut/X4ProTextAaLuts.h"
+ #include "UcVcom.h"
+ #include "../lut/X4ProImageLuts.h"
+@@ -351,6 +353,7 @@ void Uc8279X4Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev
+ void Uc8279X4Driver::streamPlane(EpdBus& bus, uint8_t ramCmd, const uint8_t* fb, bool invert) {
+   uint8_t row[128];
+   const uint16_t wb = _wb <= sizeof(row) ? _wb : sizeof(row);
++  windowtest::sentBytes.fetch_add(static_cast<uint32_t>(_tresH) * wb);
+   bus.cmd(ramCmd);
+   // The OEM driver keeps CS asserted across a plane upload. Preserve our validated
+   // gate offset/orientation, but avoid a new SPI transaction for every row.
+@@ -452,11 +455,13 @@ bool Uc8279X4Driver::displayStart(EpdBus& bus, const uint8_t* fb, const uint8_t*
+   // and they came out lighter in the grays of the next four-gray image.
+   const bool fast = (mode == RefreshMode::Fast) && !_needFullClear && _oldPlaneValid;
+ 
+-  if (fast && _winActive && kWindowUploads) {
++  windowtest::mark(windowtest::SENDING);
++  if (fast && _winActive && kWindowUploads && windowtest::newCode.load()) {
+     streamWindow(bus, CMD_DTM2, fb);
+   } else {
+     streamPlane(bus, CMD_DTM2, fb);
+   }
++  windowtest::mark(windowtest::UPLOADED);
+   // Seed the old plane white across the whole 600-gate scan. After a gray
+   // overlay a Fast keeps DTM1 as displayGray left it: the page's B/W base.
+   if (!fast) bus.fillPlane(CMD_DTM1, 0xFF, _tresH, _wb);
+@@ -492,6 +497,7 @@ void Uc8279X4Driver::partialIn(EpdBus& bus) {
+ // Between PTIN and PTOUT the controller takes RAM data for the PTL window only,
+ // row by row (the UC8279 X3 and UC8179 E1001 drivers upload the same way).
+ void Uc8279X4Driver::streamWindow(EpdBus& bus, uint8_t ramCmd, const uint8_t* fb) {
++  windowtest::sentBytes.fetch_add(static_cast<uint32_t>(_winH) * (_winW / 8));
+   partialIn(bus);
+   bus.cmd(ramCmd);
+   {
+@@ -601,11 +607,13 @@ void Uc8279X4Driver::displayFinish(EpdBus& bus, const uint8_t* fb) {
+ 
+   // Sync the OLD plane (0x10) with the just-displayed frame so the NEXT partial
+   // diffs against it (same ghosting management as the UC8179 sibling).
+-  if (_pendingPartial && _winActive && kWindowUploads) {
++  windowtest::mark(windowtest::SHOWN);
++  if (_pendingPartial && _winActive && kWindowUploads && windowtest::newCode.load()) {
+     streamWindow(bus, CMD_DTM1, fb);
+   } else {
+     streamPlane(bus, CMD_DTM1, fb);
+   }
++  windowtest::mark(windowtest::COPIED);
+   _oldPlaneValid = true;
+   _needFullClear = false;
+ 
